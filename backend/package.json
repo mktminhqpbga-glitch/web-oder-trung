@@ -1,0 +1,16 @@
+{
+  "name": "web-oder-trung-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  }
+}
