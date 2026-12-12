@@ -1,14 +1,26 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 
 import { config } from './config/env.js';
 import { pool } from './config/database.js';
 import { orderRoutes } from './routes/orders.js';
-import { productRoutes } from './routes/products.js';
+import { adminProductRoutes, productRoutes } from './routes/products.js';
+import { draftRoutes } from './routes/drafts.js';
+import { commerceRoutes } from './routes/commerce.js';
+import { checkoutPaymentRoutes } from './routes/checkoutPayment.js';
+import { adminAfterSalesRoutes } from './routes/afterSales.js';
+import { shopRoutes } from './routes/shop.js';
+import { supportChatRoutes } from './routes/supportChat.js';
+import { startSupportChatCleanup } from './services/supportChatService.js';
 import { HttpError } from './services/httpError.js';
 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json());
+
+app.get('/', (_req, res) => {
+  res.sendFile(fileURLToPath(new URL('../public/index.html', import.meta.url)));
+});
 
 app.get('/health', async (_req, res) => {
   if (!pool) {
@@ -25,6 +37,13 @@ app.get('/health', async (_req, res) => {
 
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/drafts', draftRoutes);
+app.use('/api', commerceRoutes);
+app.use('/api', checkoutPaymentRoutes);
+app.use('/api/admin', adminAfterSalesRoutes);
+app.use('/api/admin', adminProductRoutes);
+app.use('/api', shopRoutes);
+app.use('/api', supportChatRoutes);
 
 app.use((_req, _res, next) => {
   next(new HttpError(404, 'Không tìm thấy endpoint.'));
@@ -48,3 +67,4 @@ app.use((error, _req, res, _next) => {
 app.listen(config.port, '127.0.0.1', () => {
   console.log(`Backend đang chạy trên cổng ${config.port} (${pool ? 'PostgreSQL' : 'bộ nhớ tạm'}).`);
 });
+startSupportChatCleanup();

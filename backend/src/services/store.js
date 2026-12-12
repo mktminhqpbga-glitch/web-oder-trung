@@ -1,143 +1,198 @@
 import { randomUUID } from 'node:crypto';
 
 import { pool } from '../config/database.js';
-import { HttpError } from './httpError.js';
 
-const demoUserId = '00000000-0000-4000-8000-000000000001';
+const productFields = `id, source_url, platform, category, title_cn, title_vi, description_cn,
+  description_vi, price_cny, created_at, localized_at, images_json AS images, skus_json AS skus,
+  skus_vi_json, image_cn_warnings_json, source_type, is_active, crawl_info_json`;
 
-function getProductPrices(productIds, products) {
-  const prices = new Map(products.map((product) => [product.id, Number(product.price_cny)]));
-  const missing = productIds.find((id) => !prices.has(id));
-  if (missing) throw new HttpError(404, `Không tìm thấy sản phẩm ${missing}.`);
-  return prices;
-}
-
-function orderResponse({ service_fee, ...row }, items) {
-  return {
-    ...row,
-    total_cny: Number(row.total_cny),
-    exchange_rate: Number(row.exchange_rate),
-    service_fee_vnd: Number(service_fee),
-    total_vnd: Number(row.total_vnd),
-    items,
-  };
-}
+const catalogFields = ['title_vi', 'description_vi', 'category', 'price_cny', 'is_active'];
 
 const postgresStore = {
-  async saveProduct(product) {
-    const { rows: [row] } = await pool.query(
-      `INSERT INTO products (source_url, platform, title_cn, title_vi, price_cny, images_json, skus_json)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (source_url) DO UPDATE SET
-         platform = EXCLUDED.platform, title_cn = EXCLUDED.title_cn, title_vi = EXCLUDED.title_vi,
-         price_cny = EXCLUDED.price_cny, images_json = EXCLUDED.images_json, skus_json = EXCLUDED.skus_json
-       RETURNING id, source_url, platform, title_cn, title_vi, price_cny, created_at,
-         images_json AS images, skus_json AS skus`,
+  async saveProduct(product, client = pool, insertOnly = false) {
+    const conflict = insertOnly ? 'DO NOTHING' : `DO UPDATE SET
+         platform = EXCLUDED.platform, category = EXCLUDED.category,
+         title_cn = EXCLUDED.title_cn,
+         title_vi = CASE WHEN products.localized_at IS NULL THEN EXCLUDED.title_vi ELSE products.title_vi END,
+         price_cny = EXCLUDED.price_cny, images_json = EXCLUDED.images_json, skus_json = EXCLUDED.skus_json,
+         description_cn = COALESCE(NULLIF(EXCLUDED.description_cn, ''), products.description_cn),
+         source_type = EXCLUDED.source_type, is_active = EXCLUDED.is_active,
+         crawl_info_json = EXCLUDED.crawl_info_json, image_cn_warnings_json = EXCLUDED.image_cn_warnings_json`;
+    const { rows: [row] } = await client.query(
+      `INSERT INTO products (
+         source_url, platform, category, title_cn, title_vi, price_cny, images_json, skus_json,
+         description_cn, image_cn_warnings_json, source_type, is_active, crawl_info_json
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       ON CONFLICT (source_url) ${conflict}
+       RETURNING ${productFields}`,
       [
-        product.source_url, product.platform, product.title_cn, product.title_vi,
+        product.source_url, product.platform, product.category, product.title_cn, product.title_vi,
         product.price_cny, JSON.stringify(product.images), JSON.stringify(product.skus),
+        product.description_cn ?? '', JSON.stringify(product.image_cn_warnings_json ?? []),
+        product.source_type ?? 'admin_catalog', product.is_active ?? true, JSON.stringify(product.crawl_info_json ?? {}),
       ],
     );
-    return { ...row, price_cny: Number(row.price_cny) };
+    return row;
   },
 
-  async createOrder(userId, productIds, buildOrder) {
-    const client = await pool.connect();
-    let releaseError;
-    try {
-      await client.query('BEGIN');
-      const user = await client.query('SELECT id FROM users WHERE id = $1 FOR KEY SHARE', [userId]);
-      if (!user.rowCount) throw new HttpError(404, 'Không tìm thấy người dùng.');
-
-      const { rows: products } = await client.query(
-        'SELECT id, price_cny FROM products WHERE id = ANY($1::uuid[]) FOR SHARE',
-        [productIds],
-      );
-      const order = buildOrder(getProductPrices(productIds, products));
-
-      const { rows: [row] } = await client.query(
-        `INSERT INTO orders (user_id, total_cny, exchange_rate, service_fee, total_vnd)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING *`,
-        [userId, order.total_cny, order.exchange_rate, order.service_fee_vnd, order.total_vnd],
-      );
-
-      const { rows: items } = await client.query(
-        `INSERT INTO order_items (order_id, product_id, sku_name, quantity, unit_price_cny)
-         SELECT $1, item.product_id, item.sku_name, item.quantity, item.unit_price_cny
-         FROM jsonb_to_recordset($2::jsonb)
-           AS item(product_id uuid, sku_name text, quantity integer, unit_price_cny numeric)
-         RETURNING id, product_id, sku_name, quantity, unit_price_cny`,
-        [row.id, JSON.stringify(order.items)],
-      );
-
-      await client.query('COMMIT');
-      return orderResponse(row, items.map((item) => ({
-        ...item,
-        unit_price_cny: Number(item.unit_price_cny),
-      })));
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch (rollbackError) {
-        releaseError = rollbackError;
-      }
-      throw error;
-    } finally {
-      client.release(releaseError);
-    }
-  },
-
-  async listOrders() {
-    const { rows } = await pool.query(
-      `SELECT o.*,
-         COALESCE(
-           (SELECT jsonb_agg(to_jsonb(i) - 'order_id' ORDER BY i.id)
-            FROM order_items AS i WHERE i.order_id = o.id),
-           '[]'::jsonb
-         ) AS items
-       FROM orders AS o
-       ORDER BY o.created_at DESC, o.id DESC`,
+  async findProduct({ id, sourceUrl }, client = pool, update = false) {
+    const { rows: [row] } = await client.query(
+      `SELECT ${productFields} FROM products
+       WHERE ($1::uuid IS NOT NULL AND id = $1) OR ($1::uuid IS NULL AND source_url = $2)
+       ${update ? 'FOR UPDATE' : ''}`,
+      [id ?? null, sourceUrl ?? null],
     );
-    return rows.map(({ items, ...order }) => orderResponse(order, items));
+    return row;
+  },
+
+  async listCatalog({ category, term, limit, offset, includeInactive }, client) {
+    const { rows } = await client.query(
+      `SELECT ${productFields} FROM products
+       WHERE ($5::boolean OR is_active) AND source_type = 'admin_catalog'
+         AND ($1::text IS NULL OR category = $1)
+         AND ($2::text = '' OR strpos(lower(concat_ws(' ', title_vi, title_cn, description_vi, description_cn)), lower($2)) > 0)
+       ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
+      [category, term, limit, offset, includeInactive],
+    );
+    return rows;
+  },
+
+  async updateCatalog(product, client) {
+    const { rows: [row] } = await client.query(
+      `UPDATE products SET title_vi = $2, description_vi = $3, category = $4, price_cny = $5, is_active = $6
+       WHERE id = $1 AND source_type = 'admin_catalog' RETURNING ${productFields}`,
+      [product.id, ...catalogFields.map((field) => product[field])],
+    );
+    return row;
+  },
+  async publishLocalizedProduct(draft, client) {
+    const { rows: [row] } = await client.query(
+      `INSERT INTO products (
+         source_url, platform, category, price_cny, title_cn, description_cn, skus_json, images_json,
+         title_vi, description_vi, skus_vi_json, image_cn_warnings_json, localized_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
+       ON CONFLICT (source_url) DO UPDATE SET
+         category = EXCLUDED.category, description_cn = EXCLUDED.description_cn,
+         title_vi = EXCLUDED.title_vi, description_vi = EXCLUDED.description_vi,
+         skus_vi_json = EXCLUDED.skus_vi_json, images_json = EXCLUDED.images_json,
+         image_cn_warnings_json = EXCLUDED.image_cn_warnings_json, localized_at = EXCLUDED.localized_at
+       RETURNING id`,
+      [
+        draft.source_url, draft.platform, draft.category, draft.price_cny, draft.title_cn,
+        draft.description_cn, JSON.stringify(draft.skus_json), JSON.stringify(draft.images_json),
+        draft.title_vi, draft.description_vi, JSON.stringify(draft.skus_vi_json),
+        JSON.stringify(draft.image_cn_warnings_json),
+      ],
+    );
+    return row.id;
+  },
+
+  async findProducts(ids, client) {
+    const { rows } = await client.query(
+      'SELECT id, price_cny, source_type, is_active FROM products WHERE id = ANY($1::uuid[]) FOR SHARE',
+      [ids],
+    );
+    return rows;
   },
 };
 
 const productsByUrl = new Map();
 const productsById = new Map();
-const orders = [];
+
+function saveMemoryProduct(row) {
+  productsByUrl.set(row.source_url, row);
+  productsById.set(row.id, row);
+  return row;
+}
 
 const memoryStore = {
-  saveProduct(product) {
+  saveProduct(product, _client, insertOnly = false) {
     const previous = productsByUrl.get(product.source_url);
+    if (insertOnly && previous) return undefined;
     const row = {
+      description_cn: '',
+      description_vi: '',
+      skus_vi_json: [],
+      localized_at: null,
+      source_type: 'admin_catalog',
+      is_active: true,
+      crawl_info_json: {},
+      image_cn_warnings_json: [],
+      ...previous,
       ...product,
+      title_vi: previous?.localized_at ? previous.title_vi : product.title_vi,
+      description_cn: product.description_cn || previous?.description_cn || '',
       id: previous?.id ?? randomUUID(),
-      created_at: previous?.created_at ?? new Date().toISOString(),
+      created_at: previous?.created_at ?? product.created_at ?? new Date().toISOString(),
     };
-    productsByUrl.set(row.source_url, row);
-    productsById.set(row.id, row);
-    return row;
+    return saveMemoryProduct(row);
   },
 
-  createOrder(userId, productIds, buildOrder) {
-    if (userId !== demoUserId) throw new HttpError(404, 'Không tìm thấy người dùng.');
-    const products = productIds.map((id) => productsById.get(id)).filter(Boolean);
-    const order = buildOrder(getProductPrices(productIds, products));
+  findProduct({ id, sourceUrl }) {
+    return id ? productsById.get(id) : productsByUrl.get(sourceUrl);
+  },
+
+  listCatalog({ category, term, limit, offset, includeInactive }) {
+    return [...productsById.values()]
+      .filter((row) => (includeInactive || row.is_active) &&
+        row.source_type === 'admin_catalog' && (!category || row.category === category))
+      .filter((row) => [row.title_vi, row.title_cn, row.description_vi, row.description_cn].join(' ')
+        .toLowerCase().includes(term.toLowerCase()))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
+      .slice(offset, offset + limit);
+  },
+
+  updateCatalog(product) {
+    const row = productsById.get(product.id);
+    if (row?.source_type !== 'admin_catalog') return undefined;
+    const patch = Object.fromEntries(catalogFields.map((field) => [field, product[field]]));
+    return saveMemoryProduct({ ...row, ...patch });
+  },
+
+  publishLocalizedProduct(draft) {
+    const previous = productsByUrl.get(draft.source_url);
     const row = {
-      ...order,
+      source_url: draft.source_url,
+      platform: draft.platform,
+      title_cn: draft.title_cn,
+      price_cny: Number(draft.price_cny),
+      skus: draft.skus_json,
       id: randomUUID(),
-      status: 'pending',
       created_at: new Date().toISOString(),
-      items: order.items.map((item) => ({ ...item, id: randomUUID() })),
+      ...previous,
+      category: draft.category,
+      description_cn: draft.description_cn,
+      title_vi: draft.title_vi,
+      description_vi: draft.description_vi,
+      skus_vi_json: draft.skus_vi_json,
+      images: draft.images_json,
+      image_cn_warnings_json: draft.image_cn_warnings_json,
+      localized_at: new Date().toISOString(),
+      source_type: previous?.source_type ?? 'admin_catalog',
+      is_active: previous?.is_active ?? true,
+      crawl_info_json: previous?.crawl_info_json ?? {},
     };
-    orders.unshift(row);
-    return row;
+    return saveMemoryProduct(row).id;
   },
 
-  listOrders() {
-    return orders;
+  findProducts(ids) {
+    return ids.map((id) => productsById.get(id)).filter(Boolean);
   },
 };
+
+if (!pool) {
+  const fixtures = [
+    ['https://detail.1688.com/offer/123456789.html', '1688', 'accessories', '帆布购物袋', 'Túi canvas hằng ngày', 29.90],
+    ['https://item.taobao.com/item.htm?id=74100002', 'taobao', 'home_living', '陶瓷杯', 'Cốc gốm men cát', 38],
+    ['https://detail.tmall.com/item.htm?id=74100003', 'tmall', 'electronics', '无线耳机', 'Tai nghe không dây', 129],
+    ['https://item.taobao.com/item.htm?id=74100004', 'taobao', 'fashion', '斜挎包', 'Túi đeo chéo màu rượu vang', 79],
+  ];
+  fixtures.forEach(([source_url, platform, category, title_cn, title_vi, price_cny], index) => {
+    memoryStore.saveProduct({
+      source_url, platform, category, title_cn, title_vi, price_cny, images: [], skus: [],
+      created_at: new Date(Date.now() - index).toISOString(),
+    });
+  });
+}
 
 export const store = pool ? postgresStore : memoryStore;
