@@ -163,7 +163,7 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.2.1</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     else echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -175,8 +175,8 @@ if(!is_file($config)){
     }
     form('install');
     if($guarded){
-        echo '<p id="guard-status" data-path="/mz-store-'.h($_SESSION['guard']['id']).'/">Đang kiểm tra… Hãy bật JavaScript.</p>
-              <input type="hidden" name="guard_token"><script defer src="/verify.js"></script><fieldset id="setup-fields" disabled>';
+        echo '<p id="guard-status" data-path="/mz-store-'.h($_SESSION['guard']['id']).'/">Đang kiểm tra… Nếu quá 15 giây, kiểm tra file verify.js và bật JavaScript.</p>
+              <input type="hidden" name="guard_token"><button type="button" id="retry-guard" hidden>Kiểm tra lại</button><script defer src="/verify.js?v=121"></script>';
     }
     if(!$sqlite){
         field('host','MySQL Hostname',$keep('host'));
@@ -186,7 +186,7 @@ if(!is_file($config)){
         echo '<button name="mode" value="probe" formnovalidate>Kiểm tra MySQL</button><p>Chỉ kiểm tra kết nối, không tạo bảng. Mật khẩu luôn được xóa khỏi biểu mẫu sau khi gửi.</p>';
     }
     echo '<h2>Quản trị viên đầu tiên</h2>';field('login','Tên đăng nhập',$keep('login'));field('password','Mật khẩu (12–72 byte)','','password');
-    echo '<button>Cài đặt MooZ</button>'.($guarded?'</fieldset>':'').'</form>';finish();
+    echo '<button id="install-submit"'.($guarded?' disabled':'').'>Cài đặt MooZ</button></form>';finish();
 }
 if($install)go('/admin/');
 define('MOOZ_CONFIG',true);

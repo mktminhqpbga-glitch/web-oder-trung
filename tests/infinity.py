@@ -39,7 +39,13 @@ def test(d):
             click(admin,'Kiểm tra bảo vệ thư mục')
             if sock=='unsafe':
                 expect(admin.locator('#guard-status')).to_contain_text('Chưa tạo database')
-                expect(admin.locator('button')).to_be_disabled()
+                fill(admin,**credentials)
+                click(admin,'Kiểm tra lại')
+                expect(admin.locator('#guard-status')).to_contain_text('Chưa tạo database')
+                for name,value in credentials.items():
+                    expect(admin.locator('[name='+name+']')).to_have_value(value)
+                expect(admin.locator('#install-submit')).to_be_disabled()
+                print('Both credentials editable on failure and retained across browser-only retry')
                 assert not list(d.rglob('data-*')) and not (d/'config.php').exists()
                 print('No .htaccess enforcement: installation blocked, no database created')
                 return
