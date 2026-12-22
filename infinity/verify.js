@@ -49,14 +49,15 @@
 })();
 
 // Shared asset in the fixed update manifest. The product page also works without JS.
-document.querySelectorAll('.quick').forEach(trigger => {
+function bindProducts(root) {
+root.querySelectorAll('.quick').forEach(trigger => {
     const dialog = trigger.nextElementSibling;
     if (!dialog.showModal) return;
     trigger.hidden = false;
     trigger.onclick = () => dialog.showModal();
     dialog.querySelector('button').onclick = () => dialog.close();
 });
-document.querySelectorAll('.store form').forEach(form => {
+root.querySelectorAll('.store form').forEach(form => {
     if (form.elements.namedItem('action')?.value !== 'add') return;
     const notice = document.createElement('p');
     notice.setAttribute('role', 'status');
@@ -85,6 +86,8 @@ document.querySelectorAll('.store form').forEach(form => {
         }
     };
 });
+}
+bindProducts(document);
 const menu = document.querySelector('.toggle');
 if (menu) {
     menu.hidden = false;
@@ -92,7 +95,8 @@ if (menu) {
 }
 
 // Handle both cached failures and images still loading at DOMContentLoaded.
-document.querySelectorAll('main img').forEach(image => {
+function bindImages(root) {
+root.querySelectorAll('main img').forEach(image => {
     const fallback = () => {
         if (!image.isConnected) return;
         if (image.classList.contains('cover') && !image.dataset.retry) {
@@ -115,3 +119,42 @@ document.querySelectorAll('main img').forEach(image => {
     image.addEventListener('error', fallback);
     if (image.complete && !image.naturalWidth) fallback();
 });
+}
+bindImages(document);
+
+// Reconcile only waiting rows. Preserve open dialogs, scroll and unsent form fields.
+if (document.querySelector('.store .request .waiting')) {
+    let busy = false;
+    let timer;
+    async function refreshQuotes() {
+        if (busy || document.hidden) return;
+        if (!document.querySelector('.request .waiting')) {
+            clearInterval(timer);
+            return;
+        }
+        busy = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+            const response = await fetch(location.href, {cache:'no-store', signal:controller.signal});
+            if (!response.ok || response.redirected) return;
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            for (const waiting of document.querySelectorAll('.request .waiting')) {
+                const row = waiting.closest('.request');
+                const updated = page.getElementById(row.id);
+                if (!updated?.querySelector('.product')) continue;
+                row.replaceChildren(...updated.childNodes);
+                bindProducts(row);
+                bindImages(row);
+            }
+        } catch {
+            // The visible refresh link is a normal GET, including on older browsers.
+        } finally {
+            clearTimeout(timeout);
+            busy = false;
+        }
+    }
+    timer = setInterval(refreshQuotes, 8000);
+    document.addEventListener('visibilitychange', refreshQuotes);
+    window.addEventListener('pageshow', event => { if (event.persisted) refreshQuotes(); });
+}

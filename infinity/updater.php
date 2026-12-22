@@ -160,12 +160,17 @@ function cleanReleases(array $state):string {
     [, $free,$removed]=releaseSpace($state,true);
     return 'Đã giải phóng '.number_format($removed).' byte.'.($removed<$free?' Một số file chưa xóa được.':'');
 }
+function vietnamTime(string $utc):string {
+    $time=DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$utc,new DateTimeZone('UTC'));
+    if(!$time||$time->format('Y-m-d H:i:s')!==$utc)return 'Chưa có thời gian';
+    return $time->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('d/m/Y H:i:s').' · giờ Việt Nam';
+}
 function renderMaintenance(array $state,string $v):void {
     try{$log=updateLog($state);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
     echo '<article id="history"><h2>Lịch sử cập nhật</h2><small>4 lần gần nhất · Giờ Việt Nam</small>';
     if(!$log['rows'])echo '<p>Chưa có lần cập nhật nào.</p>';
     foreach(array_slice($log['rows'],0,4) as [$time,$action,$from,$to,$sha,$result]){
-        $date=gmdate('d/m/Y H:i:s',strtotime($time.' UTC')+25200);
+        $date=vietnamTime($time);
         echo '<p><b>'.h("$action · $from → $to").'</b><br>'.h($result).'<br><small>'.h($date.($sha?' · '.substr($sha,0,12):'')).'</small></p>';
     }
     [$used,$free]=releaseSpace($state);
@@ -175,7 +180,7 @@ function renderMaintenance(array $state,string $v):void {
     echo '<button name="operation" value="clean">Dọn dẹp ngay</button> <button name="operation" value="'.($log['auto']?'disable':'enable').'">'.($log['auto']?'Tắt':'Bật').' dọn tự động</button></form></article>';
 }
 function updateShop(string $op,string $from):string {
-    check(in_array($op,['check','install','rollback','clean','enable','disable'],true));
+    check(in_array($op,['check','install','rollback','clean','enable','disable','route'],true));
     $lock=@fopen(MOOZ_ROOT.'/mz-release.lock','c');
     check($lock&&flock($lock,LOCK_EX|LOCK_NB),'Đang có lượt cập nhật khác hoặc hosting không cho khóa file.');
     try{
@@ -184,6 +189,20 @@ function updateShop(string $op,string $from):string {
         $active=$state['active'];
         $v=releaseVersion($active);
         check($from===$v&&MOOZ_ASSETS===($active?'/' . $active:''),'Phiên bản vừa thay đổi. Hãy tải lại trang.');
+        if($op==='route'){
+            // Old updaters only deploy files under mz-code-*; this one entry lives outside.
+            $dir=MOOZ_ROOT.'/admin/links';
+            check(!is_link(MOOZ_ROOT.'/admin')&&!is_link($dir),'Không tạo đường dẫn qua liên kết tượng trưng.');
+            check(is_dir($dir)||@mkdir($dir,0755),'Không tạo được thư mục admin/links.');
+            $file=$dir.'/index.php';
+            $handle=@fopen($file,'xb');
+            check($handle!==false,'Không thể tạo điểm vào. Không ghi đè file cũ.');
+            $code="<?php require dirname(__DIR__,2).'/index.php';\n";
+            $written=fwrite($handle,$code);
+            fclose($handle);
+            if($written!==strlen($code)){@unlink($file);throw new DomainException('Không ghi đủ điểm vào.');}
+            return 'Đã bật trang báo lỗi MooZ cho /admin/links/.';
+        }
         if($op==='clean')return cleanReleases($state);
         $log=updateLog($state);
         if(in_array($op,['enable','disable'],true)){
@@ -241,12 +260,17 @@ function renderUpdater($state){
     echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · '.h($v).'</h2><p>GitHub · web-oder-trung / main</p>';
     echo "<p>Nguồn bản đang chạy · ".($state["active"]!==""?"Cập nhật từ GitHub":"Gói cài đặt ban đầu")."</p>";
     if(!empty($state['sha']))echo '<p>Commit đã cài · '.h(substr($state['sha'],0,12)).'</p>';
-    if(isset($state['time']))echo '<small>Lần chuyển bản gần nhất · '.h($state['time']).' UTC</small>';
+    if(isset($state['time']))echo '<small>Lần chuyển bản gần nhất · '.h(vietnamTime($state['time'])).'</small>';
     echo '<p>Cài bản PHP mới nhất và giữ bản hiện tại để quay lại. Hãy sao lưu dữ liệu và config.php trước khi cập nhật.</p>';
     form('release');hidden('current',$v);
     echo '<button name="operation" value="install">Cập nhật từ GitHub</button> <button name="operation" value="check">Kiểm tra phiên bản</button>';
     if($state['previous']!==null)echo ' <button name="operation" value="rollback">Quay lại bản trước</button>';
     echo '</form><p>Quay lại chỉ đổi mã nguồn. Dữ liệu và cấu hình vẫn giữ nguyên.</p></article>
         <details><summary>Nếu hosting chặn GitHub</summary><p>Phương án dự phòng · <a href="https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip">Tải gói PHP</a></p></details>';
+    if(!file_exists(MOOZ_ROOT.'/admin/links/index.php')){
+        echo '<article><h2>Đường dẫn cũ</h2><p>Tạo trang báo lỗi MooZ cho /admin/links/ và hướng dẫn đến đúng mục Link khách.</p>';
+        form('release');hidden('current',$v);
+        echo '<button name="operation" value="route">Bật trang lỗi MooZ</button></form></article>';
+    }
     renderMaintenance($state,$v);
 }

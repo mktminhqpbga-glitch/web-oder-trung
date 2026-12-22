@@ -11,6 +11,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     d=Path(tmp)
     zipfile.ZipFile(sys.argv[1]).extractall(d)
     current=(d/'version.txt').read_text().strip()!='1.6.1'
+    revised=(d/'version.txt').read_text().strip()>'1.6.3'
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         addr='127.0.0.1:'+str(sock.getsockname()[1])
@@ -36,7 +37,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             for k,v in fields.items():p.locator('[name='+k+']').first.fill(v)
         def click(p,label):p.get_by_role('button',name=label,exact=True).first.click()
         def snap(p,key):
-            for w,h in [(1366,900),(390,844)]:
+            for w,h in [(1920,1080),(390,844)]:
                 p.set_viewport_size(dict(width=w,height=h))
                 p.mouse.move(0,0)
                 p.evaluate('window.scrollTo(0,0)')
@@ -65,6 +66,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         snap(a,'admin-login')
         fill(a,**creds);click(a,'Đăng nhập')
         go(u,'');snap(u,'empty')
+        for query in ['register','support']:
+            response=u.goto(base+'?p='+query)
+            if revised:assert response.status==404
+            snap(u,'unknown-'+query)
         go(u,'?p=login');snap(u,'login')
         u.locator('summary').click();snap(u,'register')
         go(u,'?p=cart');snap(u,'empty-cart')
@@ -91,6 +96,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         else:go(a,'admin/?p=products&id=1')
         a.locator('[name=active]').check();a.locator('[name=reviewed]').check()
         click(a,'Lưu sản phẩm');snap(a,'admin-products')
+        if revised:
+            expect(u.locator('.request .card')).to_have_count(1,timeout=14000)
+            print('Waiting customer tab updated without manual reload')
+        snap(u,'quote-live')
+        if revised:
+            u.get_by_text('Xem sản phẩm →',exact=True).click()
+            expect(u.locator('h1')).to_have_text('Túi vải màu kem')
+            assert 'detail&id=1' in u.url
+            print('Quote CTA opens matching product OK')
+        go(u,'?p=links');snap(u,'quoted')
         for title,photo in [('Mẫu thiếu ảnh','https://img.invalid/broken.jpg'),('Túi thử nghiệm có tên rất dài dùng để kiểm tra xuống dòng',''),('Mẫu thử thứ tư','https://img.invalid/sample.webp')]:
             go(a,'admin/?p=products')
             fill(a,title=title,photo=photo,price='30')
@@ -104,6 +119,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             print('Vietnamese uppercase and unaccented search OK')
         go(u,'?group=1688&q=T%C3%BAi');snap(u,'filtered')
         click(u,'Chọn nhanh Túi vải màu kem');snap(u,'quick')
+        go(u,'?p=detail&id=3');snap(u,'no-photo')
         go(u,'?p=detail&id=2');snap(u,'broken-photo')
         go(u,'?p=detail&id=1');snap(u,'detail')
         click(u,'Thêm vào giỏ');expect(u.locator('.bag b')).to_have_text('1')
@@ -116,6 +132,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             print('Checkout form retained OK')
         fill(u,name='Khách TEST',phone='0000000000',address='Địa chỉ thử')
         u.select_option('select','deposit');click(u,'Chốt đơn');snap(u,'orders')
+        if revised:
+            expect(u.locator('.order small')).to_contain_text('giờ Việt Nam')
         go(u,'?p=chat');fill(u,body='TEST nhờ kiểm tra báo giá');click(u,'Gửi')
         go(a,'admin/?p=chat');fill(a,body='TEST đã có giá');click(a,'Gửi')
         u.reload();snap(u,'chat')

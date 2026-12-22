@@ -1,8 +1,13 @@
-# MooZ PHP 1.6.3 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.6.4 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
 
-## Giao diện 1.6.3
+## Giao diện 1.6.4
+
+**Từ 1.6.4**. Giờ đơn, tin nhắn và lịch sử cập nhật hiển thị theo Asia/Ho_Chi_Minh. Dữ liệu vẫn lưu UTC. Khi mở Dán link và còn chờ, trang kiểm tra lại sau mỗi 8 giây trong lúc tab hiển thị. Nếu tắt JavaScript, dùng Kiểm tra báo giá. Bấm Xem sản phẩm khi shop đã đăng bán đúng link.
+
+**Một lần khi nâng cấp từ bản cũ**. Vào /admin/updates/ và chọn **Bật trang lỗi MooZ** để tạo admin/links/index.php. Gói cập nhật chỉ đổi mã trong thư mục phiên bản nên điểm vào này cần được tạo riêng. Nút chỉ hiện khi thiếu file và không ghi đè file cũ. ZIP cài mới có sẵn điểm vào. /admin/links/ trả HTTP 404 kèm lối đi đúng cho quản trị viên. Dùng /admin/?p=links để làm việc. Không cần sửa .htaccess. Đường dẫn vật lý khác chưa có điểm vào vẫn do hosting xử lý.
+
 
 Hàng chờ nhóm theo URL giống hệt nhau. Mỗi khách chỉ thấy yêu cầu của mình. Mở **Tiếp tục nháp** để hoàn tất giá và phân loại. Sau khi shop duyệt, khách bấm **Kiểm tra báo giá** trong Dán link. Đường dẫn có tham số khác nhau vẫn được tách riêng.
 
@@ -26,7 +31,7 @@ Vào /admin/ để xem tổng giá trị đơn đã đặt (chưa đối soát t
 
 **Phát hành cho người viết mã.** PHP hỏi GitHub API lấy commit main rồi đọc hosting/php-release.json theo commit đó qua HTTPS. Nếu chỉ đọc được nhánh dự phòng thì chưa thể xác nhận commit mới nhất. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-163.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.6.4 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-164.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.6.5 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 

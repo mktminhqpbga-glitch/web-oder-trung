@@ -58,3 +58,10 @@ Nút tìm kiếm vẫn có đĩa tím 36px bên trong vùng bấm 44px. Các tab
 ### Báo giá 1.6.3
 
 Hiện số khách theo URL ở hàng chờ của shop. Cho khách kiểm tra lại báo giá mà không gửi lại yêu cầu. Giữ nhãn trạng thái và hành động kế tiếp bằng chữ. [Ảnh tiếp tục nháp](evidence/quote-draft-163.png) · [Nhật ký kiểm thử](evidence/php-163.txt).
+
+### Giao diện 1.6.4
+
+- Dành khoảng đệm cho chữ Đ và dấu tiếng Việt. Dùng money() trong HTML, moneyText() cho lựa chọn dạng văn bản. Giữ số và ₫ trên cùng dòng.
+- Khung ảnh sản phẩm 4:3. Sản phẩm chưa có ảnh dùng biểu tượng túi và nhãn cập nhật ảnh. Banner bị lỗi có ảnh dự phòng. Dùng ba thẻ cùng cấu trúc cho tỷ giá, phí và cọc, tách riêng liên kết hỗ trợ.
+- Giới hạn danh mục 1200px. Trang tác vụ trên màn hình từ 1500px dùng khung tối đa 1360px. Footer cung cấp lối đi đến báo giá, đơn và hỗ trợ.
+- Chụp 1920px và 390px bằng tests/php_visual.py. Thử thao tác chạm ở 320, 360, 390, 430px bằng tests/php_touch.py trên bản cài tạm. Xem [kết quả](evidence/php-164.txt).
