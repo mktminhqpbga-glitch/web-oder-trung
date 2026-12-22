@@ -1,0 +1,6 @@
+MySQL 1049, login rejection, preserved fields, redacted passwords, successful read-only probe without tables/config OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK

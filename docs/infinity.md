@@ -19,3 +19,7 @@ Bản này độc lập với bản Node/PostgreSQL. Không tự chuyển dữ l
 ## Kiểm thử
 
 Tạo gói bằng `python3 hosting/package_php.py`. Chạy `python3 tests/infinity.py /đường/dẫn/socket-mariadb-thử php` với Playwright và Chromium ở /usr/bin/chromium, MariaDB thử cục bộ hỗ trợ đăng nhập socket bằng user hệ điều hành, được tạo database. Test giải nén ZIP vào thư mục tạm, tạo và dọn database ngẫu nhiên riêng. [Log](evidence/php.txt) · [Trang chủ](evidence/php-mobile.png) · [Quản trị](evidence/php-admin.png).
+
+## Chẩn đoán lỗi cài đặt
+
+Nếu bản cài cũ báo lỗi chung, sao lưu index.php ở gốc, giải nén [gói sửa trình cài](../MooZ-Fix-Install.zip) vào htdocs. Gói chỉ thay htdocs/index.php. Không thay admin/index.php hay install/index.php. Giữ nguyên config.php nếu có. Mở lại /install/ trong cùng trình duyệt, xác minh tên file trống đang hiển thị. Bấm **Kiểm tra MySQL** trước khi điền tài khoản quản trị. Kiểm tra thành công không đảm bảo quyền tạo bảng hay ghi file. Nếu lỗi chỉ gửi tên bước và mã số, không chia sẻ thông tin đăng nhập. [Log thử nghiệm](evidence/php-install.txt)

@@ -74,36 +74,76 @@ if(!is_file($config)){
     if(PHP_VERSION_ID<80100 || PHP_INT_SIZE<8 || !extension_loaded('pdo_mysql'))exit('Cần PHP 8.1+ 64-bit và PDO MySQL.');
     if(!$install)go('/install/');
     $proof='owner-'.($_SESSION['proof']??=bin2hex(random_bytes(12))).'.txt';
+    $step='Xác minh';
+    $keep=static fn($key)=>is_string($_POST[$key]??null)?substr($_POST[$key],0,200):'';
     if($post)try{
         check(is_file(__DIR__.'/'.$proof)&&filesize(__DIR__.'/'.$proof)===0,'Chưa tìm thấy file xác minh trong htdocs.');
-        [$login,$pass]=authInput();
+        $probe=val('mode')==='probe';
+        $step='Thông tin MySQL';
         $cfg=[val('host'),val('database'),val('user'),$_POST['dbpass']??''];
-        check(preg_match('/^[a-zA-Z0-9.-]+$/D',$cfg[0])&&preg_match('/^[a-zA-Z0-9_]+$/D',$cfg[1])&&is_string($cfg[3]));
+        check(preg_match('/^[a-zA-Z0-9.-]+$/D',$cfg[0])&&preg_match('/^[a-zA-Z0-9_]+$/D',$cfg[1])&&is_string($cfg[3])&&$cfg[2]!=='','Kiểm tra Hostname (không kèm https:// hay cổng), tên database và username đầy đủ.');
+        $step='Kết nối MySQL';
         $db=connectDB($cfg);
-        foreach(explode(';',trim(require __DIR__.'/schema.php')) as $query)if(trim($query))$db->exec($query);
-        check(!sql('SELECT 1 FROM mz_users LIMIT 1')->fetchColumn(),'Database đã có tài khoản. Dùng database mới hoặc khôi phục cấu hình cũ.');
-        $db->beginTransaction();
-        sql("INSERT INTO mz_users(id,login,hash,role) VALUES(1,?,?,'admin')",[$login,password_hash($pass,PASSWORD_DEFAULT)]);
-        sql('INSERT INTO mz_settings(id) VALUES(1)');
-        $file=fopen($config,'x');
-        check($file!==false,'Không tạo được config.php. Kiểm tra quyền ghi htdocs.');
-        $content='<?php if(!defined("MOOZ_CONFIG"))exit; return '.var_export($cfg,true).';';
-        try{
-            check(fwrite($file,$content)===strlen($content)&&fclose($file));
-            $db->commit();
-        }catch(Throwable $e){unlink($config);throw $e;}
-        unlink(__DIR__.'/'.$proof);
-        $_SESSION=['message'=>'Đã cài đặt. Hãy đăng nhập quản trị.'];
-        go('/admin/');
+        if($probe){
+            $db->query('SELECT 1')->fetchColumn();
+            $error='Kết nối MySQL thành công. Chưa tạo bảng. Nhập lại mật khẩu MySQL và thông tin quản trị rồi bấm Cài đặt MooZ.';
+        }else{
+            $step='Thông tin quản trị';
+            [$login,$pass]=authInput();
+            $step='Đọc schema.php';
+            $schema=require __DIR__.'/schema.php';
+            foreach(explode(';',trim($schema)) as $i=>$query){
+                if(!trim($query))continue;
+                $step='Tạo bảng số '.($i+1);
+                $db->exec($query);
+            }
+            $step='Kiểm tra tài khoản hiện có';
+            check(!sql('SELECT 1 FROM mz_users LIMIT 1')->fetchColumn(),'Database đã có tài khoản. Dùng database mới hoặc khôi phục cấu hình cũ.');
+            $step='Tạo quản trị viên';
+            $db->beginTransaction();
+            sql("INSERT INTO mz_users(id,login,hash,role) VALUES(1,?,?,'admin')",[$login,password_hash($pass,PASSWORD_DEFAULT)]);
+            $step='Tạo cấu hình shop';
+            sql('INSERT INTO mz_settings(id) VALUES(1)');
+            $step='Ghi config.php';
+            $file=fopen($config,'x');
+            check($file!==false,'Không tạo được config.php. Kiểm tra quyền ghi htdocs.');
+            $content='<?php if(!defined("MOOZ_CONFIG"))exit; return '.var_export($cfg,true).';';
+            try{
+                check(fwrite($file,$content)===strlen($content)&&fclose($file),'Không ghi đủ config.php. Kiểm tra quyền ghi và dung lượng hosting.');
+                $step='Xác nhận giao dịch MySQL';
+                $db->commit();
+            }catch(Throwable $e){unlink($config);throw $e;}
+            unlink(__DIR__.'/'.$proof);
+            $_SESSION=['message'=>'Đã cài đặt. Hãy đăng nhập quản trị.'];
+            go('/admin/');
+        }
     }catch(Throwable $e){
-        if(isset($db)&&$db->inTransaction())$db->rollBack();
-        $error=$e instanceof DomainException?$e->getMessage():'Không cài được. Kiểm tra PHP 8.1+, PDO MySQL, thông tin database và quyền ghi.';
+        try{if(isset($db)&&$db->inTransaction())$db->rollBack();}catch(Throwable){}
+        // Never output driver messages, credentials, SQL or server paths.
+        $code=$e instanceof PDOException?(int)($e->errorInfo[1]??$e->getCode()):0;
+        $hint=match($code){
+            1045,1698=>'MySQL từ chối đăng nhập. Kiểm tra MySQL Username và mật khẩu hosting của đúng tài khoản.',
+            1044=>'Tài khoản không được truy cập database này. Đối chiếu tên đầy đủ và tiền tố tài khoản.',
+            1049=>'Không tìm thấy database. Tạo database rồi chép đầy đủ tên gồm tiền tố.',
+            2002,2003,2005=>'Không kết nối được máy chủ. Chép đúng MySQL Hostname trong MySQL Databases, không dùng tên miền shop.',
+            1040,1203,1226=>'Máy chủ đang giới hạn kết nối. Đợi vài phút rồi thử lại.',
+            1142,1143=>'Thiếu quyền trên bảng. Kiểm tra tài khoản và quyền của database.',
+            1062=>'Đã có dữ liệu trùng. Không xóa bảng. Kiểm tra bản cài cũ.',
+            1064,1071,1118,1273=>'Máy chủ không chấp nhận cấu trúc bảng. Kiểm tra phiên bản MySQL.',
+            2006,2013=>'Mất kết nối MySQL. Kiểm tra trạng thái database trước khi thử lại.',
+            default=>'Kiểm tra bước này trong bảng điều khiển hosting. Chỉ chia sẻ tên bước và mã lỗi.',
+        };
+        $error=$step.($code?' (MySQL '.$code.')':'').' — '.($e instanceof DomainException?$e->getMessage():$hint);
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1><p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
     notice($error);form('install');
-    field('host','MySQL Hostname');field('database','MySQL Database Name');field('user','MySQL Username');field('dbpass','MySQL Password','','password',false);
-    echo '<h2>Quản trị viên đầu tiên</h2>';authFields();
+    field('host','MySQL Hostname',$keep('host'));
+    field('database','MySQL Database Name',$keep('database'));
+    field('user','MySQL Username',$keep('user'));
+    field('dbpass','MySQL Password','','password',false);
+    echo '<button name="mode" value="probe" formnovalidate>Kiểm tra MySQL</button><p>Chỉ kiểm tra kết nối, không tạo bảng. Mật khẩu luôn được xóa khỏi biểu mẫu sau khi gửi.</p>';
+    echo '<h2>Quản trị viên đầu tiên</h2>';field('login','Tên đăng nhập',$keep('login'));field('password','Mật khẩu (12–72 byte)','','password');
     echo '<button>Cài đặt MooZ</button></form>';finish();
 }
 if($install)go('/admin/');
