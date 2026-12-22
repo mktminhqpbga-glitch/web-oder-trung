@@ -1,4 +1,4 @@
-# MooZ PHP 1.2.0 · SQLite hoặc MySQL
+# MooZ PHP 1.2.2 · SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
 
@@ -6,11 +6,11 @@ Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 
 
 Với cài mới, giải nén toàn bộ MooZ-InfinityFree.zip trực tiếp vào htdocs. Không xóa config.php hay thư mục dữ liệu hiện có. Mở [SQLite cho hosting giới hạn](https://mooz.gt.tc/install/?db=guard). Giữ tab, tạo file xác minh trống đúng tên đang hiển thị nếu chưa có. Bấm **Kiểm tra bảo vệ thư mục**, chờ xác nhận rồi đặt tên quản trị và mật khẩu 12–72 byte. Bấm **Cài đặt MooZ**.
 
-Bản 1.2 yêu cầu Apache hỗ trợ Require all denied và ErrorDocument trong .htaccess. Sau xác minh chủ hosting, PHP tạo thư mục mz-store-… ngẫu nhiên và đặt quy tắc cấm truy cập. JavaScript kiểm tra ba file vô hại, cần HTTP 403 với dấu nhận biết riêng. Nếu PHP thiếu PDO SQLite, hosting sửa trang lỗi, chặn JavaScript hoặc bỏ qua quy tắc, không tiếp tục. Không bỏ kiểm tra để ép cài.
+Bản 1.2.2 cần Apache hỗ trợ Require và Files trong .htaccess. Nếu nâng từ 1.2.1 khi chưa cài xong, bấm lại Kiểm tra bảo vệ thư mục để tạo bộ thử mới. Sau xác minh chủ hosting, PHP tạo thư mục mz-store-… ngẫu nhiên và đặt quy tắc cấm truy cập. JavaScript kiểm tra control.txt phải đọc được đúng mã ngẫu nhiên do máy chủ kiểm lại khi gửi form. Ba file còn lại phải trả HTTP 403, không phụ thuộc nội dung trang lỗi. Nếu PHP thiếu PDO SQLite, hosting chặn cả file đối chứng, chặn JavaScript hoặc bỏ qua quy tắc, không tiếp tục. Không bỏ kiểm tra để ép cài.
 
 Dữ liệu chế độ này nằm bên trong htdocs, phụ thuộc vào máy chủ luôn thực thi .htaccess. Không đổi máy chủ hay cấu hình mà chưa kiểm tra lại bảo vệ. Không xóa, đổi tên, chia sẻ hay công khai thư mục mz-store-… và config.php. Không đăng ZIP sao lưu trong web. Sao lưu riêng cả thư mục gồm file ẩn .htaccess và config.php khi không có ghi. Không dùng trên máy chủ tĩnh. Ưu tiên thư mục ngoài web nếu có quyền. Không dùng để chứa dữ liệu thật trước khi xác nhận bảo vệ trên hosting.
 
-[Log Apache, PHP và Chromium](evidence/guard.txt). Chạy tests/infinity.py guard apache2 /đường/dẫn/modules với Apache 2.4, mod_php 8.4 và PDO SQLite. Chạy tests/infinity.py unsafe php với PHP server bỏ qua .htaccess để thử nhánh từ chối.
+[Log Apache, PHP và Chromium](evidence/guard-122.txt). Chạy tests/infinity.py guard apache2 /đường/dẫn/modules với Apache 2.4, mod_php 8.4 và PDO SQLite. Chạy tests/infinity.py unsafe php với PHP server bỏ qua .htaccess để thử nhánh từ chối.
 
 ## Cài SQLite không cần MySQL
 

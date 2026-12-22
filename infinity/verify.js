@@ -12,9 +12,13 @@
                 cache:'no-store', redirect:'manual', signal:controller.signal
             });
             if (res.type === 'opaqueredirect') throw Error('Hosting chuyển hướng trang báo lỗi.');
-            if (res.status !== 403) throw Error('File thử trả HTTP ' + res.status + ' thay vì 403.');
+            if (name !== 'control.txt') {
+                if (res.status !== 403) throw Error('File thử trả HTTP ' + res.status + ' thay vì 403.');
+                return;
+            }
+            if (res.status !== 200) throw Error('File đối chứng bị chặn (HTTP ' + res.status + ').');
             const marker = (await res.text()).trim();
-            if (!/^mooz-[a-f0-9]{32}$/.test(marker)) throw Error('HTTP 403 thiếu mã xác minh của thư mục.');
+            if (!/^mooz-[a-f0-9]{32}$/.test(marker)) throw Error('Nội dung file đối chứng không hợp lệ.');
             return marker;
         } finally {
             clearTimeout(timer);
@@ -27,9 +31,9 @@
         token.value = '';
         status.textContent = 'Đang kiểm tra bảo vệ thư mục. Anh có thể nhập tài khoản ngay.';
         try {
-            const results = await Promise.all(['check.txt','check.sqlite','check.sqlite-journal'].map(probe));
-            if (new Set(results).size !== 1) throw Error('Mã xác minh không khớp.');
-            token.value = results[0];
+            const marker = await probe('control.txt');
+            await Promise.all(['check.txt','check.sqlite','check.sqlite-journal'].map(probe));
+            token.value = marker;
             submit.disabled = false;
             status.textContent = 'Đã xác minh bảo vệ thư mục. Hãy tạo quản trị viên.';
         } catch (error) {

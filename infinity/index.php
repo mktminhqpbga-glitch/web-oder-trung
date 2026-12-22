@@ -80,6 +80,8 @@ if(!is_file($config)){
     $unsupported=$sqlite?sqliteSupport():(extension_loaded('pdo_mysql')?'':'Hosting chưa bật PDO MySQL.');
     $guarded=$sqlite&&extension_loaded('pdo_sqlite')&&($unsupported!==''||($_GET['db']??'')==='guard');
     if($guarded)$unsupported='';
+    // A pending session from 1.2.1 used a different HTTP challenge.
+    if(($_SESSION['guard']['version']??0)!==2)unset($_SESSION['guard']);
     $step='Xác minh';
     $keep=static fn($key)=>is_string($_POST[$key]??null)?substr($_POST[$key],0,200):'';
     if($post)try{
@@ -139,6 +141,7 @@ if(!is_file($config)){
                 $step='Xác nhận giao dịch';
                 $db->commit();
             }catch(Throwable $e){unlink($config);throw $e;}
+            if($guarded)@unlink(guardedDir($guard['id']).'/control.txt');
             unlink(__DIR__.'/'.$proof);
             $_SESSION=['message'=>'Đã cài đặt. Hãy đăng nhập quản trị.'];
             go('/admin/');
@@ -163,7 +166,7 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.2.1</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.2.2</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     else echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -176,7 +179,7 @@ if(!is_file($config)){
     form('install');
     if($guarded){
         echo '<p id="guard-status" data-path="/mz-store-'.h($_SESSION['guard']['id']).'/">Đang kiểm tra… Nếu quá 15 giây, kiểm tra file verify.js và bật JavaScript.</p>
-              <input type="hidden" name="guard_token"><button type="button" id="retry-guard" hidden>Kiểm tra lại</button><script defer src="/verify.js?v=121"></script>';
+              <input type="hidden" name="guard_token"><button type="button" id="retry-guard" hidden>Kiểm tra lại</button><script defer src="/verify.js?v=122"></script>';
     }
     if(!$sqlite){
         field('host','MySQL Hostname',$keep('host'));

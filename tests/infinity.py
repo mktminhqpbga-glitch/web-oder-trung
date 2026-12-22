@@ -36,7 +36,16 @@ def test(d):
         proof=Path(d)/admin.locator('code').inner_text()
         proof.touch()
         if guard:
+            if sock=='guard':
+                admin.route('**/mz-store-*/control.txt*',lambda r:r.fulfill(status=403,body='Forbidden'))
             click(admin,'Kiểm tra bảo vệ thư mục')
+            if sock=='guard':
+                expect(admin.locator('#guard-status')).to_contain_text('File đối chứng bị chặn')
+                expect(admin.locator('#install-submit')).to_be_disabled()
+                assert not list(d.rglob('data-*'))
+                print('Blanket 403 including public control: blocked')
+                admin.unroute('**/mz-store-*/control.txt*')
+                click(admin,'Kiểm tra lại')
             if sock=='unsafe':
                 expect(admin.locator('#guard-status')).to_contain_text('Chưa tạo database')
                 fill(admin,**credentials)
@@ -74,6 +83,10 @@ def test(d):
             file=next(d.rglob('data-*.sqlite'))
             for name in (file.name,'check.txt','check.sqlite-journal'):
                 assert user.request.get(url+file.parent.name+'/'+name).status==403
+            response=user.request.get(url+file.parent.name+'/check.txt')
+            assert response.status==403 and 'mooz-' not in response.text()
+            assert not (file.parent/'control.txt').exists()
+            print('Generic HTTP 403 without custom marker: setup succeeded and public control removed')
             print('Apache open_basedir=htdocs, actual SQLite database, text and journal probe all HTTP 403')
         elif sqlite:
             assert (Path(d).parent/'.mooz-private/mooz.sqlite').is_file()

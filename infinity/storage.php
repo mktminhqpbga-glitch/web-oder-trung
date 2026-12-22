@@ -40,14 +40,15 @@ function usingSqlite(){
 }
 
 // Apache-only alternative for accounts restricted to the document root.
-// A random error document proves that this directory's own rule was applied.
+// Keep the legacy rule for already installed shops. New installs allow one harmless control.
 function guardedDir($id){
     check(is_string($id)&&preg_match('/^[a-f0-9]{40}$/D',$id),'Mã thư mục không hợp lệ.');
     $dir=__DIR__.'/mz-store-'.$id;
     check(realpath($dir)===$dir&&!is_link($dir),'Không tìm thấy thư mục dữ liệu hoặc thư mục đã đổi.');
     return $dir;
 }
-function guardRules($marker){
+function guardRules($marker,$version=1){
+    if($version===2)return "Require all denied\n<Files \"control.txt\">\nRequire all granted\n</Files>\n";
     return "Require all denied\nErrorDocument 403 \"mooz-$marker\"\n";
 }
 function prepareGuard(){
@@ -55,15 +56,17 @@ function prepareGuard(){
     $marker=bin2hex(random_bytes(16));
     $dir=__DIR__.'/mz-store-'.$id;
     check(@mkdir($dir,0700),'Không tạo được thư mục bảo vệ trong htdocs.');
-    $rules=guardRules($marker);
+    $rules=guardRules($marker,2);
     check(file_put_contents($dir.'/.htaccess',$rules)===strlen($rules),'Hosting không cho ghi .htaccess.');
+    $control='mooz-'.$marker;
+    check(file_put_contents($dir.'/control.txt',$control)===strlen($control),'Không tạo được file đối chứng.');
     foreach(['check.txt','check.sqlite','check.sqlite-journal'] as $name)
         check(file_put_contents($dir.'/'.$name,'test')===4,'Không tạo được file kiểm tra.');
-    return ['id'=>$id,'marker'=>$marker,'file'=>bin2hex(random_bytes(24))];
+    return ['version'=>2,'id'=>$id,'marker'=>$marker,'file'=>bin2hex(random_bytes(24))];
 }
 function verifyGuard($cfg){
     $dir=guardedDir($cfg['id']);
-    check(!is_link($dir.'/.htaccess')&&@file_get_contents($dir.'/.htaccess')===guardRules($cfg['marker']),
+    check(!is_link($dir.'/.htaccess')&&@file_get_contents($dir.'/.htaccess')===guardRules($cfg['marker'],$cfg['version']??1),
         'Quy tắc bảo vệ dữ liệu bị thiếu hoặc thay đổi. Không thể mở SQLite.');
     return $dir;
 }
