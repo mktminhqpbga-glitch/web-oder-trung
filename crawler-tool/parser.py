@@ -111,6 +111,11 @@ def parse_product(url: str, category: str | None = None) -> dict:
     else:
         fallback_reason = "crawler_not_configured" if details is None else None
 
+    if details is None and platform == "1688":
+        return {"source_url": url, "platform": platform, "category": category,
+                "fallback_used": True, "fallback_reason": fallback_reason,
+                "blocked_or_unfetchable": True}
+
     if details is None:
         details = {
             "title_cn": "帆布购物袋",

@@ -1,4 +1,6 @@
 import express from 'express';
+import { restoreAi } from './services/aiSettings.js';
+import { withCommerce } from './services/commerceStore.js';
 import { fileURLToPath } from 'node:url';
 
 import { config } from './config/env.js';
@@ -16,6 +18,7 @@ import { HttpError } from './services/httpError.js';
 
 const app = express();
 app.disable('x-powered-by');
+app.post('/api/orders/:id/inspection', express.json({ limit: '1mb' }));
 app.use(express.json());
 
 app.get('/', (_req, res) => {
@@ -63,6 +66,14 @@ app.use((error, _req, res, _next) => {
   console.error('Lỗi backend.', error.name, error.code);
   return res.status(500).json({ error: 'Không thể xử lý yêu cầu.' });
 });
+
+if (pool) {
+  try {
+    restoreAi(await withCommerce(async db => (await db.getPaymentConfig()).ai_preferences));
+  } catch {
+    console.warn('Chưa nạp được cài đặt AI từ PostgreSQL.');
+  }
+}
 
 app.listen(config.port, '127.0.0.1', () => {
   console.log(`Backend đang chạy trên cổng ${config.port} (${pool ? 'PostgreSQL' : 'bộ nhớ tạm'}).`);

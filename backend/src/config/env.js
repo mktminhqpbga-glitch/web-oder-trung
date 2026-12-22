@@ -21,9 +21,10 @@ if (!['http:', 'https:'].includes(crawlerUrl.protocol)) {
 const crawlerEndpoint = new URL('/parse-url', crawlerUrl);
 const shopOrigin = process.env.SHOP_PUBLIC_ORIGIN?.trim();
 const shopUrl = shopOrigin ? URL.parse(shopOrigin) : null;
-if (shopOrigin && (!shopUrl || !['http:', 'https:'].includes(shopUrl.protocol) ||
+if (shopOrigin && (!shopUrl || shopUrl.protocol !== 'https:' || !shopUrl.hostname.includes('.') ||
+    /(^[0-9.]+$|\.localhost\.?$|\.local\.?$)/.test(shopUrl.hostname) ||
     shopUrl.username || shopUrl.password || shopUrl.pathname !== '/' || shopUrl.search || shopUrl.hash)) {
-  throw new Error('SHOP_PUBLIC_ORIGIN phải là origin HTTP hoặc HTTPS hợp lệ.');
+  throw new Error('SHOP_PUBLIC_ORIGIN phải là tên miền HTTPS công khai, không có đường dẫn.');
 }
 
 const exchangeRate = process.env.EXCHANGE_RATE_CNY_VND ?? '3500';

@@ -1,3 +1,5 @@
+import { ai, aiPreferences, publicAi, validateAi } from '../services/aiSettings.js';
+import { testAi } from '../services/localizationAiService.js';
 import { config } from '../config/env.js';
 import { Router } from 'express';
 
@@ -109,15 +111,31 @@ shopRoutes.get('/admin/wallets/:id', sessionMiddleware, adminRoute(async (db, re
   return { balance: Number(user.wallet_balance), history: await db.walletHistory(user.id) };
 }));
 
-shopRoutes.get('/admin/ai', sessionMiddleware, adminRoute(async (db) => ({
-  enabled: (await db.getPaymentConfig()).ai_translation !== false,
-  model: config.aiApiKey ? config.aiModel : null,
+shopRoutes.get('/admin/ai', sessionMiddleware, adminRoute(async db => ({
+  ...publicAi((await db.getPaymentConfig()).ai_translation !== false),
+  shop_origin: config.shopPublicOrigin || '',
 })));
 
-shopRoutes.put('/admin/ai', sessionMiddleware, adminRoute(async (db, req) => {
-  const enabled = req.body?.enabled;
-  if (typeof enabled !== 'boolean') throw new HttpError(400, 'Cần chọn bật hoặc tắt dịch AI.');
-  const settings = await db.getPaymentConfig('write');
-  await db.savePaymentConfig({ ...settings, ai_translation: enabled });
-  return { enabled };
-}));
+shopRoutes.put('/admin/ai', sessionMiddleware, async (req, res) => {
+  const next = await withCommerce(async db => {
+    await requireAdmin(db, req.shopSession);
+    if (typeof req.body?.enabled !== 'boolean') throw new HttpError(400, 'Cần chọn bật hoặc tắt dịch AI.');
+    const settings = await db.getPaymentConfig('write');
+    const validated = validateAi(req.body);
+    await db.savePaymentConfig({ ...settings, ai_translation: req.body.enabled, ai_preferences: aiPreferences(validated) });
+    return validated;
+  });
+  Object.assign(ai, next);
+  res.json(publicAi(req.body.enabled));
+});
+
+shopRoutes.post('/admin/ai/test', sessionMiddleware, async (req, res) => {
+  await withCommerce(db => requireAdmin(db, req.shopSession));
+  if (!publicAi(true).configured) throw new HttpError(409, 'Chưa cấu hình AI. Cần địa chỉ, model và khóa.');
+  try {
+    await testAi();
+    res.json({ ok: true });
+  } catch {
+    throw new HttpError(502, 'Không nhận được phản hồi hợp lệ từ API AI.');
+  }
+});

@@ -95,10 +95,21 @@ function inspectionFields(input, lines) {
     }
     const issue = optionalText(item.issue_type, 'issue_type', 100);
     if (item.status === 'issue' && !issue) throw new HttpError(400, 'Cần loại lỗi cho phần có vấn đề.');
+    const photo = item.photo ?? null;
+    if (photo !== null) {
+      if (typeof photo !== 'string' || photo.length > 300000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo) ||
+          Buffer.from(photo.slice(23), 'base64').subarray(-2).toString('hex') !== 'ffd9') {
+        throw new HttpError(400, 'Ảnh kiểm hàng phải là JPEG tối đa 220 KB.');
+      }
+    }
+    const outcome = item.outcome ?? (item.status === 'passed' ? 'complete' : 'defect');
+    if (!(item.status === 'passed' ? outcome === 'complete' : ['missing','defect','exchange'].includes(outcome))) {
+      throw new HttpError(400, 'Kết quả kiểm hàng không hợp lệ.');
+    }
     counts.set(id, sum);
     return {
       order_item_id: id, product_id: line.product_id, sku_name: line.sku_name, quantity,
-      status: item.status, issue_type: item.status === 'issue' ? issue : null,
+      outcome, photo, status: item.status, issue_type: item.status === 'issue' ? issue : null,
       note: optionalText(item.note, 'note', 1000),
     };
   });

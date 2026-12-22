@@ -41,6 +41,9 @@ async function fetchProduct(url, category) {
   const platform = productPlatform(url);
   if (!platform) throw new HttpError(422, 'Chỉ hỗ trợ sản phẩm từ 1688, Taobao và Tmall.');
   const parsed = await requestProduct(url, crawlerCategory);
+  if (platform === '1688' && (parsed?.fallback_used || parsed?.blocked_or_unfetchable)) {
+    throw new HttpError(422, 'Chưa đọc được 1688. Nhập thông tin hoặc dán JSON để yêu cầu báo giá.');
+  }
   if (parsed?.platform === 'unknown') {
     throw new HttpError(422, 'Chỉ hỗ trợ sản phẩm từ 1688, Taobao và Tmall.');
   }
@@ -137,6 +140,9 @@ export async function requireCategory(db, slug, activeOnly = false) {
 }
 
 async function previewFor(db, session, row) {
+  if (row.platform === '1688' && row.crawl_info_json?.fallback_used) {
+    throw new HttpError(422, 'Dữ liệu mẫu cũ không phải báo giá 1688. Hãy nhập tay.');
+  }
   if (!row.is_active) throw unavailable();
   const result = productResponse(row);
   if (row.source_type === 'customer_link') {

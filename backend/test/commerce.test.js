@@ -381,7 +381,11 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     }] }, 201)).drafts[0];
     const published = (await admin.post('/api/drafts/process-batch', { limit: 20 })).results
       .find(({ id }) => id === localized.id);
-    assert.equal(published.draft_status, 'published');
+    assert.equal(published.draft_status, 'review');
+    const approval = '/api/drafts/' + localized.id + '/approve';
+    await outsider.post(approval, {}, 403);
+    assert.equal((await admin.post(approval, {})).draft_status, 'published');
+    await admin.post(approval, {}, 409);
     const translated = await member.get('/api/products/' + retained.id);
     assert.equal(translated.title_vi, 'Bản dịch tự động');
     assert.equal(translated.source_type, 'customer_link');

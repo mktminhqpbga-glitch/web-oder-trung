@@ -1,3 +1,5 @@
+import { draftStore } from '../services/localizationDraftStore.js';
+import { requireUuid } from '../services/orderService.js';
 import { Router } from 'express';
 
 import { getDrafts, postProcessBatch, postRetryDraft, postScanAndQueue } from '../controllers/localizationDraftController.js';
@@ -14,3 +16,7 @@ draftRoutes.post('/scan-and-queue', postScanAndQueue);
 draftRoutes.post('/process-batch', postProcessBatch);
 draftRoutes.post('/:id/retry', postRetryDraft);
 draftRoutes.get('/', getDrafts);
+
+draftRoutes.post('/:id/approve', async (req, res) => {
+  res.json(await draftStore.approve(requireUuid(req.params.id, 'draft_id')));
+});
