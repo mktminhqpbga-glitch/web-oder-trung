@@ -1,0 +1,79 @@
+import tempfile,zipfile,subprocess,secrets,socket
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+import sys
+out=Path(sys.argv[2])
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+    d=Path(tmp)
+    zipfile.ZipFile(sys.argv[1]).extractall(d)
+    with socket.socket() as s:
+        s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
+    srv=subprocess.Popen(['php8.4','-d','extension=curl','-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    try:
+        b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+        p=b.new_page()
+        url='http://'+addr+'/'
+        p.goto(url)
+        (d/p.locator('code').inner_text()).touch()
+        password=secrets.token_hex(16)
+        for btn in ['Cài đặt MooZ','Đăng nhập']:
+            p.fill('[name=login]','test_admin')
+            p.fill('[name=password]',password)
+            p.get_by_role('button',name=btn,exact=True).click()
+        out.mkdir(parents=True,exist_ok=True)
+        new=(d/'version.txt').read_text().strip()!='1.6.6'
+        p.goto(url+'admin/?p=products')
+        p.fill('[name=title]','Túi thử nghiệm')
+        p.fill('[name=price]','1')
+        p.get_by_text('Lưu sản phẩm').click()
+        for w,h in [(1920,1080),(390,844)]:
+            u=b.new_page(viewport=dict(width=w,height=h),is_mobile=w==390,has_touch=w==390)
+            u.set_default_timeout(5000)
+            def snap(key):
+                if w==390 and not key.startswith('loading'):u.wait_for_timeout(300)
+                assert u.evaluate('document.documentElement.scrollWidth===innerWidth')
+                u.screenshot(path=out/f'{key}-{w}.png',full_page=True)
+            held=[]
+            u.route('**/hero.webp',lambda r:held.append(r),times=1)
+            u.goto(url,wait_until='domcontentloaded')
+            expect(u.locator('.cover.loading')).to_be_visible()
+            y=u.locator('.finder').bounding_box()['y']
+            motion="getComputedStyle(document.querySelector('.cover-frame'),'::before').transform"
+            x=u.evaluate(motion)
+            u.wait_for_timeout(180)
+            assert u.evaluate(motion)!=x
+            for n,f in enumerate([.25,.5,.75]):
+                u.evaluate("""f=>{const a=document.getAnimations().find(a=>a.animationName==='sweep');
+                    a.pause();a.currentTime=f*a.effect.getTiming().duration}""",f)
+                snap('loading'+str(n))
+            u.emulate_media(reduced_motion='reduce')
+            assert u.evaluate(motion)=='none'
+            held.pop().continue_()
+            expect(u.locator('.cover.loading')).to_have_count(0)
+            assert u.locator('.finder').bounding_box()['y']==y
+            print(w,'sweep motion, reduced motion, shift 0 OK')
+            u.emulate_media(reduced_motion='no-preference')
+            for key in ['shop','detail','cart','links','orders','login','chat']:
+                u.goto(url+('' if key=='shop' else '?p='+key+('&id=1' if key=='detail' else '')))
+                if w==390:u.locator('.toggle').tap()
+                if new:
+                    target='/#shop' if key in ('shop','detail') else '/?p='+key
+                    expect(u.locator('header [aria-current]')).to_have_count(1)
+                    expect(u.locator('header [aria-current]')).to_have_attribute('href',target)
+                    assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(0, 0, 0)"
+                snap(key)
+                if w==390:u.locator('.toggle').tap()
+                if key=='detail':
+                    box=u.locator('.detail .pending-photo').bounding_box()
+                    ratio=box['width']/box['height']
+                    print(w,'placeholder ratio',round(ratio,3))
+                    if new:assert abs(ratio-(1 if w>760 else 4/3))<.01
+                    u.locator('main form button').click()
+                    expect(u.locator('.bag b')).to_have_text('1')
+                if key=='cart':
+                    expect(u.locator('.bag b')).to_have_text('1')
+                    expect(u.locator('.checkout')).to_contain_text('3.675')
+                    snap('basket')
+            print(w,'7 routes and basket OK')
+            u.close()
+    finally:srv.terminate();srv.wait()
