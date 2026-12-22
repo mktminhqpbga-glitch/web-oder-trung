@@ -54,7 +54,7 @@ function connectDB($cfg){
 function money($n){return number_format($n,0,',','.').' ₫';}
 function price($p,$s){return intdiv($p['fen']*$s['rate']*(100+$s['fee'])+5000,10000);}
 function page($title){
-    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body><header><a class="logo" href="/">MooZ</a>';
+    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body class="'.($title==='Quản trị'?'seller':'store').'"><header><a class="logo" href="/">MooZ</a>';
 }
 function finish(){echo '</main></body></html>';exit;}
 function notice($message){if($message)echo '<p role="status">'.h($message).'</p>';}
@@ -183,9 +183,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.5.3</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.6.0</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.5.3</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.6.0</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';

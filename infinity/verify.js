@@ -1,5 +1,6 @@
 (() => {
     const status = document.getElementById('guard-status');
+    if (!status) return;
     const retry = document.getElementById('retry-guard');
     const token = document.querySelector('[name=guard_token]');
     const submit = document.getElementById('install-submit');
@@ -46,3 +47,46 @@
     retry.addEventListener('click', verify);
     verify();
 })();
+
+// Shared asset in the fixed update manifest. The product page also works without JS.
+document.querySelectorAll('.quick').forEach(trigger => {
+    const dialog = trigger.nextElementSibling;
+    if (!dialog.showModal) return;
+    trigger.hidden = false;
+    trigger.onclick = () => dialog.showModal();
+    dialog.querySelector('button').onclick = () => dialog.close();
+});
+document.querySelectorAll('.store form').forEach(form => {
+    if (form.elements.namedItem('action')?.value !== 'add') return;
+    const notice = document.createElement('p');
+    notice.setAttribute('role', 'status');
+    notice.hidden = true;
+    form.append(notice);
+    let timer;
+    form.onsubmit = async event => {
+        event.preventDefault();
+        const submit = form.querySelector('button');
+        if (submit.disabled) return;
+        submit.disabled = true;
+        clearTimeout(timer);
+        try {
+            const response = await fetch(window.location.href, {
+                method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'}
+            });
+            const {count} = await response.json();
+            document.querySelector('.bag b').textContent = count;
+            notice.textContent = 'Đã thêm vào giỏ hàng.';
+            timer = setTimeout(() => notice.hidden = true, 3000);
+        } catch {
+            notice.textContent = 'Chưa xác nhận được. Kiểm tra giỏ hàng và số lượng trước khi thử lại.';
+        } finally {
+            notice.hidden = false;
+            submit.disabled = false;
+        }
+    };
+});
+const menu = document.querySelector('.toggle');
+if (menu) {
+    menu.hidden = false;
+    menu.onclick = () => menu.setAttribute('aria-expanded', menu.getAttribute('aria-expanded') !== 'true');
+}

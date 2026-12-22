@@ -1,14 +1,30 @@
 <?php
 if(!isset($db))exit;
 if($admin&&$manager){
-    echo '<nav><a href="/admin/">Đơn hàng</a><a href="/admin/?p=products">Sản phẩm</a><a href="/admin/?p=links">Link khách</a><a href="/admin/?p=banners">Banner</a><a href="/admin/?p=settings">Cấu hình</a><a href="/admin/?p=chat">Chat</a><a href="/admin/updates/">Cập nhật</a></nav>';
+    echo '<strong>Kênh người bán</strong><nav aria-label="Quản lý">';
+    $section=$updates?'updates':(in_array($tab,['links','products','chat','settings','banners'])?$tab:'orders');
+    $menu=[
+        'orders'=>['Đơn hàng','M4 5h16v16H4z M8 3h8v5H8z M8 12h8 M8 16h5'],
+        'links'=>['Link khách','M9 15l6-6 M10 6l2-2a6 6 0 018 8l-3 3 M14 18l-2 2a6 6 0 01-8-8l3-3'],
+        'products'=>['Sản phẩm','M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10'],
+        'chat'=>['Chat','M3 4h18v13H9l-6 4z M8 9h8 M8 13h4'],
+        'banners'=>['Banner','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h1'],
+        'settings'=>['Cấu hình','M3 6h4m4 0h10 M3 18h10m4 0h4 M7 4h4v4H7z M13 16h4v4h-4z'],
+        'updates'=>['Cập nhật','M4 11a8 8 0 0114-4l2 2 M20 4v5h-5 M20 13a8 8 0 01-14 4l-2-2 M4 20v-5h5']
+    ];
+    foreach($menu as $key=>[$title,$path]){
+        $dest=$key==='orders'?'':($key==='updates'?'updates/':'?p='.$key);
+        echo '<a href="/admin/'.$dest.'" '.($key===$section?'aria-current="page"':'').'><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="'.$path.'"/></svg>'.$title.'</a>';
+    }
+    echo '</nav><a href="/">Xem cửa hàng →</a>';
 }elseif(!$admin){
-    echo '<nav><a href="/#shop">Sản phẩm</a><a href="/?p=links">Dán link</a><a href="/?p=cart">Giỏ hàng ('.array_sum(array_column($_SESSION['cart']??[],2)).')</a><a href="/?p=orders">Đơn hàng</a><a href="/?p=chat">Hỗ trợ</a>';
+    echo '<button class="toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation" hidden>☰</button>
+        <nav id="navigation"><a href="/#shop">Sản phẩm</a><a href="/?p=links">Dán link</a><a href="/?p=orders">Đơn hàng</a><a href="/?p=chat">Hỗ trợ</a>';
     if(!$user)echo '<a href="/?p=login">Tài khoản</a>';
-    echo '</nav>';
+    echo '</nav><a class="bag" href="/?p=cart">Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
-echo '</header><main>';notice($error);
+echo '</header><main><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);
 if(($admin&&!$manager)||(!$admin&&$tab==='login')){
     if($user){echo '<p>Phiên này không có quyền truy cập. Hãy đăng xuất trước.</p>';return;}
     echo '<section class="small"><h1>'.($admin?'Quản trị MooZ':'Tài khoản').'</h1>';
@@ -45,7 +61,14 @@ if($admin&&$updates){
     field('source','Link gốc',$p['source']??(is_string($_GET['url']??null)?$_GET['url']:''),'url',false);
     field('variants','Mẫu, cách nhau bằng dấu phẩy',$p['variants']??'','text',false);
     echo '<label>Mô tả<textarea name="description">'.h($p['description']??'').'</textarea></label><label><input type="checkbox" name="reviewed"> Đã kiểm tra nguồn, mẫu và giá (bắt buộc khi đăng sản phẩm có link)</label><label><input type="checkbox" name="active" '.(($p['active']??1)?'checked':'').'> Đăng bán</label><button>Lưu sản phẩm</button></form></article><div><a href="/admin/?p=products">+ Thêm mới</a>';
-    foreach(sql('SELECT * FROM mz_products ORDER BY id DESC') as $row)echo '<article><a href="/admin/?p=products&amp;id='.$row['id'].'">'.h($row['title']).' · '.money(price($row,$settings)).' · '.($row['active']?'Đang bán':'Nháp').' →</a></article>';
+    $q=queryText('q');$status=queryText('status');
+    echo '<form class="search"><input type="hidden" name="p" value="products"><input type="search" name="q" value="'.h($q).'" aria-label="Tên cần tìm" placeholder="Tên sản phẩm"><select name="status" aria-label="Trạng thái">';
+    foreach([''=>'Tất cả','1'=>'Đang bán','0'=>'Nháp'] as $k=>$t)echo '<option value="'.$k.'" '.((string)$k===$status?'selected':'').'>'.$t.'</option>';
+    echo '</select><button>Tìm</button></form>';
+    $condition=in_array($status,['0','1'],true)?' AND active='.(int)$status:'';
+    $matches=sql('SELECT * FROM mz_products WHERE instr(lower(title),lower(?))>0'.$condition.' ORDER BY id DESC',[$q])->fetchAll();
+    echo '<p>'.count($matches).' sản phẩm</p>';
+    foreach($matches as $row)echo '<article><a href="/admin/?p=products&amp;id='.$row['id'].'">'.h($row['title']).' · '.money(price($row,$settings)).' · '.($row['active']?'Đang bán':'Nháp').' →</a></article>';
     echo '</div></div>';
 }elseif($tab==='links'){
     echo '<h1>'.($admin?'Link khách gửi':'Đặt theo link').'</h1>';
@@ -53,7 +76,14 @@ if($admin&&$updates){
         echo '<p>Gửi link 1688, Taobao hoặc Tmall. Shop kiểm tra và nhập giá thủ công. Trở lại đây để chọn mẫu sau khi shop duyệt.</p>';
         form('link');field('url','Link sản phẩm','','url');echo '<button>Gửi link</button></form>';
     }
-    foreach(sql('SELECT * FROM mz_links '.($admin?'':'WHERE owner=?').' ORDER BY id DESC LIMIT 100',$admin?[]:[$owner]) as $r){
+    $where='WHERE owner=?';
+    if($admin){
+        $where=queryText('pending')==='1'?'WHERE NOT EXISTS (SELECT 1 FROM mz_products p WHERE p.active=1 AND '.(usingSqlite()?'':'BINARY ').'p.source=mz_links.url)':'';
+        echo '<a href="/admin/?p=links">Tất cả</a> · <a href="/admin/?p=links&amp;pending=1">Chờ báo giá</a>';
+    }
+    $links=sql('SELECT * FROM mz_links '.$where.' ORDER BY id DESC LIMIT 100',$admin?[]:[$owner])->fetchAll();
+    if(!$links)echo '<p>Chưa có link nào.</p>';
+    foreach($links as $r){
         echo '<article><a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.h($r['url']).'</a> ';
         $p=sql('SELECT * FROM mz_products WHERE '.(usingSqlite()?'':'BINARY ').'source=? AND active=1 LIMIT 1',[$r['url']])->fetch();
         if($p)listing($p);
@@ -71,39 +101,77 @@ if($admin&&$updates){
         echo '</article>';
     }
 }elseif($admin||$tab==='orders'){
-    echo '<h1>Đơn hàng</h1>';
-    $rows=sql('SELECT * FROM mz_orders '.($admin?'':'WHERE owner=?').' ORDER BY id DESC LIMIT 100',$admin?[]:[$owner])->fetchAll();
+    $q=queryText('q');
+    $stageFilter=queryText('stage');
+    $pending="NOT EXISTS (SELECT 1 FROM mz_products p WHERE p.active=1 AND ".(usingSqlite()?'':'BINARY ')."p.source=mz_links.url)";
     if($admin){
         $counts=sql('SELECT stage,COUNT(*) AS n FROM mz_orders GROUP BY stage')->fetchAll(PDO::FETCH_KEY_PAIR);
-        echo '<div class="grid">';
-        foreach($stages as $i=>$stage)echo '<a class="card" href="/admin/?stage='.$i.'">'.$stage.' · '.($counts[$i]??0).'</a>';
-        echo '</div><a href="/admin/">Tất cả đơn</a>';
-        if(isset($_GET['stage'])&&is_string($_GET['stage'])&&isset($stages[$_GET['stage']])){
-            $rows=sql('SELECT * FROM mz_orders WHERE stage=? ORDER BY id DESC LIMIT 100',[$_GET['stage']])->fetchAll();
+        $amount=sql('SELECT SUM(total) FROM mz_orders')->fetchColumn();
+        $waiting=sql("SELECT COUNT(*) FROM mz_links WHERE $pending")->fetchColumn();
+        echo '<div class="heading"><h1>Quản lý đơn hàng</h1><a class="btn" href="/admin/?p=products">+ Thêm sản phẩm</a></div>';
+        echo '<div class="metrics">';
+        foreach([
+            ['/admin/','Giá trị đơn đã đặt',money($amount??0),'Tất cả '.array_sum($counts).' đơn'],
+            ['/admin/?stage=0','Chờ xác nhận',$counts[0]??0,'Xử lý đơn'],
+            ['/admin/?p=links&pending=1','Link chờ báo giá',$waiting,'Kiểm tra nguồn'],
+            ['/admin/?stage=3','Hàng về kho',$counts[3]??0,'Chuẩn bị giao']
+        ] as [$href,$caption,$num,$hint]){
+            echo '<a href="'.h($href).'">'.h($caption).'<strong>'.h($num).'</strong><span>'.h($hint).' →</span></a>';
         }
+        echo '</div>';
+    }else echo '<h1>Đơn hàng</h1>';
+    $url=$admin?'/admin/':'/?p=orders';
+    $filter=[];$args=[];
+    if(!$admin){$filter[]='owner=?';$args[]=$owner;}
+    if(isset($stages[$stageFilter])){$filter[]='stage=?';$args[]=$stageFilter;}
+    else $stageFilter='';
+    echo '<section class="desk"><nav class="tabs">';
+    foreach([''=>'Tất cả']+$stages as $i=>$label){
+        $params=array_filter(['q'=>$q,'stage'=>(string)$i],fn($x)=>$x!=='');
+        $href=$url.($admin?'?':'&').http_build_query($params);
+        echo '<a '.((string)$i===$stageFilter?'aria-current="page"':'').' href="'.h($href).'">'.h($label).($admin?' <b>'.($i===''?array_sum($counts):($counts[$i]??0)).'</b>':'').'</a>';
     }
-    if(!$rows)echo '<p>Chưa có đơn hàng.</p>';
+    echo '</nav><form class="search" method="get">';
+    if(!$admin)hidden('p','orders');
+    if($stageFilter!=='')hidden('stage',$stageFilter);
+    echo '<input type="search" aria-label="Tìm đơn" name="q" placeholder="Mã đơn, tên người nhận hoặc số điện thoại" value="'.h($q).'"><button>Tìm đơn</button></form>';
+    if($q!==''){
+        $filter[]='(instr(lower(code),lower(?))>0 OR instr(lower(buyer),lower(?))>0 OR instr(phone,?)>0)';
+        array_push($args,$q,$q,$q);
+    }
+    $page=max(1,min(100000,(int)queryText('page')));
+    $rows=sql('SELECT * FROM mz_orders '.($filter?'WHERE '.implode(' AND ',$filter):'').' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20),$args)->fetchAll();
+    $more=count($rows)>20;
+    if($more)array_pop($rows);
+    if(!$rows)echo '<p class="empty">Chưa có đơn hàng. <a href="'.$url.'">Xóa bộ lọc</a></p>';
     foreach($rows as $o){
-        echo '<article><h2>'.h($o['code']).' · '.$stages[$o['stage']].'</h2><small>'.h($o['created']).'</small><p>'.h($o['buyer'].' · '.$o['phone'].' · '.$o['address']).'</p>';
-        foreach(json_decode($o['items'],true) as [$title,$q,$amount])echo '<p>'.h($title).' × '.$q.' · '.money($amount).'</p>';
-        echo '<b>Tổng '.money($o['total']).'</b> · Trả sau · Mức dự kiến đợt đầu '.money($o['due']).'<p>';
-        foreach($stages as $i=>$stage)echo ($i<=$o['stage']?'✓ ':'○ ').$stage.' ';
-        echo '</p>';
+        $id='order-'.$o['id'];
+        echo '<article class="order" id="'.$id.'"><div class="heading"><h2><a href="#'.$id.'">'.h($o['code']).'</a> <span class="pill">'.h($stages[$o['stage']]).'</span></h2><small>'.h($o['created']).'</small></div>';
+        echo '<div class="items"><div><b>'.h($o['buyer']).'</b> · '.h($o['phone']).'<br>'.h($o['address']).'</div><div>';
+        foreach(json_decode($o['items'],true) as [$title,$qty,$amount])echo '<div>'.h($title).' × '.$qty.' · '.money($amount).'</div>';
+        echo '</div><div><b>Tổng '.money($o['total']).'</b><br>Trả sau · Đợt đầu dự kiến '.money($o['due']).'</div></div>';
+        echo '<ol class="progress">';
+        foreach($stages as $i=>$stage)echo '<li class="'.($i<=$o['stage']?'done':'').'">'.h($stage).'</li>';
+        echo '</ol>';
         if($admin&&$o['stage']<5){form('advance');hidden('id',$o['id']);hidden('stage',$o['stage']);echo '<button>'.$stages[$o['stage']+1].'</button></form>';}
         echo '</article>';
     }
+    foreach([-1=>'← Trang trước',1=>'Trang sau →'] as $step=>$label){
+        if($step===1?!$more:$page===1)continue;
+        $params=http_build_query(['page'=>$page+$step,'stage'=>$stageFilter,'q'=>$q]);
+        echo '<a class="btn" href="'.h($url.($admin?'?':'&').$params).'">'.$label.'</a> ';
+    }
+    echo '</section>';
 }elseif($tab==='detail'){
     $p=sql('SELECT * FROM mz_products WHERE active=1 AND id=?',[(int)($_GET['id']??0)])->fetch();
     if(!$p){echo 'Sản phẩm không còn bán.';return;}
     echo '<div class="split">';
-    if($p['photo'])echo '<img src="'.h($p['photo']).'" alt="">';
+    if($p['photo'])echo '<a target="_blank" rel="noreferrer" href="'.h($p['photo']).'"><img src="'.h($p['photo']).'" alt="'.h($p['title']).'">Phóng to ảnh ↗</a>';
+    else echo '<div class="placeholder">MooZ</div>';
     echo '<div><h1>'.h($p['title']).'</h1><h2>'.money(price($p,$settings)).'</h2><p>'.h($p['description']).'</p>';
     if($p['source'])echo '<a target="_blank" rel="noreferrer" href="'.h($p['source']).'">Xem link gốc</a>';
-    form('add');hidden('id',$p['id']);
-    echo '<label>Phân loại<select name="variant">';
-    foreach(variants($p) as $v)echo '<option value="'.h($v).'">'.h($v?:'Tiêu chuẩn').'</option>';
-    echo '</select></label>';field('qty','Số lượng',1,'number');
-    echo '<button>Thêm vào giỏ</button><a href="/?p=cart">Xem giỏ hàng →</a></form></div></div>';
+    buyForm($p);
+    echo '</div></div>';
 }elseif($tab==='cart'){
     echo '<h1>Giỏ hàng</h1>';
     [$items,$total,$deposit,$quote]=basket();
@@ -120,7 +188,9 @@ if($admin&&$updates){
 }else{
     $slots=array_filter(banners(),fn($row)=>$row['enabled']);
     $cover=$slots[1]??null;
-    echo '<div class="split hero"><div><small>1688 · TAOBAO · TMALL</small><h1>'.($cover?h($cover['headline']):'Đặt hàng dễ dàng <span>từ Trung Quốc.</span>').'</h1><a class="btn" href="#shop">Mua sắm ngay →</a> <a href="/?p=links">Dán link order</a></div><img src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="" ></div><div class="grid"><article>01 &nbsp; 1 CNY = '.money($settings['rate']).'</article><article>02 &nbsp; Phí dịch vụ '.$settings['fee'].'%</article><article>03 &nbsp; <a href="/?p=chat">Hỗ trợ kiểm hàng</a></article></div>';
+    echo '<div class="split hero"><div><small>1688 · TAOBAO · TMALL</small><h1>'.($cover?h($cover['headline']):'Đặt hàng dễ dàng <span>từ Trung Quốc.</span>').'</h1><p>Chọn mẫu trong shop hoặc gửi link để MooZ báo giá.</p>';
+    form('link');
+    echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form><a href="#shop">Xem sản phẩm ↓</a></div><img src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="" ></div><div class="grid facts"><article>01 &nbsp; 1 CNY = '.money($settings['rate']).'</article><article>02 &nbsp; Phí dịch vụ '.$settings['fee'].'%</article><article>03 &nbsp; <a href="/?p=chat">Hỗ trợ kiểm hàng</a></article></div>';
     unset($slots[1]);
     if($slots){
         echo '<div class="split">';
@@ -131,9 +201,30 @@ if($admin&&$updates){
         }
         echo '</div>';
     }
-    echo '<h2 id="shop">Sản phẩm</h2><div class="grid">';
-    $rows=sql('SELECT * FROM mz_products WHERE active=1 ORDER BY id DESC')->fetchAll();
+    $q=queryText('q');$sort=queryText('sort');
+    echo '<div class="heading" id="shop"><h2>Sản phẩm</h2><form class="search" action="/#shop"><input type="search" name="q" placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" value="'.h($q).'"><select name="sort" aria-label="Sắp xếp">';
+    foreach([''=>'Mới nhất','asc'=>'Giá tăng dần','desc'=>'Giá giảm dần'] as $key=>$name)echo '<option value="'.$key.'" '.($sort===$key?'selected':'').'>'.$name.'</option>';
+    echo '</select>';
+    hidden('group',queryText('group'));
+    echo '<button>Tìm</button></form>';
+    $order=['asc'=>'fen ASC,','desc'=>'fen DESC,'][$sort]??'';
+    $rows=sql('SELECT * FROM mz_products WHERE active=1 AND instr(lower(title),lower(?))>0 ORDER BY '.$order.'id DESC',[$q])->fetchAll();
+    $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
+    $group=queryText('group');
+    if(!isset($groups[$group]))$group='';
+    echo '</div><nav class="tabs sources">';
+    foreach($groups as $key=>$label){
+        $link='/?'.http_build_query(['q'=>$q,'sort'=>$sort,'group'=>$key]).'#shop';
+        echo '<a href="'.h($link).'" '.((string)$key===$group?'aria-current="page"':'').'>'.$label.'</a>';
+    }
+    echo '</nav><div class="grid catalog">';
+    if($group!=='')$rows=array_filter($rows,function($p)use($group){
+        if($group==='shop')return !$p['source'];
+        $host=strtolower((string)parse_url($p['source'],PHP_URL_HOST));
+        return str_ends_with('.'.$host,'.'.$group.'.com');
+    });
     foreach($rows as $p)listing($p);
-    if(!$rows)echo '<p>Shop đang cập nhật sản phẩm. Bạn có thể gửi link để nhận báo giá.</p>';
+    if(!$rows&&($q!==''||$group!==''))echo '<p>Không tìm thấy sản phẩm. <a href="/#shop">Xem tất cả</a></p>';
+    elseif(!$rows)echo '<p>Shop đang cập nhật sản phẩm. Bạn có thể gửi link để nhận báo giá.</p>';
     echo '</div>';
 }
