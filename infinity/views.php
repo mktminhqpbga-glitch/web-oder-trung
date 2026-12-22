@@ -19,7 +19,7 @@ if(($admin&&!$manager)||(!$admin&&$tab==='login')){
     echo '</section>';return;
 }
 if($admin&&$updates){
-    echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · 1.0.0</h2><p>Cập nhật thủ công. Sao lưu MySQL và config.php trước. Tải gói PHP rồi giải nén vào htdocs, giữ nguyên config.php.</p><a class="btn" href="https://github.com/mktminhqpbga-glitch/web-oder-trung/raw/refs/heads/mooz-updates/MooZ-InfinityFree.zip">Tải gói PHP từ GitHub</a></article>';
+    echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · 1.1.0</h2><p>Cập nhật thủ công. Sao lưu cơ sở dữ liệu và config.php trước. Tải gói PHP rồi giải nén vào htdocs, giữ nguyên config.php.</p><a class="btn" href="https://github.com/mktminhqpbga-glitch/web-oder-trung/raw/refs/heads/mooz-updates/MooZ-InfinityFree.zip">Tải gói PHP từ GitHub</a></article>';
 }elseif($admin&&$tab==='settings'){
     echo '<h1>Cấu hình</h1>';form('settings');
     foreach(['rate'=>'Tỷ giá CNY / VND','fee'=>'Phí dịch vụ (%)','deposit'=>'Cọc (%)','minimum'=>'Cọc tối thiểu hàng có link (₫)','china'=>'Trung Quốc → Việt Nam (₫)','local_fee'=>'Kho → khách (₫)'] as $k=>$label)field($k,$label,$settings[$k],'number');
@@ -43,7 +43,7 @@ if($admin&&$updates){
     }
     foreach(sql('SELECT * FROM mz_links '.($admin?'':'WHERE owner=?').' ORDER BY id DESC LIMIT 100',$admin?[]:[$owner]) as $r){
         echo '<article><a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.h($r['url']).'</a> ';
-        $p=sql('SELECT * FROM mz_products WHERE BINARY source=? AND active=1 LIMIT 1',[$r['url']])->fetch();
+        $p=sql('SELECT * FROM mz_products WHERE '.(usingSqlite()?'':'BINARY ').'source=? AND active=1 LIMIT 1',[$r['url']])->fetch();
         if($p)listing($p);
         elseif($admin)echo '<a class="btn" href="/admin/?p=products&amp;url='.rawurlencode($r['url']).'">Nhập tay</a>';
         else echo ' · Chờ báo giá';

@@ -6,6 +6,7 @@ import getpass,secrets,subprocess,sys,time,socket
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 sock=sys.argv[1]
+sqlite=sock=='sqlite'
 db='mztest_'+secrets.token_hex(6)
 def sql(query):
     subprocess.run(['mariadb','--no-defaults','-S',sock,'-e',query],check=True)
@@ -20,33 +21,43 @@ def test(d):
         for page in [user,admin]:page.set_default_timeout(2500)
         admin.goto(url)
         assert admin.url==url+'install/'
+        if sqlite:
+            assert not admin.locator('[name=host]').count()
+        else:admin.goto(url+'install/?db=mysql')
         credentials=dict(login='shop_test',password=secrets.token_hex(16))
         def install():
-            fill(admin,host='localhost',database=db,user=getpass.getuser(),**credentials)
+            if not sqlite:fill(admin,host='localhost',database=db,user=getpass.getuser())
+            fill(admin,**credentials)
             click(admin,'Cài đặt MooZ')
         install()
         expect(admin.locator('main')).to_contain_text('Chưa tìm thấy file')
         proof=Path(d)/admin.locator('code').inner_text()
         proof.touch()
-        secret=secrets.token_hex(16)
-        fill(admin,host='localhost',database=db+'_missing',user=getpass.getuser(),dbpass=secret)
-        click(admin,'Kiểm tra MySQL')
-        expect(admin.locator('main')).to_contain_text('1049')
-        expect(admin.locator('[name=database]')).to_have_value(db+'_missing')
-        expect(admin.locator('[name=dbpass]')).to_have_value('')
-        assert secret not in admin.content()
-        fill(admin,database=db,user='mz_'+secrets.token_hex(6),dbpass=secret)
-        click(admin,'Kiểm tra MySQL')
-        assert any(code in admin.locator('main').inner_text() for code in ('1045','1698'))
-        assert secret not in admin.content()
-        fill(admin,user=getpass.getuser())
-        click(admin,'Kiểm tra MySQL')
-        expect(admin.locator('main')).to_contain_text('Kết nối MySQL thành công')
-        assert not (Path(d)/'config.php').exists()
-        assert not subprocess.check_output(['mariadb','--no-defaults','-S',sock,db,'-e','SHOW TABLES'])
-        print('MySQL 1049, login rejection, preserved fields, redacted passwords, successful read-only probe without tables/config OK')
+        if not sqlite:
+            secret=secrets.token_hex(16)
+            fill(admin,host='localhost',database=db+'_missing',user=getpass.getuser(),dbpass=secret)
+            click(admin,'Kiểm tra MySQL')
+            expect(admin.locator('main')).to_contain_text('1049')
+            expect(admin.locator('[name=database]')).to_have_value(db+'_missing')
+            expect(admin.locator('[name=dbpass]')).to_have_value('')
+            assert secret not in admin.content()
+            fill(admin,database=db,user='mz_'+secrets.token_hex(6),dbpass=secret)
+            click(admin,'Kiểm tra MySQL')
+            assert any(code in admin.locator('main').inner_text() for code in ('1045','1698'))
+            assert secret not in admin.content()
+            fill(admin,user=getpass.getuser())
+            click(admin,'Kiểm tra MySQL')
+            expect(admin.locator('main')).to_contain_text('Kết nối MySQL thành công')
+            assert not (Path(d)/'config.php').exists()
+            assert not subprocess.check_output(['mariadb','--no-defaults','-S',sock,db,'-e','SHOW TABLES'])
+            print('MySQL 1049, login rejection, preserved fields, redacted passwords, successful read-only probe without tables/config OK')
         install()
         assert admin.url==url+'admin/',admin.locator('main').inner_text()
+        if sqlite:
+            assert (Path(d).parent/'.mooz-private/mooz.sqlite').is_file()
+            assert not list(Path(d).rglob('*.sqlite*'))
+            assert b'SQLite format' not in user.request.get(url+'.mooz-private/mooz.sqlite').body()
+            print('SQLite without MySQL fields, private database outside document root OK')
         assert not proof.exists()
         admin.goto(url+'install/')
         assert admin.url==url+'admin/'
@@ -117,14 +128,15 @@ def test(d):
         expect(user.locator('body')).not_to_contain_text('147.000')
         print('Customer signup, order transfer, role isolation, chat reply, logout OK')
         b.close()
-with TemporaryDirectory() as d:
+with TemporaryDirectory() as temp:
+    d=Path(temp)/'htdocs'
     with ZipFile(root/'MooZ-InfinityFree.zip') as z:z.extractall(d)
     with socket.socket() as s:
         s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
     url='http://'+addr+'/'
-    sql('CREATE DATABASE '+db)
+    if not sqlite:sql('CREATE DATABASE '+db)
     p=subprocess.Popen([sys.argv[2],'-d','pdo_mysql.default_socket='+sock,'-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
     try:test(d)
     finally:
         p.terminate();p.wait()
-        sql('DROP DATABASE '+db)
+        if not sqlite:sql('DROP DATABASE '+db)

@@ -9,7 +9,11 @@ if($a==='login'||$a==='register'){
     [$login,$pass]=authInput();
     $k=hash('sha256',$login);
     $now=time();
-    sql('INSERT INTO mz_attempts VALUES(?,1,?) ON DUPLICATE KEY UPDATE n=IF(until_at<?,1,n+1),until_at=IF(until_at<?,?,until_at)',[$k,$now+600,$now,$now,$now+600]);
+    if(usingSqlite()){
+        sql('INSERT INTO mz_attempts VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET
+             n=CASE WHEN until_at<? THEN 1 ELSE n+1 END,
+             until_at=CASE WHEN until_at<? THEN ? ELSE until_at END',[$k,$now+600,$now,$now,$now+600]);
+    }else sql('INSERT INTO mz_attempts VALUES(?,1,?) ON DUPLICATE KEY UPDATE n=IF(until_at<?,1,n+1),until_at=IF(until_at<?,?,until_at)',[$k,$now+600,$now,$now,$now+600]);
     check(sql('SELECT n FROM mz_attempts WHERE k=?',[$k])->fetchColumn()<=10,'Hãy thử lại sau 10 phút.');
     $db->beginTransaction();
     if($a==='register'&&!$admin)sql("INSERT INTO mz_users(login,hash) VALUES(?,?)",[$login,password_hash($pass,PASSWORD_DEFAULT)]);
@@ -34,7 +38,7 @@ if($admin){
         check($values[0]!=='');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         if($id=num('id'))sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);
-        else sql("INSERT INTO mz_products SET $fields",$values);
+        else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
         go('/admin/?p=products');
     }
     if($a==='settings'){

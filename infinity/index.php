@@ -37,7 +37,9 @@ function sql($query,$args=[]){
     $stmt->execute($args);
     return $stmt;
 }
+require __DIR__.'/storage.php';
 function connectDB($cfg){
+    if(($cfg['engine']??'')==='sqlite')return sqliteDB();
     [$host,$name,$user,$pass]=$cfg;
     return new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4",$user,$pass,
       [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
@@ -71,19 +73,31 @@ if($post && (!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_
 $error=$_SESSION['message']??'';
 unset($_SESSION['message']);
 if(!is_file($config)){
-    if(PHP_VERSION_ID<80100 || PHP_INT_SIZE<8 || !extension_loaded('pdo_mysql'))exit('Cần PHP 8.1+ 64-bit và PDO MySQL.');
+    if(PHP_VERSION_ID<80100 || PHP_INT_SIZE<8)exit('Cần PHP 8.1+ 64-bit.');
     if(!$install)go('/install/');
     $proof='owner-'.($_SESSION['proof']??=bin2hex(random_bytes(12))).'.txt';
+    $sqlite=($_GET['db']??'sqlite')!=='mysql';
+    $unsupported=$sqlite?sqliteSupport():(extension_loaded('pdo_mysql')?'':'Hosting chưa bật PDO MySQL.');
     $step='Xác minh';
     $keep=static fn($key)=>is_string($_POST[$key]??null)?substr($_POST[$key],0,200):'';
     if($post)try{
         check(is_file(__DIR__.'/'.$proof)&&filesize(__DIR__.'/'.$proof)===0,'Chưa tìm thấy file xác minh trong htdocs.');
         $probe=val('mode')==='probe';
-        $step='Thông tin MySQL';
-        $cfg=[val('host'),val('database'),val('user'),$_POST['dbpass']??''];
-        check(preg_match('/^[a-zA-Z0-9.-]+$/D',$cfg[0])&&preg_match('/^[a-zA-Z0-9_]+$/D',$cfg[1])&&is_string($cfg[3])&&$cfg[2]!=='','Kiểm tra Hostname (không kèm https:// hay cổng), tên database và username đầy đủ.');
-        $step='Kết nối MySQL';
-        $db=connectDB($cfg);
+        check(!$unsupported,$unsupported);
+        if($sqlite){
+            check(!$probe);
+            $step='Thông tin quản trị';
+            authInput();
+            $step='Khởi tạo SQLite';
+            $cfg=['engine'=>'sqlite'];
+            $db=sqliteDB(true);
+        }else{
+            $step='Thông tin MySQL';
+            $cfg=[val('host'),val('database'),val('user'),$_POST['dbpass']??''];
+            check(preg_match('/^[a-zA-Z0-9.-]+$/D',$cfg[0])&&preg_match('/^[a-zA-Z0-9_]+$/D',$cfg[1])&&is_string($cfg[3])&&$cfg[2]!=='','Kiểm tra Hostname (không kèm https:// hay cổng), tên database và username đầy đủ.');
+            $step='Kết nối MySQL';
+            $db=connectDB($cfg);
+        }
         if($probe){
             $db->query('SELECT 1')->fetchColumn();
             $error='Kết nối MySQL thành công. Chưa tạo bảng. Nhập lại mật khẩu MySQL và thông tin quản trị rồi bấm Cài đặt MooZ.';
@@ -91,7 +105,7 @@ if(!is_file($config)){
             $step='Thông tin quản trị';
             [$login,$pass]=authInput();
             $step='Đọc schema.php';
-            $schema=require __DIR__.'/schema.php';
+            $schema=require __DIR__.($sqlite?'/sqlite-schema.php':'/schema.php');
             foreach(explode(';',trim($schema)) as $i=>$query){
                 if(!trim($query))continue;
                 $step='Tạo bảng số '.($i+1);
@@ -110,7 +124,7 @@ if(!is_file($config)){
             $content='<?php if(!defined("MOOZ_CONFIG"))exit; return '.var_export($cfg,true).';';
             try{
                 check(fwrite($file,$content)===strlen($content)&&fclose($file),'Không ghi đủ config.php. Kiểm tra quyền ghi và dung lượng hosting.');
-                $step='Xác nhận giao dịch MySQL';
+                $step='Xác nhận giao dịch';
                 $db->commit();
             }catch(Throwable $e){unlink($config);throw $e;}
             unlink(__DIR__.'/'.$proof);
@@ -121,7 +135,7 @@ if(!is_file($config)){
         try{if(isset($db)&&$db->inTransaction())$db->rollBack();}catch(Throwable){}
         // Never output driver messages, credentials, SQL or server paths.
         $code=$e instanceof PDOException?(int)($e->errorInfo[1]??$e->getCode()):0;
-        $hint=match($code){
+        $hint=$sqlite?'Kiểm tra quyền ghi, dung lượng, khóa file và hỗ trợ SQLite của hosting.':match($code){
             1045,1698=>'MySQL từ chối đăng nhập. Kiểm tra MySQL Username và mật khẩu hosting của đúng tài khoản.',
             1044=>'Tài khoản không được truy cập database này. Đối chiếu tên đầy đủ và tiền tố tài khoản.',
             1049=>'Không tìm thấy database. Tạo database rồi chép đầy đủ tên gồm tiền tố.',
@@ -133,22 +147,27 @@ if(!is_file($config)){
             2006,2013=>'Mất kết nối MySQL. Kiểm tra trạng thái database trước khi thử lại.',
             default=>'Kiểm tra bước này trong bảng điều khiển hosting. Chỉ chia sẻ tên bước và mã lỗi.',
         };
-        $error=$step.($code?' (MySQL '.$code.')':'').' — '.($e instanceof DomainException?$e->getMessage():$hint);
+        $error=$step.($code?' ('.($sqlite?'SQLite':'MySQL').' '.$code.')':'').' — '.($e instanceof DomainException?$e->getMessage():$hint);
     }
     page('Cài đặt');
-    echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1><p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
+    echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
+    echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
+    if($unsupported){notice($unsupported);finish();}
+    echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
     notice($error);form('install');
-    field('host','MySQL Hostname',$keep('host'));
-    field('database','MySQL Database Name',$keep('database'));
-    field('user','MySQL Username',$keep('user'));
-    field('dbpass','MySQL Password','','password',false);
-    echo '<button name="mode" value="probe" formnovalidate>Kiểm tra MySQL</button><p>Chỉ kiểm tra kết nối, không tạo bảng. Mật khẩu luôn được xóa khỏi biểu mẫu sau khi gửi.</p>';
+    if(!$sqlite){
+        field('host','MySQL Hostname',$keep('host'));
+        field('database','MySQL Database Name',$keep('database'));
+        field('user','MySQL Username',$keep('user'));
+        field('dbpass','MySQL Password','','password',false);
+        echo '<button name="mode" value="probe" formnovalidate>Kiểm tra MySQL</button><p>Chỉ kiểm tra kết nối, không tạo bảng. Mật khẩu luôn được xóa khỏi biểu mẫu sau khi gửi.</p>';
+    }
     echo '<h2>Quản trị viên đầu tiên</h2>';field('login','Tên đăng nhập',$keep('login'));field('password','Mật khẩu (12–72 byte)','','password');
     echo '<button>Cài đặt MooZ</button></form>';finish();
 }
 if($install)go('/admin/');
 define('MOOZ_CONFIG',true);
-try{$db=connectDB(require $config);}catch(Throwable $e){http_response_code(503);exit('Không kết nối được MySQL. Kiểm tra config.php.');}
+try{$db=connectDB(require $config);}catch(Throwable $e){http_response_code(503);exit('Không mở được cơ sở dữ liệu. Kiểm tra config.php.');}
 $user=sql('SELECT id,login,role FROM mz_users WHERE id=?',[$_SESSION['uid']??0])->fetch();
 $manager=($user['role']??'')==='admin';
 $owner=$user?'u'.$user['id']:($_SESSION['guest']??=bin2hex(random_bytes(20)));

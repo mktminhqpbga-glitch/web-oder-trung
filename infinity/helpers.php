@@ -10,7 +10,7 @@ function variants($p){
     return array_values(array_filter(array_map('trim',explode(',',$p['variants'])),'strlen'))?:[''];
 }
 function basket($lock=false){
-    $tail=$lock?' FOR UPDATE':'';
+    $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
     $items=[];$sum=0;$custom=false;
     foreach($_SESSION['cart']??[] as $k=>[$id,$v,$q]){
