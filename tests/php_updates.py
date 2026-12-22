@@ -11,16 +11,25 @@ def exercise_updates(admin,user,d,base,data):
     endpoint=base+'admin/updates/'
     package=json.loads((root/'hosting/php-release.json').read_text())
     upstream='https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/hosting/php-release.json'
-    assert package['version']=='1.5.1'
+    assert package['version']=='1.5.2'
     with ZipFile(root/'MooZ-InfinityFree.zip') as archive:
         for name,item in package['files'].items():
             assert archive.read(name)==base64.b64decode(item['data'])
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def do_GET(self):
+            raw=json.dumps(package).encode()
+            if '/git/ref/' in self.path:
+                response=json.dumps({'object':{'sha':'a'*40}}).encode()
+            elif '/contents/' in self.path:
+                assert self.path.endswith('?ref='+'a'*40)
+                digest=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+                response=json.dumps({'encoding':'base64','sha':digest,'content':base64.b64encode(raw).decode()}).encode()
+            else:
+                response=stale
             self.send_response(status)
             self.end_headers()
-            self.wfile.write(json.dumps(package).encode())
+            self.wfile.write(response)
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     Thread(target=server.serve_forever,daemon=True).start()
     try:
@@ -33,25 +42,28 @@ def exercise_updates(admin,user,d,base,data):
         def unchanged():
             assert not (d/'mz-release.json').exists()
             assert not list(d.glob('mz-code-*'))
+        stale=json.dumps(package).encode()
         status=503
         url='http://127.0.0.1:'+str(server.server_port)+'/feed'
         # Only change the feed URL inside the disposable test installation.
         updater=d/'updater.php'
-        updater.write_text(updater.read_text().replace(upstream,url))
+        custom=updater.read_text().replace(upstream,url).replace('https://api.github.com/repos/mktminhqpbga-glitch/web-oder-trung',url)
+        updater.write_text(custom)
+        put('updater.php',custom.encode())
         admin.goto(endpoint)
         admin.screenshot(path=root/'docs/evidence/php-updates.png',full_page=True)
         before=[p.read_bytes() for p in [data,d/'config.php']]
         assert admin.request.post(endpoint,form={'action':'release','operation':'install'}).status==403
         user.goto(endpoint)
         csrf=user.locator('[name=csrf]').first.input_value()
-        user.request.post(endpoint,form={'action':'release','current':'1.5.1','operation':'install','csrf':csrf})
+        user.request.post(endpoint,form={'action':'release','current':'1.5.2','operation':'install','csrf':csrf})
         unchanged()
         install='Cập nhật từ GitHub'
         button(install);message('Hosting không tải');unchanged()
         status=200
         button(install);message('Không có bản mới');unchanged()
-        package['version']='1.5.2'
-        put('version.txt',b'1.5.2\n')
+        package['version']='1.5.3'
+        put('version.txt',b'1.5.3\n')
         package['files']['app.php']['sha256']='0'*64
         button(install);message('SHA-256');unchanged()
         put('app.php',(d/'app.php').read_bytes())
@@ -62,10 +74,12 @@ def exercise_updates(admin,user,d,base,data):
             fcntl.flock(lock,fcntl.LOCK_EX)
             button(install);message('lượt cập nhật khác');unchanged()
         print('Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock')
-        button('Kiểm tra phiên bản');message('Đã có bản 1.5.2');unchanged()
-        button(install);message('Đã chuyển từ 1.5.1 sang 1.5.2')
+        button('Kiểm tra phiên bản');message('Đã có bản 1.5.3');unchanged()
+        message('main @ aaaaaaaaaaaa')
+        print('Outdated raw branch ignored, API version pinned to head commit, content digest checked')
+        button(install);message('Đã chuyển từ 1.5.2 sang 1.5.3')
         target=json.loads((d/'mz-release.json').read_text())['active']
-        assert (d/target/'version.txt').read_text().strip()=='1.5.2'
+        assert (d/target/'version.txt').read_text().strip()=='1.5.3'
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         admin.goto(base+'admin/')
         expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
@@ -73,7 +87,7 @@ def exercise_updates(admin,user,d,base,data):
         assert user.locator('img').first.evaluate('i=>i.naturalWidth>0')
         assert target in user.locator('link[rel=stylesheet]').get_attribute('href')
         admin.goto(endpoint)
-        button('Quay lại bản trước');message('Đã chuyển từ 1.5.2 sang 1.5.1')
+        button('Quay lại bản trước');message('Đã chuyển từ 1.5.3 sang 1.5.2')
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         print('Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.')
     finally:

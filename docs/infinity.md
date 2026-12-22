@@ -1,8 +1,10 @@
-# MooZ PHP 1.5.1 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.5.2 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
 
 ## Cập nhật trực tiếp từ GitHub từ bản PHP 1.5.0
+
+**Nếu bản gốc 1.5.0 vẫn báo không có bản mới** và chưa từng chuyển bản (không có mz-release.json), sao lưu rồi giải nén [bản vá](../MooZ-Updater-Fix.zip) đè duy nhất htdocs/updater.php. Bấm kiểm tra và cập nhật lại. Không chạy trình cài.
 
 **Một lần trên bản 1.3 hoặc 1.4.** Tạm dừng nhận đơn và sao lưu mã nguồn, config.php, dữ liệu (toàn bộ mz-json-*.php khi dùng JSON). Tải [ZIP PHP](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip) rồi giải nén đè mã trong htdocs. Giữ file cấu hình và dữ liệu cũ, giữ các quy tắc hosting riêng trong .htaccess. Không vào /install/. Nếu hiện trình cài, dừng lại và kiểm tra config.php. Vào [trang cập nhật](https://mooz.gt.tc/admin/updates/) và kiểm tra phiên bản.
 
@@ -10,9 +12,9 @@ Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 
 
 **Khôi phục sự cố.** Giữ lại các thư mục mz-code-* và mz-release.json. Nếu phiên bản mới làm trang quản trị ngừng chạy, dùng File Manager sao lưu rồi đổi tên mz-release.json để quay về mã gốc đã giải nén, với điều kiện dữ liệu còn tương thích. Không xóa config.php, file dữ liệu hay thư mục bản cũ. Nếu cần cập nhật thủ công khi đã có mz-release.json, giải nén ZIP đầy đủ trước rồi đổi tên file trỏ phiên bản này. Bản cũ vẫn chiếm dung lượng. Chỉ dọn sau khi sao lưu và đối chiếu active, previous.
 
-**Phát hành cho người viết mã.** Máy chủ PHP đọc duy nhất hosting/php-release.json trên main qua HTTPS. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
+**Phát hành cho người viết mã.** PHP hỏi GitHub API lấy commit main rồi đọc hosting/php-release.json theo commit đó qua HTTPS. Nếu chỉ đọc được nhánh dự phòng thì chưa thể xác nhận commit mới nhất. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-150.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.5.2 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-152.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.5.3 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 
@@ -29,7 +31,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.5.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.5.2. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

@@ -1,5 +1,6 @@
 <?php
 if(!defined('MOOZ_ROOT'))exit;
+const MOOZ_API='https://api.github.com/repos/mktminhqpbga-glitch/web-oder-trung';
 const MOOZ_CHANNEL='https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/hosting/php-release.json';
 const MOOZ_FILES=['app.php','updater.php','actions.php','helpers.php','json-store.php','schema.php','sqlite-schema.php','storage.php','views.php','verify.js','shop.css','hero.webp','version.txt'];
 function releaseVersion(string $folder):string {
@@ -8,15 +9,39 @@ function releaseVersion(string $folder):string {
     check((bool)preg_match('/^\d{1,5}\.\d{1,5}\.\d{1,5}$/D',$v),'Không đọc được phiên bản.');
     return $v;
 }
-function githubPackage():string {
+function githubPackage(?string &$sha=null):string {
+    $sha=null;
+    $nonce=bin2hex(random_bytes(10));
+    try{
+        $ref=json_decode(githubRead(MOOZ_API.'/git/ref/heads/main?nocache='.$nonce),true);
+        $head=$ref['object']['sha']??'';
+        check(is_string($head)&&preg_match('/^[a-f0-9]{40}$/D',$head),'GitHub không trả mã commit.');
+    }catch(DomainException){
+        // A shared hosting IP can exhaust GitHub's anonymous API quota.
+        return githubRead(MOOZ_CHANNEL.'?nocache='.$nonce);
+    }
+    $sha=$head;
+    try{
+        $row=json_decode(githubRead(MOOZ_API.'/contents/hosting/php-release.json?ref='.$head),true);
+    }catch(DomainException){
+        return githubRead(str_replace('/main/','/'.$head.'/',MOOZ_CHANNEL));
+    }
+    $bad='Gói cập nhật không khớp với file GitHub. Đã dừng.';
+    check(($row['encoding']??null)==='base64'&&is_string($row['content']??null),$bad);
+    $raw=base64_decode($row['content'],true);
+    check(is_string($raw)&&strlen($raw)<=1500000&&
+        sha1("blob ".strlen($raw)."\0".$raw)===($row['sha']??null),$bad);
+    return $raw;
+}
+function githubRead(string $url):string {
     $limit=1500000;
-    $url=MOOZ_CHANNEL.'?t='.time();
+    $headers=['User-Agent: MooZ-PHP-Updater','Accept: application/vnd.github+json','Cache-Control: no-cache','Pragma: no-cache'];
     $error='Hosting không tải được bản phát hành từ GitHub. Kiểm tra HTTPS, cURL hoặc allow_url_fopen. Bản hiện tại vẫn chạy.';
     if(function_exists('curl_init')){
         $h=curl_init($url);
         $body='';
         curl_setopt_array($h,[
-            CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>18,CURLOPT_FOLLOWLOCATION=>false,
+            CURLOPT_HTTPHEADER=>$headers,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>8,CURLOPT_FOLLOWLOCATION=>false,
             CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
             CURLOPT_WRITEFUNCTION=>function($h,$chunk)use(&$body,$limit){
                 if(strlen($body)+strlen($chunk)>$limit)return 0;
@@ -27,7 +52,7 @@ function githubPackage():string {
         check(curl_exec($h)!==false && curl_getinfo($h,CURLINFO_RESPONSE_CODE)===200,$error);
     }else{
         check(ini_get('allow_url_fopen')&&in_array('https',stream_get_wrappers(),true),$error);
-        $ctx=stream_context_create(['http'=>['timeout'=>15,'follow_location'=>0,'header'=>"Connection: close\r\n"],
+        $ctx=stream_context_create(['http'=>['timeout'=>8,'follow_location'=>0,'header'=>implode("\r\n",$headers)."\r\nConnection: close\r\n"],
             'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
         $body=@file_get_contents($url,false,$ctx,0,$limit+1);
         check(is_string($body)&&preg_match('~^HTTP/\S+ 200\b~',$http_response_header[0]??''),$error);
@@ -87,13 +112,24 @@ function updateShop(string $op,string $from):string {
             check($target!==null&&!is_link(MOOZ_ROOT.'/'.$target),'Chưa có bản lưu.');
             foreach(MOOZ_FILES as $file)check(is_file(MOOZ_ROOT.'/'.$target.'/'.$file),'Bản lưu thiếu file.');
             $next=releaseVersion($target);
+            $sha=$state['previous_sha']??null;
         }else{
-            [$next,$files]=unpackShop(githubPackage());
-            if(version_compare($next,$v,'<='))return "Đang dùng $v. Không có bản mới hơn trên GitHub.";
-            if($op==='check')return "Đã có bản $next trên GitHub. Bấm Cập nhật từ GitHub để cài.";
+            [$next,$files]=unpackShop(githubPackage($sha));
+            $origin=$sha?'main @ '.substr($sha,0,12):'Nguồn dự phòng · chưa xác nhận được commit main';
+            $detail="GitHub trả bản $next · $origin.";
+            if(version_compare($next,$v,'<'))return "Đang dùng $v. $detail Không tự hạ phiên bản.";
+            if($next===$v){
+                $changed=0;
+                foreach($files as $name=>$bytes){
+                    if(@file_get_contents(MOOZ_ROOT.MOOZ_ASSETS.'/'.$name)!==$bytes)$changed++;
+                }
+                if(!$sha)return "Đang dùng $v. $detail Hãy thử lại khi GitHub API khả dụng.";
+                if(!$changed)return "Đang dùng $v. Không có bản mới. $detail Tất cả file cập nhật trùng khớp.";
+                if($op==='check')return "$detail Có $changed file khác. Bấm Cập nhật từ GitHub để đồng bộ lại mã.";
+            }elseif($op==='check')return "Đã có bản $next trên GitHub. $origin. Bấm Cập nhật từ GitHub để cài.";
             $target=stageShop($files);
         }
-        $pointer=json_encode(['active'=>$target,'previous'=>$active,'time'=>gmdate('Y-m-d H:i:s')],JSON_THROW_ON_ERROR);
+        $pointer=json_encode(['active'=>$target,'previous'=>$active,'sha'=>$sha,'previous_sha'=>$state['sha']??null,'time'=>gmdate('Y-m-d H:i:s')],JSON_THROW_ON_ERROR);
         $tmp=MOOZ_ROOT.'/mz-release-'.bin2hex(random_bytes(10)).'.tmp';
         try{
             check(@file_put_contents($tmp,$pointer)===strlen($pointer)&&@file_get_contents($tmp)===$pointer&&@rename($tmp,MOOZ_STATE),
@@ -106,6 +142,7 @@ function renderUpdater($state){
     $v=releaseVersion($state['active']);
     echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · '.h($v).'</h2><p>GitHub · web-oder-trung / main</p>';
     echo "<p>Nguồn bản đang chạy · ".($state["active"]!==""?"Cập nhật từ GitHub":"Gói cài đặt ban đầu")."</p>";
+    if(!empty($state['sha']))echo '<p>Commit đã cài · '.h(substr($state['sha'],0,12)).'</p>';
     if(isset($state['time']))echo '<small>Lần chuyển bản gần nhất · '.h($state['time']).' UTC</small>';
     echo '<p>Cài bản PHP mới nhất và giữ bản hiện tại để quay lại. Hãy sao lưu dữ liệu và config.php trước khi cập nhật.</p>';
     form('release');hidden('current',$v);
