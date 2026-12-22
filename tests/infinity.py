@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.6.0')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.6.1')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -227,6 +227,23 @@ def test(d):
             user.set_viewport_size({'width':1366,'height':900})
             user.goto(url)
             user.screenshot(path=root/'docs/evidence/shop-desktop.png',full_page=True)
+            assert user.evaluate("""() => {
+                const style = s => getComputedStyle(document.querySelector(s));
+                const card = style('.product .card');
+                return style('body').backgroundColor === 'rgb(242, 244, 245)'
+                    && style('body').fontSize === '16px'
+                    && style('.finder button').backgroundColor === 'rgb(84, 51, 235)'
+                    && style('.finder button').width === '36px'
+                    && style('.finder').height === '48px'
+                    && style('.finder').borderRadius === '9999px'
+                    && card.borderRadius === '28px' && card.borderTopWidth === '0px'
+                    && card.boxShadow.split('rgba').length === 3
+                    && style('.catalog').gridTemplateColumns.split(' ').length === 4
+                    && style('.catalog').gap === '12px'
+                    && style('.quote').marginTop === '64px'
+                    && document.documentElement.scrollWidth <= innerWidth;
+            }""")
+            print('Shop PDF p7-8: canvas, body, violet submit 36px, finder 48px, pill, borderless 28px card, double shadow, 4 columns, 12px gap, 64px section OK')
             print('Menu, marketplace, product search, quick variant add without navigation, cart, owner-scoped orders, phone search, drafts, pending quotes, seller mobile OK')
         if upgrade:
             config=(d/'config.php').read_bytes()
@@ -236,8 +253,8 @@ def test(d):
                 release.extractall(d)
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
-            expect(admin.locator('body')).to_contain_text('1.6.0')
-            print(f'Upgrade {old_version} -> 1.6.0: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.6.1')
+            print(f'Upgrade {old_version} -> 1.6.1: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         fill(admin,headline='TEST MooZ 1.4')
         admin.locator('[name=enabled]').first.check()
