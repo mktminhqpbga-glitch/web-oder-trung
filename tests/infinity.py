@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.5.2')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.5.3')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -197,8 +197,8 @@ def test(d):
                 release.extractall(d)
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
-            expect(admin.locator('body')).to_contain_text('1.5.2')
-            print(f'Upgrade {old_version} -> 1.5.2: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.5.3')
+            print(f'Upgrade {old_version} -> 1.5.3: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         fill(admin,headline='TEST MooZ 1.4')
         admin.locator('[name=enabled]').first.check()

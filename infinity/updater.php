@@ -97,8 +97,85 @@ function stageShop(array $files):string {
     }
     return $name;
 }
+const UPDATE_LOG=MOOZ_ROOT.'/mz-update-history.php';
+const UPDATE_GUARD="<?php exit; ?>\n";
+function updateLog(array $state):array {
+    $log=['auto'=>false,'rows'=>[]];
+    if(is_file(UPDATE_LOG)){
+        $raw=(string)@file_get_contents(UPDATE_LOG);
+        $log=json_decode(substr($raw,strlen(UPDATE_GUARD)),true);
+        check(str_starts_with($raw,UPDATE_GUARD)&&is_bool($log['auto']??null)&&is_array($log['rows']??null),'Không đọc được lịch sử. Kiểm tra bản sao lưu.');
+    }
+    // A previous updater may have switched releases without writing this journal.
+    if(isset($state['time'])&&($log['last']??null)!==$state['active']){
+        $old=$state['previous'];
+        $from=$old!==null&&is_file(MOOZ_ROOT.'/'.$old.'/version.txt')?trim(file_get_contents(MOOZ_ROOT.'/'.$old.'/version.txt')):'?';
+        array_unshift($log['rows'],[$state['time'],'Chuyển bản',$from,releaseVersion($state['active']),$state['sha']??'','Thành công']);
+        $log['last']=$state['active'];
+    }
+    return $log;
+}
+function saveUpdateLog(array $log):bool {
+    $log['rows']=array_slice($log['rows'],0,4);
+    $bytes=UPDATE_GUARD.json_encode($log,JSON_INVALID_UTF8_SUBSTITUTE);
+    $tmp=MOOZ_ROOT.'/mz-history-'.bin2hex(random_bytes(10)).'.php';
+    try{
+        return @file_put_contents($tmp,$bytes)===strlen($bytes)&&@rename($tmp,UPDATE_LOG);
+    }finally{if(is_file($tmp))@unlink($tmp);}
+}
+function releaseSpace(array $state,bool $clean=false):array {
+    $used=$free=$removed=0;
+    $safe=!is_file(MOOZ_STATE)||$state['previous']!==null;
+    foreach(@scandir(MOOZ_ROOT)?:[] as $name){
+        $path=MOOZ_ROOT.'/'.$name;
+        if(is_link($path))continue;
+        $dir=preg_match('/^mz-code-[a-f0-9]{32}$/D',$name)&&is_dir($path);
+        if($dir){
+            $names=@scandir($path);
+            if(!$names)continue;
+            $names=array_diff($names,['.','..']);
+            $eligible=$safe&&!in_array($name,[$state['active'],$state['previous']],true)&&!array_diff($names,MOOZ_FILES);
+            $paths=[];
+            foreach($names as $file){
+                $entry=$path.'/'.$file;
+                if(is_link($entry)||!is_file($entry))$eligible=false;
+                else $paths[]=$entry;
+            }
+        }elseif(preg_match('/^mz-(release-[a-f0-9]{20}\.tmp|history-[a-f0-9]{20}\.php)$/D',$name)&&is_file($path)){
+            $eligible=$safe;
+            $paths=[$path];
+        }else continue;
+        foreach($paths as $entry){
+            $size=(int)@filesize($entry);
+            $used+=$size;
+            if(!$eligible)continue;
+            $free+=$size;
+            if($clean&&@unlink($entry))$removed+=$size;
+        }
+        if($clean&&$eligible&&$dir)@rmdir($path);
+    }
+    return [$used,$free,$removed];
+}
+function cleanReleases(array $state):string {
+    [, $free,$removed]=releaseSpace($state,true);
+    return 'Đã giải phóng '.number_format($removed).' byte.'.($removed<$free?' Một số file chưa xóa được.':'');
+}
+function renderMaintenance(array $state,string $v):void {
+    try{$log=updateLog($state);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
+    echo '<article id="history"><h2>Lịch sử cập nhật</h2><small>4 lần gần nhất · Giờ Việt Nam</small>';
+    if(!$log['rows'])echo '<p>Chưa có lần cập nhật nào.</p>';
+    foreach(array_slice($log['rows'],0,4) as [$time,$action,$from,$to,$sha,$result]){
+        $date=gmdate('d/m/Y H:i:s',strtotime($time.' UTC')+25200);
+        echo '<p><b>'.h("$action · $from → $to").'</b><br>'.h($result).'<br><small>'.h($date.($sha?' · '.substr($sha,0,12):'')).'</small></p>';
+    }
+    [$used,$free]=releaseSpace($state);
+    echo '</article><article><h2>Dọn dẹp bản cập nhật</h2><p>Mã tải về và file tạm · '.number_format($used).' byte<br>Có thể giải phóng · '.number_format($free).' byte</p>';
+    echo '<p>Giữ mã gốc, bản đang chạy và một bản dự phòng. Dọn tự động sau khi cập nhật · <b>'.($log['auto']?'Bật':'Tắt').'</b></p>';
+    form('release');hidden('current',$v);
+    echo '<button name="operation" value="clean">Dọn dẹp ngay</button> <button name="operation" value="'.($log['auto']?'disable':'enable').'">'.($log['auto']?'Tắt':'Bật').' dọn tự động</button></form></article>';
+}
 function updateShop(string $op,string $from):string {
-    check(in_array($op,['check','install','rollback'],true));
+    check(in_array($op,['check','install','rollback','clean','enable','disable'],true));
     $lock=@fopen(MOOZ_ROOT.'/mz-release.lock','c');
     check($lock&&flock($lock,LOCK_EX|LOCK_NB),'Đang có lượt cập nhật khác hoặc hosting không cho khóa file.');
     try{
@@ -107,6 +184,14 @@ function updateShop(string $op,string $from):string {
         $active=$state['active'];
         $v=releaseVersion($active);
         check($from===$v&&MOOZ_ASSETS===($active?'/' . $active:''),'Phiên bản vừa thay đổi. Hãy tải lại trang.');
+        if($op==='clean')return cleanReleases($state);
+        $log=updateLog($state);
+        if(in_array($op,['enable','disable'],true)){
+            $log['auto']=$op==='enable';
+            check(saveUpdateLog($log),'Không lưu được cài đặt.');
+            return $log['auto']?'Đã bật dọn tự động.':'Đã tắt dọn tự động.';
+        }
+        $label=$op==='rollback'?'Quay lại':'Cập nhật';
         if($op==='rollback'){
             $target=$state['previous'];
             check($target!==null&&!is_link(MOOZ_ROOT.'/'.$target),'Chưa có bản lưu.');
@@ -135,7 +220,20 @@ function updateShop(string $op,string $from):string {
             check(@file_put_contents($tmp,$pointer)===strlen($pointer)&&@file_get_contents($tmp)===$pointer&&@rename($tmp,MOOZ_STATE),
                 'Không đổi được bản đang chạy. Bản cũ vẫn được giữ.');
         }finally{if(is_file($tmp))@unlink($tmp);}
-        return "Đã chuyển từ $v sang $next. Hãy kiểm tra trang chủ và đơn hàng.";
+        $switched=true;
+        $log['last']=$target;
+        array_unshift($log['rows'],[gmdate('Y-m-d H:i:s'),$label,$v,$next,$sha??'','Thành công']);
+        $msg="Đã chuyển từ $v sang $next. Hãy kiểm tra trang chủ và đơn hàng.";
+        if(!saveUpdateLog($log))return $msg.' Không lưu được lịch sử.';
+        if($op==='install'&&$log['auto'])$msg.=' '.cleanReleases(json_decode($pointer,true));
+        return $msg;
+    }catch(Throwable $e){
+        if(isset($label)&&!isset($switched)&&$op!=='check'){
+            $reason=$e instanceof DomainException?$e->getMessage():'Lỗi hệ thống';
+            array_unshift($log['rows'],[gmdate('Y-m-d H:i:s'),$label,$v,$next??'?', $sha??'','Thất bại · '.$reason]);
+            saveUpdateLog($log);
+        }
+        throw $e;
     }finally{fclose($lock);}
 }
 function renderUpdater($state){
@@ -150,4 +248,5 @@ function renderUpdater($state){
     if($state['previous']!==null)echo ' <button name="operation" value="rollback">Quay lại bản trước</button>';
     echo '</form><p>Quay lại chỉ đổi mã nguồn. Dữ liệu và cấu hình vẫn giữ nguyên.</p></article>
         <details><summary>Nếu hosting chặn GitHub</summary><p>Phương án dự phòng · <a href="https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip">Tải gói PHP</a></p></details>';
+    renderMaintenance($state,$v);
 }
