@@ -27,19 +27,49 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             p.set_default_timeout(3500)
             def check(label):
                 assert p.evaluate('innerWidth===document.documentElement.scrollWidth && innerWidth')==w,(w,label,p.evaluate('[innerWidth,document.documentElement.scrollWidth]'))
+            if w==390:
+                held=[]
+                p.route('**/hero.webp',lambda route:held.append(route),times=1)
+                p.goto(url,wait_until='domcontentloaded')
+                expect(p.locator('.cover.loading')).to_be_visible()
+                p.screenshot(path='loading-390.png')
+                held.pop().continue_()
+                expect(p.locator('.cover.loading')).to_have_count(0)
+                print('390 banner held, skeleton visible and removed on load OK')
             p.goto(url);check('home')
             p.locator('.toggle').tap();check('nav')
-            p.locator('.link-action').tap()
+            p.locator('nav .link-action').tap()
             expect(p.locator('h1')).to_have_text('Đặt theo link')
             check('links')
             p.goto(url)
             p.locator('.quick').tap()
+            if w==390:
+                def replace_response(route):
+                    result=route.fetch()
+                    assert result.json()['count']==1
+                    route.fulfill(status=200,content_type='text/html',body='<p>Test host</p>')
+                p.route(url,replace_response,times=1)
             p.locator('dialog form button').tap()
             expect(p.locator('.bag b')).to_have_text('1')
+            expect(p.locator('dialog form button')).to_be_enabled()
+            expect(p.locator('dialog .cart-toast')).to_contain_text('Đã thêm')
+            if w==390:
+                print('390 HTML instead of JSON after add, counter 1 and toast OK')
+                p.route(url,lambda route:route.abort(),times=1)
+                p.locator('dialog form button').tap()
+                expect(p.locator('dialog .cart-toast')).to_contain_text('Chưa xác nhận')
+                expect(p.locator('dialog form button')).to_be_enabled()
+                expect(p.locator('.bag b')).to_have_text('1')
+                print('390 failed POST, counter unchanged and button enabled OK')
             p.locator('dialog .heading button').tap()
             p.locator('.bag').tap()
             expect(p.locator('h2').first).to_contain_text('3.675')
             check('cart')
+            assert p.locator('.cart-edit').bounding_box()['y']>p.locator('.cart-info .money').bounding_box()['y']
+            p.screenshot(path='cart-'+str(w)+'.png',full_page=True)
+            p.select_option('select','deposit')
+            expect(p.locator('[data-plan=deposit]')).to_be_visible()
+            p.select_option('select','full')
             for key,v in [('name','Khách TEST'),('phone','0000000000'),('address','Địa chỉ thử')]:
                 p.locator('[name='+key+']').fill(v)
             p.get_by_text('Chốt đơn').tap()

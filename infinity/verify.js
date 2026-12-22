@@ -49,6 +49,45 @@
 })();
 
 // Shared asset in the fixed update manifest. The product page also works without JS.
+const plan = document.querySelector('select[name=plan]');
+if (plan) {
+    const showCost = () => document.querySelectorAll('[data-plan]').forEach(row => {
+        row.hidden = row.dataset.plan !== plan.value;
+    });
+    plan.onchange = showCost;
+    showCost();
+}
+
+async function timedRequest(url, options, read, timeout) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+        const response = await fetch(url, {...options, cache:'no-store', signal:controller.signal});
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        return await read(response);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+const counter = document.querySelector('.bag b');
+async function syncCart() {
+    const html = await timedRequest('/?p=cart', {}, r => r.text(), 3500);
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const count = template.content.querySelector('.bag b')?.textContent;
+    if (!/^\d+$/.test(count)) throw Error('Invalid cart');
+    counter.textContent = count;
+    return Number(count);
+}
+
+window.addEventListener('pageshow', event => {
+    if (event.persisted && counter) {
+        document.querySelectorAll('.store form:has([value="add"]) button').forEach(b => b.disabled = false);
+        syncCart().catch(() => {});
+    }
+});
+
 function bindProducts(root) {
 root.querySelectorAll('.quick').forEach(trigger => {
     const dialog = trigger.nextElementSibling;
@@ -62,7 +101,9 @@ root.querySelectorAll('.store form').forEach(form => {
     const notice = document.createElement('p');
     notice.setAttribute('role', 'status');
     notice.hidden = true;
-    form.append(notice);
+    notice.className = 'cart-toast';
+    const dialog = form.closest('dialog');
+    (dialog || document.body).append(notice);
     let timer;
     form.onsubmit = async event => {
         event.preventDefault();
@@ -70,18 +111,28 @@ root.querySelectorAll('.store form').forEach(form => {
         if (submit.disabled) return;
         submit.disabled = true;
         clearTimeout(timer);
+        notice.textContent = 'Đang thêm vào giỏ…';
+        notice.hidden = false;
         try {
-            const response = await fetch(window.location.href, {
-                method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'}
-            });
-            const {count} = await response.json();
-            document.querySelector('.bag b').textContent = count;
+            const body = new FormData(form);
+            body.set('response', 'json');
+            const expected = Number(counter.textContent) + Number(body.get('qty'));
+            try {
+                const {count} = await timedRequest(location.href, {
+                    method:'POST', body, headers:{Accept:'application/json'}
+                }, r => r.json(), 6500);
+                if (!Number.isSafeInteger(count) || count < 1) throw Error('Invalid count');
+                counter.textContent = count;
+            } catch {
+                // Never retry a POST when a host replaces or drops its response.
+                if (await syncCart() !== expected) throw Error('Unconfirmed');
+            }
             notice.textContent = 'Đã thêm vào giỏ hàng.';
-            timer = setTimeout(() => notice.hidden = true, 3000);
+            timer = setTimeout(() => notice.hidden = true, 3500);
         } catch {
-            notice.textContent = 'Chưa xác nhận được. Kiểm tra giỏ hàng và số lượng trước khi thử lại.';
+            notice.textContent = 'Chưa xác nhận được. Hãy kiểm tra giỏ trước khi thử lại.';
+            timer = setTimeout(() => notice.hidden = true, 6000);
         } finally {
-            notice.hidden = false;
             submit.disabled = false;
         }
     };
@@ -97,6 +148,10 @@ if (menu) {
 // Handle both cached failures and images still loading at DOMContentLoaded.
 function bindImages(root) {
 root.querySelectorAll('main img').forEach(image => {
+    if (!image.complete && image.matches('.cover,.showcase img')) {
+        image.classList.add('loading');
+        image.addEventListener('load', () => image.classList.remove('loading'), {once:true});
+    }
     const fallback = () => {
         if (!image.isConnected) return;
         if (image.classList.contains('cover') && !image.dataset.retry) {

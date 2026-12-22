@@ -10,6 +10,7 @@ metrics={}
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     d=Path(tmp)
     zipfile.ZipFile(sys.argv[1]).extractall(d)
+    cart_ui=(d/'version.txt').read_text().strip()>='1.6.5'
     current=(d/'version.txt').read_text().strip()!='1.6.1'
     revised=(d/'version.txt').read_text().strip()>'1.6.3'
     with socket.socket() as sock:
@@ -42,6 +43,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 p.mouse.move(0,0)
                 p.evaluate('window.scrollTo(0,0)')
                 p.wait_for_timeout(80)
+                if cart_ui and key in ('cart-no-photo','checkout','invalid-phone'):
+                    price=p.locator('.cart-info .money').bounding_box()
+                    for box in p.locator('.cart-edit input:visible,.cart-edit button').all():
+                        assert box.bounding_box()['y'] >= price['y']+price['height']
+                    expect(p.locator('[data-plan=full]')).to_be_visible()
+                    expect(p.locator('[data-plan=deposit]')).to_be_hidden()
+                if cart_ui and key=='admin-links':expect(p.locator('.request .quoted')).to_be_visible()
                 name=f'{key}-{w}'
                 metrics[name]=p.evaluate("""() => {
                     const visible=e=>e.getClientRects().length;
@@ -73,20 +81,24 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(u,'?p=login');snap(u,'login')
         u.locator('summary').click();snap(u,'register')
         go(u,'?p=cart');snap(u,'empty-cart')
+        if cart_ui:expect(u.locator('article .link-action')).to_be_visible()
         go(u,'?p=links')
         fill(u,url='https://example.invalid/test');click(u,'Gửi link');snap(u,'invalid-link')
         link='https://detail.1688.com/offer/99003.html'
         fill(u,url=link);click(u,'Gửi link');snap(u,'waiting')
+        if cart_ui:expect(u.locator('[role=status]')).to_contain_text('Đã gửi link thành công')
         if current:
             fill(u,url=link);click(u,'Gửi link')
             expect(u.locator('.request')).to_have_count(1)
             expect(u.locator('[role=status]')).to_contain_text('đã gửi link')
         go(a,'admin/?p=links&pending=1');snap(a,'admin-queue')
+        if cart_ui:expect(a.locator('.request .waiting')).to_be_visible()
         a.get_by_text('Nhập tay').click()
         fill(a,title='Túi vải màu kem',price='20',variants='Kem,Đen',photo='https://img.invalid/sample.webp',description='Túi vải dùng hằng ngày. Dữ liệu kiểm thử.')
         a.locator('[name=active]').uncheck();click(a,'Lưu sản phẩm')
         go(a,'admin/?p=products&status=0');snap(a,'admin-draft')
         go(a,'admin/?p=links&pending=1');snap(a,'admin-pending-draft')
+        if cart_ui:expect(a.locator('.request .waiting')).to_be_visible()
         if current:
             a.get_by_text('Tiếp tục nháp').click()
             expect(a.locator('[name=title]')).to_have_value('Túi vải màu kem')
@@ -106,6 +118,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert 'detail&id=1' in u.url
             print('Quote CTA opens matching product OK')
         go(u,'?p=links');snap(u,'quoted')
+        if cart_ui:expect(u.locator('.request .quoted')).to_be_visible()
         for title,photo in [('Mẫu thiếu ảnh','https://img.invalid/broken.jpg'),('Túi thử nghiệm có tên rất dài dùng để kiểm tra xuống dòng',''),('Mẫu thử thứ tư','https://img.invalid/sample.webp')]:
             go(a,'admin/?p=products')
             fill(a,title=title,photo=photo,price='30')
@@ -120,6 +133,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(u,'?group=1688&q=T%C3%BAi');snap(u,'filtered')
         click(u,'Chọn nhanh Túi vải màu kem');snap(u,'quick')
         go(u,'?p=detail&id=3');snap(u,'no-photo')
+        click(u,'Thêm vào giỏ');expect(u.locator('.bag b')).to_have_text('1');snap(u,'added')
+        go(u,'?p=cart');snap(u,'cart-no-photo');click(u,'Bỏ món')
         go(u,'?p=detail&id=2');snap(u,'broken-photo')
         go(u,'?p=detail&id=1');snap(u,'detail')
         click(u,'Thêm vào giỏ');expect(u.locator('.bag b')).to_have_text('1')
@@ -132,6 +147,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             print('Checkout form retained OK')
         fill(u,name='Khách TEST',phone='0000000000',address='Địa chỉ thử')
         u.select_option('select','deposit');click(u,'Chốt đơn');snap(u,'orders')
+        if cart_ui:expect(u.locator('[role=status]')).to_contain_text('Đặt hàng thành công')
         if revised:
             expect(u.locator('.order small')).to_contain_text('giờ Việt Nam')
         go(u,'?p=chat');fill(u,body='TEST nhờ kiểm tra báo giá');click(u,'Gửi')

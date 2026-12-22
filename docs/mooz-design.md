@@ -65,3 +65,10 @@ Hiện số khách theo URL ở hàng chờ của shop. Cho khách kiểm tra l�
 - Khung ảnh sản phẩm 4:3. Sản phẩm chưa có ảnh dùng biểu tượng túi và nhãn cập nhật ảnh. Banner bị lỗi có ảnh dự phòng. Dùng ba thẻ cùng cấu trúc cho tỷ giá, phí và cọc, tách riêng liên kết hỗ trợ.
 - Giới hạn danh mục 1200px. Trang tác vụ trên màn hình từ 1500px dùng khung tối đa 1360px. Footer cung cấp lối đi đến báo giá, đơn và hỗ trợ.
 - Chụp 1920px và 390px bằng tests/php_visual.py. Thử thao tác chạm ở 320, 360, 390, 430px bằng tests/php_touch.py trên bản cài tạm. Xem [kết quả](evidence/php-164.txt).
+
+### Giỏ hàng và phản hồi · PHP 1.6.5
+
+- Thẻ giỏ có ảnh 80px, tên xuống dòng và thành tiền ở trên đường phân cách. Sửa số lượng và bỏ món ở dưới. Với ảnh nhỏ chỉ dùng biểu tượng túi khi chưa có ảnh.
+- Thông báo thêm món ở đáy màn hình hoặc trong hộp chọn nhanh. Khi mất phản hồi chỉ đọc lại giỏ, tránh tự gửi lần hai.
+- Dùng cùng nhãn Chờ báo giá và Đã báo giá cho khách và người bán. Dùng nền xám nhẹ khi tải ảnh bìa và tắt chuyển động nếu thiết bị yêu cầu.
+- Chạy tests/php_visual.py và tests/php_touch.py với dữ liệu giả. Kiểm tra chiều dọc của giá so với nút và ô số lượng. Xem [log](evidence/php-165.txt).

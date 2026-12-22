@@ -21,7 +21,7 @@ if($admin&&$manager){
     echo '<button class="toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation" hidden>☰</button>
         <nav id="navigation"><a href="/#shop">Sản phẩm</a><a class="link-action" href="/?p=links">Dán link</a><a href="/?p=orders">Đơn hàng</a><a href="/?p=chat">Hỗ trợ</a>';
     if(!$user)echo '<a href="/?p=login">Tài khoản</a>';
-    echo '</nav><a class="bag" href="/?p=cart">Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
+    echo '</nav><a class="bag" aria-live="polite" href="/?p=cart">Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
 echo '</header><main><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);
@@ -95,15 +95,15 @@ if($admin&&$updates){
     foreach($links as $r){
         echo '<article class="request" id="quote-'.(int)$r['latest'].'" aria-live="polite"><a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.h($r['url']).'</a> ';
         $p=sql('SELECT * FROM mz_products WHERE '.(usingSqlite()?'':'BINARY ').'source=? '.($admin?'':'AND active=1').' ORDER BY active DESC,id DESC LIMIT 1',[$r['url']])->fetch();
+        echo $p&&$p['active']?'<span class="pill quoted">Đã báo giá</span>':'<span class="pill waiting">Chờ báo giá</span>';
         if($admin)echo '<span>'.(int)$r['clients'].' khách</span>';
         if($admin&&$p){
             echo '<a class="btn" href="/admin/?p=products&amp;id='.$p['id'].'">'.($p['active']?'Xem báo giá':'Tiếp tục nháp').'</a>';
         }elseif($p){
-            echo '<span>Đã báo giá</span><a class="btn" href="/?p=detail&amp;id='.$p['id'].'">Xem sản phẩm →</a>';
+            echo '<a class="btn" href="/?p=detail&amp;id='.$p['id'].'">Xem sản phẩm →</a>';
             listing($p);
         }
         elseif($admin)echo '<a class="btn" href="/admin/?p=products&amp;url='.rawurlencode($r['url']).'">Nhập tay</a>';
-        else echo '<span class="waiting">Chờ báo giá</span>';
         echo '</article>';
     }
     $base=($admin?'/admin/':'/').'?p=links'.($admin&&$where?'&amp;pending=1':'').'&amp;page=';
@@ -192,19 +192,28 @@ if($admin&&$updates){
     echo '</div></div>';
 }elseif($tab==='cart'){
     echo '<h1>Giỏ hàng</h1>';
-    [$items,$total,$deposit,$quote]=basket();
-    if(!$items){echo 'Giỏ hàng đang trống.';return;}
+    [$items,$total,$deposit,$quote,$photos]=basket();
+    if(!$items){
+        echo '<article><h2>Giỏ hàng đang trống.</h2><a class="btn" href="/#shop">Xem sản phẩm</a> <a class="link-action" href="/?p=links">Dán link</a></article>';
+        return;
+    }
     echo '<div class="checkout"><div>';
     foreach($items as $key=>[$label,$qty,$amount]){
-        echo '<article>'.h($label).' × '.$qty.' · '.money($amount);
-        form('quantity');hidden('key',$key);field('quantity','Số lượng',$qty,'number');echo '<button>Cập nhật số lượng</button></form>';
-        form('remove');hidden('key',$key);echo '<button>Bỏ món</button></form></article>';
+        echo '<article class="cart-item"><div class="cart-info"><div class="thumb">';
+        if($photos[$key])echo '<img src="'.h($photos[$key]).'" alt="">';
+        else productPlaceholder();
+        echo '</div><div><strong>'.h($label).'</strong><div>× '.$qty.' · '.money($amount).'</div></div></div><div class="cart-edit">';
+        form('quantity');hidden('key',$key);
+        echo '<label>Số lượng<input type="number" min="1" max="999" required name="quantity" value="'.(int)$qty.'"></label><button>Cập nhật số lượng</button></form>';
+        form('remove');hidden('key',$key);echo '<button>Bỏ món</button></form></div></article>';
     }
     echo '<p>Trung Quốc → Việt Nam '.money($settings['china']).' · Kho → khách '.money($settings['local_fee']).'</p><h2>Tổng '.money($total).'</h2>';
     echo '</div><article><h2>Thông tin nhận hàng</h2>';
     form('checkout');hidden('quote',$quote);
     foreach(['name'=>'Họ tên','phone'=>'Điện thoại','address'=>'Địa chỉ'] as $k=>$label)field($k,$label,submitted($k,$_SESSION['profile'][array_search($k,['name','phone','address'])]??''),$k==='phone'?'tel':'text');
-    echo '<label>Trả sau · Shop liên hệ xác nhận<select name="plan"><option value="full">Trả đủ '.moneyText($total).'</option><option value="deposit" '.(submitted("plan")==="deposit"?"selected":"").'>Cọc '.moneyText($deposit).' · Còn '.moneyText($total-$deposit).'</option></select></label><button>Chốt đơn</button></form></article></div>';
+    echo '<label>Trả sau · Shop liên hệ xác nhận<select name="plan"><option value="full">Trả đủ sau khi shop liên hệ</option><option value="deposit" '.(submitted("plan")==="deposit"?"selected":"").'>Đặt cọc sau khi shop liên hệ</option></select></label>
+        <p data-plan="full">Trả đủ '.money($total).'</p><p data-plan="deposit">Cọc '.money($deposit).' · Còn '.money($total-$deposit).'</p>
+        <button>Chốt đơn</button></form></article></div>';
 }else{
     $slots=array_filter(banners(),fn($row)=>$row['enabled']);
     $cover=$slots[1]??null;
@@ -217,7 +226,7 @@ if($admin&&$updates){
     echo '<section class="discover">';
     $photos=array_slice(array_filter($rows,fn($item)=>$item['photo']),0,5);
     if($cover||!$photos){
-        echo '<img class="cover" src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="">';
+        echo '<img class="cover" fetchpriority="high" src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="">';
     }else{
         echo '<div class="showcase">';
         foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.h($item['photo']).'" alt="'.h($item['title']).'"></a>';
@@ -240,7 +249,7 @@ if($admin&&$updates){
         <article><small>01 · Tỷ giá áp dụng</small><b>1 CNY = '.money($settings['rate']).'</b></article>
         <article><small>02 · Phí dịch vụ</small><b>'.$settings['fee'].'% giá sản phẩm</b></article>
         <article><small>03 · Đặt cọc</small><b>'.$settings['deposit'].'% tổng đơn</b>'.($settings['minimum']?'<small>Mua hộ tối thiểu '.money($settings['minimum']).'</small>':'').'</article></div>
-        <a class="inspection" href="/?p=chat">Hỗ trợ kiểm hàng →</a>';
+        <a class="inspection link-action" href="/?p=chat">Hỗ trợ kiểm hàng →</a>';
     unset($slots[1]);
     if($slots){
         echo '<div class="split">';
