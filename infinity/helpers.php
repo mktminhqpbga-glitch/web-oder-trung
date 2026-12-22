@@ -28,10 +28,19 @@ function basket($lock=false){
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
 function listing($p){
-    global $settings;
-    echo '<a class="card" href="/?p=detail&amp;id='.$p['id'].'">';
+    global $settings,$admin;
+    echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].'">';
     if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
-    echo '<h3>'.h($p['title']).'</h3>'.money(price($p,$settings)).'</a>';
+    else echo '<div class="placeholder">MooZ</div>';
+    echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b></a>';
+    if(!$admin){
+        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'">+</button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
+        if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
+        echo '<b>'.money(price($p,$settings)).'</b>';
+        buyForm($p);
+        echo '</dialog>';
+    }
+    echo '</div>';
 }
 
 function banners(){
@@ -41,4 +50,16 @@ function banners(){
         if(($e->errorInfo[1]??0)==1146||str_contains($e->getMessage(),'no such table: mz_banners'))return [];
         throw $e;
     }
+}
+
+function queryText(string $key):string {
+    $value=$_GET[$key]??'';
+    return is_string($value)&&strlen($value)<=500?trim($value):'';
+}
+function buyForm($p){
+    form('add');hidden('id',$p['id']);
+    echo '<label>Phân loại<select name="variant">';
+    foreach(variants($p) as $v)echo '<option value="'.h($v).'">'.h($v?:'Tiêu chuẩn').'</option>';
+    echo '</select></label>';field('qty','Số lượng',1,'number');
+    echo '<button>Thêm vào giỏ</button> <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }

@@ -1,6 +1,14 @@
-# MooZ PHP 1.5.3 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.6.0 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Giao diện 1.6.0
+
+Khách có thể gửi link tại trang chủ, tìm theo tên, lọc theo nguồn, sắp xếp giá và dùng nút + khi bật JavaScript. Nếu tắt JavaScript, mở chi tiết để thêm giỏ. Báo giá vẫn do shop duyệt.
+
+Vào /admin/ để xem tổng giá trị đơn đã đặt (chưa đối soát thanh toán), mở hàng chờ báo giá, lọc trạng thái và tìm theo mã đơn, người nhận hoặc điện thoại. Danh sách phân trang 20 đơn. Nháp sản phẩm nằm trong Sản phẩm → Nháp → Tìm.
+
+[Trang chủ](evidence/shop-desktop.png) · [Quản trị](evidence/php-admin.png) · [Quản trị trên điện thoại](evidence/seller-phone.png)
 
 ## Cập nhật trực tiếp từ GitHub từ bản PHP 1.5.0
 
@@ -16,7 +24,7 @@ Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 
 
 **Phát hành cho người viết mã.** PHP hỏi GitHub API lấy commit main rồi đọc hosting/php-release.json theo commit đó qua HTTPS. Nếu chỉ đọc được nhánh dự phòng thì chưa thể xác nhận commit mới nhất. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-153.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.5.4 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-160.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.6.1 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 

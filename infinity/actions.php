@@ -84,6 +84,11 @@ if($a==='add'){
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
     check($quantity<=999&&count($_SESSION['cart']??[])<50);
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity];
+    if(($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
+        header('Content-Type: application/json');
+        echo json_encode(['count'=>array_sum(array_column($_SESSION['cart'],2))]);
+        exit;
+    }
     $_SESSION['message']='Đã thêm vào giỏ hàng.';
     go('/?p=detail&id='.$p['id']);
 }
