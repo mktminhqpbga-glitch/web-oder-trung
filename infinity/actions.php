@@ -80,7 +80,7 @@ if($a==='link'){
     $exists=sql("SELECT id FROM mz_links WHERE owner=? AND $exact=? LIMIT 1",[$owner,$url])->fetchColumn();
     if(!$exists)sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
     commitShop();
-    if($exists)$_SESSION['message']='Bạn đã gửi link này. Xem tình trạng báo giá bên dưới.';
+    $_SESSION['message']=$exists?'Bạn đã gửi link này. Xem tình trạng báo giá bên dưới.':'Đã gửi link thành công. Shop sẽ báo giá tại đây.';
     go('/?p=links');
 }
 if($a==='add'){
@@ -91,7 +91,7 @@ if($a==='add'){
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
     check($quantity<=999&&(isset($_SESSION['cart'][$key])||count($_SESSION['cart']??[])<50));
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity];
-    if(($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
+    if(($_POST['response']??'')==='json'||($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
         header('Content-Type: application/json');
         echo json_encode(['count'=>array_sum(array_column($_SESSION['cart'],2))]);
         exit;
@@ -118,6 +118,7 @@ if($a==='checkout'){
     sql('INSERT INTO mz_orders(code,owner,buyer,phone,address,items,total,due) VALUES(?,?,?,?,?,?,?,?)',
       [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,val('plan')==='deposit'?$deposit:$total]);
     commitShop();
+    $_SESSION['message']='Đặt hàng thành công · Mã đơn '.$code;
     $_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];
     go('/?p=orders');
 }

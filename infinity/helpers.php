@@ -12,19 +12,20 @@ function variants($p){
 function basket($lock=false){
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
-    $items=[];$sum=0;$custom=false;
+    $photos=[];$items=[];$sum=0;$custom=false;
     foreach($_SESSION['cart']??[] as $k=>[$id,$v,$q]){
         $p=sql("SELECT * FROM mz_products WHERE id=?$tail",[$id])->fetch();
         $valid=$p&&$p['active']&&in_array($v,variants($p),true);
         if($lock)check($valid,'Vui lòng bỏ sản phẩm không còn bán.');
         $amount=$valid?price($p,$s)*$q:0;
         $sum+=$amount;
+        $photos[$k]=$p["photo"]??"";
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
     }
     $total=$sum+$s['china']+$s['local_fee'];
     $deposit=min($total,max($custom?$s['minimum']:0,ceil($total*$s['deposit']/100)));
-    return [$items,$total,$deposit,hash('sha256',serialize([$items,$s]))];
+    return [$items,$total,$deposit,hash('sha256',serialize([$items,$s])),$photos];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
 function listing($p){
