@@ -1,6 +1,19 @@
-# MooZ PHP 1.2.2 · SQLite hoặc MySQL
+# MooZ PHP 1.3.0 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Cài mới bằng JSON (mặc định)
+
+Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
+
+1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.3.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
+4. Đăng nhập /admin/ và tạo sản phẩm thử.
+
+Chỉ dùng cho cửa hàng thử ít dữ liệu. PHP dùng PDO SQLite trong RAM để chạy truy vấn và OpenSSL AES-256-GCM để lưu bản JSON mã hóa. Cần flock, quyền tạo file và đổi tên trong htdocs. Có giới hạn file 950.000 byte kể cả mã hóa. Mỗi lượt đọc nạp toàn bộ dữ liệu, các lượt ghi thực hiện tuần tự. Không dùng cho lưu lượng lớn. Khi sao lưu, tạm dừng ghi và sao chép riêng **config.php cùng tất cả mz-json-*.php**. Mất khóa trong config.php sẽ không đọc được dữ liệu. Không đưa các file này vào GitHub hoặc thư mục tải xuống. Máy chủ phải thực thi PHP an toàn. Không đổi sang hosting tĩnh.
+
+[Kiểm thử JSON và hồi quy](evidence/json.txt). Chạy python tests/infinity.py json php với PHP 8.4, Playwright và Chromium.
 
 ## Hosting chặn ghi ngoài htdocs
 

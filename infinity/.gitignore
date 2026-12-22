@@ -1,3 +1,4 @@
 /config.php
 /owner-*.txt
 /mz-store-*/
+/mz-json-*.php

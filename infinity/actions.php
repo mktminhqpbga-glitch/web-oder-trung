@@ -21,7 +21,7 @@ if($a==='login'||$a==='register'){
     check($row&&password_verify($pass,$row['hash'])&&($admin===($row['role']==='admin')),'Sai tài khoản, mật khẩu hoặc trang đăng nhập.');
     if(!$admin)foreach(['orders','links','messages'] as $table)sql("UPDATE mz_$table SET owner=? WHERE owner=?",['u'.$row['id'],$owner]);
     sql('DELETE FROM mz_attempts WHERE k=?',[$k]);
-    $db->commit();
+    commitShop();
     session_regenerate_id(true);
     $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'cart'=>$admin?[]:($_SESSION['cart']??[])];
     go($admin?($updates?'/admin/updates/':'/admin/'):'/');
@@ -88,7 +88,7 @@ if($a==='checkout'){
     $code='MZ'.strtoupper(bin2hex(random_bytes(5)));
     sql('INSERT INTO mz_orders(code,owner,buyer,phone,address,items,total,due) VALUES(?,?,?,?,?,?,?,?)',
       [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,val('plan')==='deposit'?$deposit:$total]);
-    $db->commit();
+    commitShop();
     $_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];
     go('/?p=orders');
 }

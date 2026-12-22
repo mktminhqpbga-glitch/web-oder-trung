@@ -19,7 +19,7 @@ if(($admin&&!$manager)||(!$admin&&$tab==='login')){
     echo '</section>';return;
 }
 if($admin&&$updates){
-    echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · 1.2.2</h2><p>Cập nhật thủ công. Sao lưu cơ sở dữ liệu và config.php trước. Tải gói PHP rồi giải nén vào htdocs, giữ nguyên config.php.</p><a class="btn" href="https://github.com/mktminhqpbga-glitch/web-oder-trung/raw/refs/heads/mooz-updates/MooZ-InfinityFree.zip">Tải gói PHP từ GitHub</a></article>';
+    echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · 1.3.0</h2><p>Cập nhật thủ công. Sao lưu dữ liệu (gồm mz-json-*.php nếu dùng JSON) và config.php trước. Tải gói PHP rồi giải nén vào htdocs, giữ nguyên config.php.</p><a class="btn" href="https://github.com/mktminhqpbga-glitch/web-oder-trung/raw/refs/heads/mooz-updates/MooZ-InfinityFree.zip">Tải gói PHP từ GitHub</a></article>';
 }elseif($admin&&$tab==='settings'){
     echo '<h1>Cấu hình</h1>';form('settings');
     foreach(['rate'=>'Tỷ giá CNY / VND','fee'=>'Phí dịch vụ (%)','deposit'=>'Cọc (%)','minimum'=>'Cọc tối thiểu hàng có link (₫)','china'=>'Trung Quốc → Việt Nam (₫)','local_fee'=>'Kho → khách (₫)'] as $k=>$label)field($k,$label,$settings[$k],'number');

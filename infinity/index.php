@@ -35,10 +35,15 @@ function sql($query,$args=[]){
     global $db;
     $stmt=$db->prepare($query);
     $stmt->execute($args);
+    global $snapshot;
+    if($snapshot && !$db->inTransaction() && preg_match('/^\s*(INSERT|DELETE|UPDATE)\b/i',$query))$snapshot->save($db);
     return $stmt;
 }
 require __DIR__.'/storage.php';
+require __DIR__.'/json-store.php';
+$snapshot=null;
 function connectDB($cfg){
+    if(($cfg['engine']??'')==='json')return jsonDB($cfg);
     if(($cfg['engine']??'')==='sqlite')return sqliteDB(false,$cfg['guard']??null);
     [$host,$name,$user,$pass]=$cfg;
     return new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4",$user,$pass,
@@ -76,10 +81,13 @@ if(!is_file($config)){
     if(PHP_VERSION_ID<80100 || PHP_INT_SIZE<8)exit('Cần PHP 8.1+ 64-bit.');
     if(!$install)go('/install/');
     $proof='owner-'.($_SESSION['proof']??=bin2hex(random_bytes(12))).'.txt';
-    $sqlite=($_GET['db']??'sqlite')!=='mysql';
+    $mode=$_GET['db']??'json';
+    $json=!in_array($mode,['sqlite','guard','mysql'],true);
+    $sqlite=$mode!=='mysql';
     $unsupported=$sqlite?sqliteSupport():(extension_loaded('pdo_mysql')?'':'Hosting chưa bật PDO MySQL.');
     $guarded=$sqlite&&extension_loaded('pdo_sqlite')&&($unsupported!==''||($_GET['db']??'')==='guard');
     if($guarded)$unsupported='';
+    if($json){$guarded=false;$unsupported=jsonSupport();}
     // A pending session from 1.2.1 used a different HTTP challenge.
     if(($_SESSION['guard']['version']??0)!==2)unset($_SESSION['guard']);
     $step='Xác minh';
@@ -88,7 +96,14 @@ if(!is_file($config)){
         check(is_file(__DIR__.'/'.$proof)&&filesize(__DIR__.'/'.$proof)===0,'Chưa tìm thấy file xác minh trong htdocs.');
         $probe=val('mode')==='probe';
         check(!$unsupported,$unsupported);
-        if($sqlite){
+        if($json){
+            check(!$probe);
+            $step='Thông tin quản trị';
+            authInput();
+            $step='Tạo kho JSON';
+            $cfg=['engine'=>'json','id'=>bin2hex(random_bytes(20)),'key'=>bin2hex(random_bytes(32))];
+            $db=jsonDB($cfg,true);
+        }elseif($sqlite){
             check(!$probe);
             if($guarded){
                 if(val('action')==='prepare'){
@@ -139,7 +154,7 @@ if(!is_file($config)){
             try{
                 check(fwrite($file,$content)===strlen($content)&&fclose($file),'Không ghi đủ config.php. Kiểm tra quyền ghi và dung lượng hosting.');
                 $step='Xác nhận giao dịch';
-                $db->commit();
+                commitShop();
             }catch(Throwable $e){unlink($config);throw $e;}
             if($guarded)@unlink(guardedDir($guard['id']).'/control.txt');
             unlink(__DIR__.'/'.$proof);
@@ -166,8 +181,10 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.2.2</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
-    else echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.3.0</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.3.0</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
     notice($error);

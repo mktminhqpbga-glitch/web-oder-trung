@@ -7,7 +7,8 @@ from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 sock=sys.argv[1]
 guard=sock in ('guard','unsafe')
-sqlite=guard or sock=='sqlite'
+snapshot=sock=='json'
+sqlite=guard or snapshot or sock=='sqlite'
 db='mztest_'+secrets.token_hex(6)
 def sql(query):
     subprocess.run(['mariadb','--no-defaults','-S',sock,'-e',query],check=True)
@@ -17,11 +18,16 @@ def click(p,t):p.get_by_role('button',name=t,exact=True).first.click()
 def test(d):
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path='/usr/bin/chromium')
-        admin=b.new_page()
+        admin=b.new_page(java_script_enabled=not snapshot)
         user=b.new_page(viewport={'width':390,'height':844})
         for page in [user,admin]:page.set_default_timeout(2500)
         admin.goto(url)
         assert admin.url==url+'install/'
+        if snapshot:
+            expect(admin.locator('main')).to_contain_text('JSON · 1.3.0')
+            expect(admin.locator('#install-submit')).to_be_enabled()
+        elif guard:admin.goto(url+'install/?db=guard')
+        elif sqlite:admin.goto(url+'install/?db=sqlite')
         if sqlite:
             assert not admin.locator('[name=host]').count()
         else:admin.goto(url+'install/?db=mysql')
@@ -88,6 +94,13 @@ def test(d):
             assert not (file.parent/'control.txt').exists()
             print('Generic HTTP 403 without custom marker: setup succeeded and public control removed')
             print('Apache open_basedir=htdocs, actual SQLite database, text and journal probe all HTTP 403')
+        elif snapshot:
+            assert not list(d.rglob('*.sqlite*'))
+            data=next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)
+            assert b'shop_test' not in data.read_bytes()
+            assert user.request.get(url+data.name).body()==b''
+            assert user.request.get(url+'config.php').body()==b''
+            print('JSON default, JS disabled, open_basedir=htdocs, direct requests return no data, no SQLite files OK')
         elif sqlite:
             assert (Path(d).parent/'.mooz-private/mooz.sqlite').is_file()
             assert not list(Path(d).rglob('*.sqlite*'))
@@ -162,6 +175,15 @@ def test(d):
         user.goto(url+'?p=orders')
         expect(user.locator('body')).not_to_contain_text('147.000')
         print('Customer signup, order transfer, role isolation, chat reply, logout OK')
+        if snapshot:
+            assert b'TEST reply' not in data.read_bytes()
+            original=data.read_bytes()
+            data.write_bytes(original[:-16])
+            assert user.request.get(url).status==503
+            assert data.read_bytes()==original[:-16]
+            data.write_bytes(original)
+            assert user.request.get(url).status==200
+            print('Truncated JSON rejected without overwriting; restored snapshot opens OK')
         b.close()
 with TemporaryDirectory() as temp:
     d=Path(temp)/'htdocs'
@@ -200,7 +222,7 @@ SetHandler application/x-httpd-php
 </Directory>
 ''')
         p=subprocess.Popen([sys.argv[2],'-X','-f',str(conf)])
-    else:p=subprocess.Popen([sys.argv[2],*(['-d','open_basedir='+str(d)] if guard else []),'-d','pdo_mysql.default_socket='+sock,'-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    else:p=subprocess.Popen([sys.argv[2],*(['-d','open_basedir='+str(d)] if guard or snapshot else []),'-d','pdo_mysql.default_socket='+sock,'-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
     try:test(d)
     finally:
         p.terminate();p.wait()
