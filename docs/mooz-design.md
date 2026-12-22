@@ -76,3 +76,10 @@ Hiện số khách theo URL ở hàng chờ của shop. Cho khách kiểm tra l�
 ### Trạng thái và ảnh chờ · 1.6.6
 
 Thông báo dùng thẻ trắng, không kẻ viền trái trên góc tròn. Toast của hộp chọn nhanh căn giữa theo màn hình, cách đáy 18px. Ảnh bìa giữ cùng chiều cao trước và sau khi tải. Vệt sáng chạy trên nền trung tính, dừng khi bật giảm chuyển động. Ảnh chi tiết chưa có dùng biểu tượng túi trên thẻ nhỏ, thu xuống 96px trên điện thoại. Xem [kiểm thử](evidence/php-166.txt).
+
+### Điều hướng và ảnh chờ · 1.6.7
+
+- Header khách có đúng một mục hiện hành với `aria-current="page"`, nền đen và chữ trắng. Trang chủ và chi tiết dùng Sản phẩm, đăng nhập dùng Tài khoản, giỏ dùng chính nút Giỏ hàng.
+- Khung chi tiết chưa có ảnh vuông trên desktop và 4:3 ở chiều rộng tối đa 760px. Quy tắc này thay chiều cao cố định 96px của 1.6.6.
+- Vệt trắng nghiêng lướt qua nền xám trong 1,35 giây, nằm dưới nhãn tải. Khi bật giảm chuyển động chỉ hiện nhãn tĩnh. Đo vị trí ô tìm kiếm trước và sau tải ở 1920px và 390px.
+- [Kiểm thử 7 trang khách](../tests/php_header.py) · [Log 1.6.7](evidence/php-167.txt)

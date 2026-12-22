@@ -19,9 +19,15 @@ if($admin&&$manager){
     echo '</nav><a href="/">Xem cửa hàng →</a>';
 }elseif(!$admin){
     echo '<button class="toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation" hidden>☰</button>
-        <nav id="navigation"><a href="/#shop">Sản phẩm</a><a class="link-action" href="/?p=links">Dán link</a><a href="/?p=orders">Đơn hàng</a><a href="/?p=chat">Hỗ trợ</a>';
-    if(!$user)echo '<a href="/?p=login">Tài khoản</a>';
-    echo '</nav><a class="bag" aria-live="polite" href="/?p=cart">Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
+        <nav id="navigation" aria-label="Cửa hàng">';
+    $current=$tab==='detail'?'shop':$tab;
+    $links=['shop'=>'Sản phẩm','links'=>'Dán link','orders'=>'Đơn hàng','chat'=>'Hỗ trợ'];
+    if(!$user)$links['login']='Tài khoản';
+    foreach($links as $key=>$label){
+        $href=$key==='shop'?'/#shop':'/?p='.$key;
+        echo '<a href="'.$href.'"'.($current===$key?' aria-current="page"':'').'>'.$label.'</a>';
+    }
+    echo '</nav><a class="bag"'.($current==='cart'?' aria-current="page"':'').' aria-live="polite" href="/?p=cart">Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
 echo '</header><main><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);

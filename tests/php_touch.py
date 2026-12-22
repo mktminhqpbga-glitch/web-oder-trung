@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 print('390 banner held, skeleton visible and removed on load OK')
             p.goto(url);check('home')
             p.locator('.toggle').tap();check('nav')
-            p.locator('nav .link-action').tap()
+            p.locator('#navigation a[href="/?p=links"]').tap()
             expect(p.locator('h1')).to_have_text('Đặt theo link')
             check('links')
             p.goto(url)
