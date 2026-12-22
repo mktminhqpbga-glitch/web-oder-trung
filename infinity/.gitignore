@@ -2,3 +2,5 @@
 /owner-*.txt
 /mz-store-*/
 /mz-json-*.php
+/mz-code-*/
+/mz-release*

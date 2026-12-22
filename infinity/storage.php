@@ -2,8 +2,8 @@
 // Prefer a sibling of the document root. Guarded storage requires a separate setup challenge.
 function sqliteFolder(){
     $root=realpath($_SERVER['DOCUMENT_ROOT']??'');
-    $dir=dirname(__DIR__).'/.mooz-private';
-    if(!$root || $root!==__DIR__ || dirname($root)===$root || is_link($dir))return null;
+    $dir=dirname(MOOZ_ROOT).'/.mooz-private';
+    if(!$root || $root!==MOOZ_ROOT || dirname($root)===$root || is_link($dir))return null;
     return $dir;
 }
 function sqliteSupport(){
@@ -43,7 +43,7 @@ function usingSqlite(){
 // Keep the legacy rule for already installed shops. New installs allow one harmless control.
 function guardedDir($id){
     check(is_string($id)&&preg_match('/^[a-f0-9]{40}$/D',$id),'Mã thư mục không hợp lệ.');
-    $dir=__DIR__.'/mz-store-'.$id;
+    $dir=MOOZ_ROOT.'/mz-store-'.$id;
     check(realpath($dir)===$dir&&!is_link($dir),'Không tìm thấy thư mục dữ liệu hoặc thư mục đã đổi.');
     return $dir;
 }
@@ -54,7 +54,7 @@ function guardRules($marker,$version=1){
 function prepareGuard(){
     $id=bin2hex(random_bytes(20));
     $marker=bin2hex(random_bytes(16));
-    $dir=__DIR__.'/mz-store-'.$id;
+    $dir=MOOZ_ROOT.'/mz-store-'.$id;
     check(@mkdir($dir,0700),'Không tạo được thư mục bảo vệ trong htdocs.');
     $rules=guardRules($marker,2);
     check(file_put_contents($dir.'/.htaccess',$rules)===strlen($rules),'Hosting không cho ghi .htaccess.');

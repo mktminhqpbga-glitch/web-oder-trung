@@ -1,0 +1,81 @@
+"""Run against a local mock release service. Never deploy to a real hosting account."""
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+from zipfile import ZipFile
+from playwright.sync_api import expect
+import json,base64,hashlib,fcntl
+
+def exercise_updates(admin,user,d,base,data):
+    root=Path(__file__).resolve().parents[1]
+    endpoint=base+'admin/updates/'
+    package=json.loads((root/'hosting/php-release.json').read_text())
+    upstream='https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/hosting/php-release.json'
+    assert package['version']=='1.5.0'
+    with ZipFile(root/'MooZ-InfinityFree.zip') as archive:
+        for name,item in package['files'].items():
+            assert archive.read(name)==base64.b64decode(item['data'])
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args):pass
+        def do_GET(self):
+            self.send_response(status)
+            self.end_headers()
+            self.wfile.write(json.dumps(package).encode())
+    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        def put(name,raw):
+            package['files'][name]={'data':base64.b64encode(raw).decode(),'sha256':hashlib.sha256(raw).hexdigest()}
+        def button(name):
+            admin.get_by_role('button',name=name,exact=True).click()
+        def message(part):
+            expect(admin.locator('[role=status]')).to_contain_text(part)
+        def unchanged():
+            assert not (d/'mz-release.json').exists()
+            assert not list(d.glob('mz-code-*'))
+        status=503
+        url='http://127.0.0.1:'+str(server.server_port)+'/feed'
+        # Only change the feed URL inside the disposable test installation.
+        updater=d/'updater.php'
+        updater.write_text(updater.read_text().replace(upstream,url))
+        admin.goto(endpoint)
+        admin.screenshot(path=root/'docs/evidence/php-updates.png',full_page=True)
+        before=[p.read_bytes() for p in [data,d/'config.php']]
+        assert admin.request.post(endpoint,form={'action':'release','operation':'install'}).status==403
+        user.goto(endpoint)
+        csrf=user.locator('[name=csrf]').first.input_value()
+        user.request.post(endpoint,form={'action':'release','current':'1.5.0','operation':'install','csrf':csrf})
+        unchanged()
+        install='Cập nhật từ GitHub'
+        button(install);message('Hosting không tải');unchanged()
+        status=200
+        button(install);message('Không có bản mới');unchanged()
+        package['version']='1.5.1'
+        put('version.txt',b'1.5.1\n')
+        package['files']['app.php']['sha256']='0'*64
+        button(install);message('SHA-256');unchanged()
+        put('app.php',(d/'app.php').read_bytes())
+        put('../config.php',b'test')
+        button(install);message('SHA-256');unchanged()
+        del package['files']['../config.php']
+        with (d/'mz-release.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            button(install);message('lượt cập nhật khác');unchanged()
+        print('Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock')
+        button('Kiểm tra phiên bản');message('Đã có bản 1.5.1');unchanged()
+        button(install);message('Đã chuyển từ 1.5.0 sang 1.5.1')
+        target=json.loads((d/'mz-release.json').read_text())['active']
+        assert (d/target/'version.txt').read_text().strip()=='1.5.1'
+        assert before==[p.read_bytes() for p in [data,d/'config.php']]
+        admin.goto(base+'admin/')
+        expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        user.goto(base)
+        assert user.locator('img').first.evaluate('i=>i.naturalWidth>0')
+        assert target in user.locator('link[rel=stylesheet]').get_attribute('href')
+        admin.goto(endpoint)
+        button('Quay lại bản trước');message('Đã chuyển từ 1.5.1 sang 1.5.0')
+        assert before==[p.read_bytes() for p in [data,d/'config.php']]
+        print('Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.')
+    finally:
+        server.shutdown()
+        server.server_close()

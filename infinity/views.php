@@ -19,7 +19,7 @@ if(($admin&&!$manager)||(!$admin&&$tab==='login')){
     echo '</section>';return;
 }
 if($admin&&$updates){
-    echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · 1.4.0</h2><p>Cập nhật thủ công. Sao lưu dữ liệu (gồm mz-json-*.php nếu dùng JSON) và config.php trước. Tải gói PHP rồi giải nén vào htdocs, giữ nguyên config.php.</p><a class="btn" href="https://github.com/mktminhqpbga-glitch/web-oder-trung/raw/refs/heads/mooz-updates/MooZ-InfinityFree.zip">Tải gói PHP từ GitHub</a></article>';
+    renderUpdater($release);
 }elseif($admin&&$tab==='banners'){
     echo '<h1>Banner trang chủ</h1><p>Banner đầu tiên thay ảnh bìa. Hai vị trí tiếp theo nằm trước danh sách sản phẩm.</p><div class="grid">';
     $slots=banners();
@@ -120,7 +120,7 @@ if($admin&&$updates){
 }else{
     $slots=array_filter(banners(),fn($row)=>$row['enabled']);
     $cover=$slots[1]??null;
-    echo '<div class="split hero"><div><small>1688 · TAOBAO · TMALL</small><h1>'.($cover?h($cover['headline']):'Đặt hàng dễ dàng <span>từ Trung Quốc.</span>').'</h1><a class="btn" href="#shop">Mua sắm ngay →</a> <a href="/?p=links">Dán link order</a></div><img src="'.h(($cover['photo']??'')?:'/hero.webp').'" alt="" ></div><div class="grid"><article>01 &nbsp; 1 CNY = '.money($settings['rate']).'</article><article>02 &nbsp; Phí dịch vụ '.$settings['fee'].'%</article><article>03 &nbsp; <a href="/?p=chat">Hỗ trợ kiểm hàng</a></article></div>';
+    echo '<div class="split hero"><div><small>1688 · TAOBAO · TMALL</small><h1>'.($cover?h($cover['headline']):'Đặt hàng dễ dàng <span>từ Trung Quốc.</span>').'</h1><a class="btn" href="#shop">Mua sắm ngay →</a> <a href="/?p=links">Dán link order</a></div><img src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="" ></div><div class="grid"><article>01 &nbsp; 1 CNY = '.money($settings['rate']).'</article><article>02 &nbsp; Phí dịch vụ '.$settings['fee'].'%</article><article>03 &nbsp; <a href="/?p=chat">Hỗ trợ kiểm hàng</a></article></div>';
     unset($slots[1]);
     if($slots){
         echo '<div class="split">';

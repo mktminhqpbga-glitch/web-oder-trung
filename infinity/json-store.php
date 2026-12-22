@@ -10,7 +10,7 @@ final class MoozSnapshot {
     public function __construct(array $cfg, private bool $write){
         check(preg_match('/^[a-f0-9]{40}$/D',$cfg['id']));
         $this->key=hex2bin($cfg['key']);
-        $base=__DIR__.'/mz-json-'.$cfg['id'];
+        $base=MOOZ_ROOT.'/mz-json-'.$cfg['id'];
         $this->path=$base.'.php';
         $this->lock=fopen($base.'-lock.php','c');
         check($this->lock&&flock($this->lock,$write?LOCK_EX:LOCK_SH),'Hosting không cho khóa file dữ liệu.');

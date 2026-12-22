@@ -1,0 +1,242 @@
+<?php
+declare(strict_types=1);
+if(!defined('MOOZ_ROOT'))exit;
+require __DIR__.'/updater.php';
+ini_set('display_errors','0');
+header('Cache-Control: no-store');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' https: data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+$local = in_array($_SERVER['SERVER_NAME'],['localhost','127.0.0.1'],true);
+if (!$local && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off')) exit('Vui lòng bật HTTPS và truy cập bằng https://');
+ini_set('session.use_strict_mode','1');
+session_name('mooz_php');
+session_start(['cookie_httponly'=>true,'cookie_secure'=>!$local,'cookie_samesite'=>'Lax']);
+$_SESSION['csrf'] ??= bin2hex(random_bytes(24));
+function h($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function go($url){header('Location: '.$url,true,303);exit;}
+function check($ok,$msg='Dữ liệu chưa hợp lệ.'){if(!$ok)throw new DomainException($msg);}
+function val($key,$max=200){
+    $v=$_POST[$key]??'';
+    check(is_string($v) && strlen($v)<=$max);
+    return trim($v);
+}
+function num($key,$min=0,$max=10000000){
+    $v=filter_var(val($key),FILTER_VALIDATE_INT);
+    check($v!==false && $v>=$min && $v<=$max);
+    return $v;
+}
+function form($action){
+    echo '<form method="post"><input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'"><input type="hidden" name="action" value="'.h($action).'">';
+}
+function field($name,$label,$value='',$type='text',$required=true){
+    echo '<label>'.h($label).'<input name="'.h($name).'" type="'.$type.'" value="'.h($value).'" '.($required?'required':'').'></label>';
+}
+function sql($query,$args=[]){
+    global $db;
+    $stmt=$db->prepare($query);
+    $stmt->execute($args);
+    global $snapshot;
+    if($snapshot && !$db->inTransaction() && preg_match('/^\s*(INSERT|DELETE|UPDATE|REPLACE)\b/i',$query))$snapshot->save($db);
+    return $stmt;
+}
+require __DIR__.'/storage.php';
+require __DIR__.'/json-store.php';
+$snapshot=null;
+function connectDB($cfg){
+    if(($cfg['engine']??'')==='json')return jsonDB($cfg);
+    if(($cfg['engine']??'')==='sqlite')return sqliteDB(false,$cfg['guard']??null);
+    [$host,$name,$user,$pass]=$cfg;
+    return new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4",$user,$pass,
+      [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+}
+function money($n){return number_format($n,0,',','.').' ₫';}
+function price($p,$s){return intdiv($p['fen']*$s['rate']*(100+$s['fee'])+5000,10000);}
+function page($title){
+    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body><header><a class="logo" href="/">MooZ</a>';
+}
+function finish(){echo '</main></body></html>';exit;}
+function notice($message){if($message)echo '<p role="status">'.h($message).'</p>';}
+function authInput(){
+    $login=strtolower(val('login',32));
+    $pass=$_POST['password']??'';
+    check(preg_match('/^[a-z0-9._-]{4,32}$/D',$login)&&is_string($pass)&&strlen($pass)>=12&&strlen($pass)<=72,'Tên 4–32 ký tự không dấu, mật khẩu 12–72 byte.');
+    return [$login,$pass];
+}
+function authFields(){
+    field('login','Tên đăng nhập');
+    field('password','Mật khẩu (12–72 byte)','','password');
+}
+$config=MOOZ_ROOT.'/config.php';
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+$admin=str_starts_with($path,'/admin');
+$updates=str_starts_with($path,'/admin/updates');
+$install=str_starts_with($path,'/install');
+$post=$_SERVER['REQUEST_METHOD']==='POST';
+if($post && (!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf']))){
+    http_response_code(403);exit('Phiên đã hết hạn. Hãy tải lại trang.');
+}
+$error=$_SESSION['message']??'';
+unset($_SESSION['message']);
+if(!is_file($config)){
+    if(PHP_VERSION_ID<80100 || PHP_INT_SIZE<8)exit('Cần PHP 8.1+ 64-bit.');
+    if(!$install)go('/install/');
+    $proof='owner-'.($_SESSION['proof']??=bin2hex(random_bytes(12))).'.txt';
+    $mode=$_GET['db']??'json';
+    $json=!in_array($mode,['sqlite','guard','mysql'],true);
+    $sqlite=$mode!=='mysql';
+    $unsupported=$sqlite?sqliteSupport():(extension_loaded('pdo_mysql')?'':'Hosting chưa bật PDO MySQL.');
+    $guarded=$sqlite&&extension_loaded('pdo_sqlite')&&($unsupported!==''||($_GET['db']??'')==='guard');
+    if($guarded)$unsupported='';
+    if($json){$guarded=false;$unsupported=jsonSupport();}
+    // A pending session from 1.2.1 used a different HTTP challenge.
+    if(($_SESSION['guard']['version']??0)!==2)unset($_SESSION['guard']);
+    $step='Xác minh';
+    $keep=static fn($key)=>is_string($_POST[$key]??null)?substr($_POST[$key],0,200):'';
+    if($post)try{
+        check(is_file(MOOZ_ROOT.'/'.$proof)&&filesize(MOOZ_ROOT.'/'.$proof)===0,'Chưa tìm thấy file xác minh trong htdocs.');
+        $probe=val('mode')==='probe';
+        check(!$unsupported,$unsupported);
+        if($json){
+            check(!$probe);
+            $step='Thông tin quản trị';
+            authInput();
+            $step='Tạo kho JSON';
+            $cfg=['engine'=>'json','id'=>bin2hex(random_bytes(20)),'key'=>bin2hex(random_bytes(32))];
+            $db=jsonDB($cfg,true);
+        }elseif($sqlite){
+            check(!$probe);
+            if($guarded){
+                if(val('action')==='prepare'){
+                    $_SESSION['guard']??=prepareGuard();
+                    go('/install/?db=guard');
+                }
+                $guard=$_SESSION['guard']??null;
+                check($guard&&hash_equals('mooz-'.$guard['marker'],val('guard_token')),'Chưa xác minh được bảo vệ thư mục.');
+                verifyGuard($guard);
+            }
+            $step='Thông tin quản trị';
+            authInput();
+            $step='Khởi tạo SQLite';
+            $cfg=['engine'=>'sqlite'];
+            if($guarded)$cfg['guard']=$guard;
+            $db=sqliteDB(true,$cfg['guard']??null);
+        }else{
+            $step='Thông tin MySQL';
+            $cfg=[val('host'),val('database'),val('user'),$_POST['dbpass']??''];
+            check(preg_match('/^[a-zA-Z0-9.-]+$/D',$cfg[0])&&preg_match('/^[a-zA-Z0-9_]+$/D',$cfg[1])&&is_string($cfg[3])&&$cfg[2]!=='','Kiểm tra Hostname (không kèm https:// hay cổng), tên database và username đầy đủ.');
+            $step='Kết nối MySQL';
+            $db=connectDB($cfg);
+        }
+        if($probe){
+            $db->query('SELECT 1')->fetchColumn();
+            $error='Kết nối MySQL thành công. Chưa tạo bảng. Nhập lại mật khẩu MySQL và thông tin quản trị rồi bấm Cài đặt MooZ.';
+        }else{
+            $step='Thông tin quản trị';
+            [$login,$pass]=authInput();
+            $step='Đọc schema.php';
+            $schema=require __DIR__.($sqlite?'/sqlite-schema.php':'/schema.php');
+            foreach(explode(';',trim($schema)) as $i=>$query){
+                if(!trim($query))continue;
+                $step='Tạo bảng số '.($i+1);
+                $db->exec($query);
+            }
+            $step='Kiểm tra tài khoản hiện có';
+            check(!sql('SELECT 1 FROM mz_users LIMIT 1')->fetchColumn(),'Database đã có tài khoản. Dùng database mới hoặc khôi phục cấu hình cũ.');
+            $step='Tạo quản trị viên';
+            $db->beginTransaction();
+            sql("INSERT INTO mz_users(id,login,hash,role) VALUES(1,?,?,'admin')",[$login,password_hash($pass,PASSWORD_DEFAULT)]);
+            $step='Tạo cấu hình shop';
+            sql('INSERT INTO mz_settings(id) VALUES(1)');
+            $step='Ghi config.php';
+            $file=fopen($config,'x');
+            check($file!==false,'Không tạo được config.php. Kiểm tra quyền ghi htdocs.');
+            $content='<?php if(!defined("MOOZ_CONFIG"))exit; return '.var_export($cfg,true).';';
+            try{
+                check(fwrite($file,$content)===strlen($content)&&fclose($file),'Không ghi đủ config.php. Kiểm tra quyền ghi và dung lượng hosting.');
+                $step='Xác nhận giao dịch';
+                commitShop();
+            }catch(Throwable $e){unlink($config);throw $e;}
+            if($guarded)@unlink(guardedDir($guard['id']).'/control.txt');
+            unlink(MOOZ_ROOT.'/'.$proof);
+            $_SESSION=['message'=>'Đã cài đặt. Hãy đăng nhập quản trị.'];
+            go('/admin/');
+        }
+    }catch(Throwable $e){
+        try{if(isset($db)&&$db->inTransaction())$db->rollBack();}catch(Throwable){}
+        // Never output driver messages, credentials, SQL or server paths.
+        $code=$e instanceof PDOException?(int)($e->errorInfo[1]??$e->getCode()):0;
+        $hint=$sqlite?'Kiểm tra quyền ghi, dung lượng, khóa file và hỗ trợ SQLite của hosting.':match($code){
+            1045,1698=>'MySQL từ chối đăng nhập. Kiểm tra MySQL Username và mật khẩu hosting của đúng tài khoản.',
+            1044=>'Tài khoản không được truy cập database này. Đối chiếu tên đầy đủ và tiền tố tài khoản.',
+            1049=>'Không tìm thấy database. Tạo database rồi chép đầy đủ tên gồm tiền tố.',
+            2002,2003,2005=>'Không kết nối được máy chủ. Chép đúng MySQL Hostname trong MySQL Databases, không dùng tên miền shop.',
+            1040,1203,1226=>'Máy chủ đang giới hạn kết nối. Đợi vài phút rồi thử lại.',
+            1142,1143=>'Thiếu quyền trên bảng. Kiểm tra tài khoản và quyền của database.',
+            1062=>'Đã có dữ liệu trùng. Không xóa bảng. Kiểm tra bản cài cũ.',
+            1064,1071,1118,1273=>'Máy chủ không chấp nhận cấu trúc bảng. Kiểm tra phiên bản MySQL.',
+            2006,2013=>'Mất kết nối MySQL. Kiểm tra trạng thái database trước khi thử lại.',
+            default=>'Kiểm tra bước này trong bảng điều khiển hosting. Chỉ chia sẻ tên bước và mã lỗi.',
+        };
+        $error=$step.($code?' ('.($sqlite?'SQLite':'MySQL').' '.$code.')':'').' — '.($e instanceof DomainException?$e->getMessage():$hint);
+    }
+    page('Cài đặt');
+    echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
+    if($json)echo '<h2>JSON · 1.5.0</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.5.0</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
+    if($unsupported){notice($unsupported);finish();}
+    echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
+    notice($error);
+    if($guarded&&!isset($_SESSION['guard'])){
+        form('prepare');
+        echo '<button>Kiểm tra bảo vệ thư mục</button></form>';
+        finish();
+    }
+    form('install');
+    if($guarded){
+        echo '<p id="guard-status" data-path="/mz-store-'.h($_SESSION['guard']['id']).'/">Đang kiểm tra… Nếu quá 15 giây, kiểm tra file verify.js và bật JavaScript.</p>
+              <input type="hidden" name="guard_token"><button type="button" id="retry-guard" hidden>Kiểm tra lại</button><script defer src="'.MOOZ_ASSETS.'/verify.js?v=122"></script>';
+    }
+    if(!$sqlite){
+        field('host','MySQL Hostname',$keep('host'));
+        field('database','MySQL Database Name',$keep('database'));
+        field('user','MySQL Username',$keep('user'));
+        field('dbpass','MySQL Password','','password',false);
+        echo '<button name="mode" value="probe" formnovalidate>Kiểm tra MySQL</button><p>Chỉ kiểm tra kết nối, không tạo bảng. Mật khẩu luôn được xóa khỏi biểu mẫu sau khi gửi.</p>';
+    }
+    echo '<h2>Quản trị viên đầu tiên</h2>';field('login','Tên đăng nhập',$keep('login'));field('password','Mật khẩu (12–72 byte)','','password');
+    echo '<button id="install-submit"'.($guarded?' disabled':'').'>Cài đặt MooZ</button></form>';finish();
+}
+if($install)go('/admin/');
+define('MOOZ_CONFIG',true);
+try{$db=connectDB(require $config);}catch(Throwable $e){http_response_code(503);exit('Không mở được cơ sở dữ liệu. Kiểm tra config.php.');}
+$user=sql('SELECT id,login,role FROM mz_users WHERE id=?',[$_SESSION['uid']??0])->fetch();
+$manager=($user['role']??'')==='admin';
+$owner=$user?'u'.$user['id']:($_SESSION['guest']??=bin2hex(random_bytes(20)));
+require __DIR__."/helpers.php";
+$settings=sql('SELECT * FROM mz_settings WHERE id=1')->fetch();
+$stages=['Đã đặt','Xác nhận đơn hoặc cọc','Shop đã đặt','Hàng về kho','Đang giao','Đã giao'];
+$tab=$updates?'updates':(is_string($_GET['p']??null)?$_GET['p']:'shop');
+if($post)try{
+    if($admin&&$updates&&$manager&&val('action')==='release'){
+        // Don't hold the JSON order lock during outbound HTTPS.
+        $snapshot=null;
+        $db=null;
+        try{
+            $_SESSION['message']=updateShop(val('operation'),val('current'));
+        }catch(Throwable $e){
+            $_SESSION['message']=$e instanceof DomainException?$e->getMessage():'Không thể cập nhật. Kiểm tra kết nối GitHub, dung lượng và quyền ghi.';
+        }
+        go('/admin/updates/');
+    }
+    require __DIR__.'/actions.php';
+}catch(Throwable $e){
+    if($db->inTransaction())$db->rollBack();
+    $error=$e instanceof DomainException?$e->getMessage():'Không lưu được. Kiểm tra dữ liệu và thử lại.';
+}
+page($admin?'Quản trị':'Đặt hàng Trung Quốc');
+require __DIR__.'/views.php';
+finish();

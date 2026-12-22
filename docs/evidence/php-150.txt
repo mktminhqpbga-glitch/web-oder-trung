@@ -1,0 +1,46 @@
+JSON default, JS disabled, open_basedir=htdocs, direct requests return no data, no SQLite files OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
+Upgrade 1.4.0 -> 1.5.0: config and encrypted snapshot byte-identical after extraction
+Banner, status filters, retained order and chat OK
+Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock
+Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.
+Truncated JSON rejected without overwriting; restored snapshot opens OK
+Hosting chưa bật PDO SQLite -> blocked, no SQLite file created
+Không có quyền ghi -> blocked, no SQLite file created
+Mode: unsafe
+Both credentials editable on failure and retained across browser-only retry
+No .htaccess enforcement: installation blocked, no database created
+Mode: sqlite
+SQLite without MySQL fields, private database outside document root OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
+Banner, status filters, retained order and chat OK
+Mode: db.sock
+MySQL 1049, login rejection, preserved fields, redacted passwords, successful read-only probe without tables/config OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
+Banner, status filters, retained order and chat OK
+Apache restricted SQLite
+Blanket 403 including public control: blocked
+Generic HTTP 403 without custom marker: setup succeeded and public control removed
+Apache open_basedir=htdocs, actual SQLite database, text and journal probe all HTTP 403
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
+Banner, status filters, retained order and chat OK
