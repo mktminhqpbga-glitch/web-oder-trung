@@ -1,3 +1,4 @@
+import { testPhoto } from './helpers/photo.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
@@ -233,7 +234,7 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     }
     const checklist = [
       { order_item_id: detail.items[0].id, quantity: 1, status: 'passed' },
-      { order_item_id: detail.items[0].id, quantity: 1, status: 'issue', issue_type: 'Đường may lỗi', note: 'Chỉ bị bung' },
+      { order_item_id: detail.items[0].id, quantity: 1, status: 'issue', photo: testPhoto, issue_type: 'Đường may lỗi', note: 'Chỉ bị bung' },
     ];
     await owner.post(track + '/inspection', { checklist_items: [...checklist, checklist[0]] }, 400);
     await outsider.post(track + '/inspection', { checklist_items: checklist }, 404);
@@ -307,7 +308,7 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     const [left, right] = await Promise.all([
       owner.post('/api/orders', orderSpec, 201), member.post('/api/orders', orderSpec, 201),
     ]);
-    await owner.post(`/api/orders/${left.id}/payment-method`, { method: 'pay_later' });
+    assert.equal((await owner.get('/api/session')).wallet_balance_vnd, 500000);
     await member.post(`/api/orders/${right.id}/payment-method`, { method: 'pay_later' });
     assert.equal(left.user_id, accountId);
     assert.ok((await member.get('/api/orders')).some(({ id }) => id === left.id));
@@ -320,6 +321,7 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
       member.request(`/api/orders/${left.id}/payments`, debit),
     ]);
     assert.deepEqual(duplicate.map(({ status }) => status).sort(), [200, 201]);
+    assert.equal(duplicate[0].body.order.payment_method_selected, 'wallet');
     assert.equal(duplicate.find(({ status }) => status === 201).body.wallet_balance_vnd, 400000);
     await member.post(`/api/orders/${right.id}/payments`, wallet, 409);
 
@@ -381,7 +383,10 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     }] }, 201)).drafts[0];
     const published = (await admin.post('/api/drafts/process-batch', { limit: 20 })).results
       .find(({ id }) => id === localized.id);
-    assert.equal(published.draft_status, 'published');
+    assert.equal(published.draft_status, 'review');
+    await outsider.post('/api/drafts/' + localized.id + '/approve', {}, 403);
+    assert.equal((await admin.post('/api/drafts/' + localized.id + '/approve', {})).draft_status, 'published');
+    await admin.post('/api/drafts/' + localized.id + '/approve', {}, 409);
     const translated = await member.get('/api/products/' + retained.id);
     assert.equal(translated.title_vi, 'Bản dịch tự động');
     assert.equal(translated.source_type, 'customer_link');
@@ -466,7 +471,7 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     const deliveredWalletOrder = await member.get(leftPath);
     await member.post(leftPath + '/returns', returned, 404);
     const walletInspection = (await member.post(leftPath + '/inspection', { checklist_items: [{
-      order_item_id: deliveredWalletOrder.items[0].id, quantity: 1, status: 'issue', issue_type: 'Lỗi mẫu trả bằng ví',
+      order_item_id: deliveredWalletOrder.items[0].id, quantity: 1, status: 'issue', photo: testPhoto, issue_type: 'Lỗi mẫu trả bằng ví',
     }] }, 201)).report;
     const walletReturn = (await member.post(leftPath + '/returns', {
       inspection_report_id: walletInspection.id, inspection_item_index: 0,

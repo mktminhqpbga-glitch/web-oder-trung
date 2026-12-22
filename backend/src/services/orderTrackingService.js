@@ -1,4 +1,5 @@
 import { withCommerce } from './commerceStore.js';
+import sharp from 'sharp';
 import { HttpError } from './httpError.js';
 import { optionalText, orderResponse, requireOrder, requireUuid } from './orderService.js';
 import { requireAdmin } from './paymentConfigService.js';
@@ -7,7 +8,8 @@ import { warrantyDurationMs, warrantySnapshot } from './warranty.js';
 
 const nextStatus = {
   pending: ['ordered', 'cancelled'],
-  ordered: ['shipping', 'cancelled'],
+  ordered: ['warehouse', 'shipping', 'cancelled'],
+  warehouse: ['shipping'],
   shipping: ['delivered'],
   delivered: ['completed'],
   completed: [],
@@ -130,6 +132,22 @@ export function submitInspection(session, orderId, input) {
     const order = await requireOrder(db, session, id);
     requireDelivery(order);
     const checklist = inspectionFields(input?.checklist_items ?? input?.checklist_items_json, await db.getOrderItems(id));
+    for (const [index, item] of checklist.entries()) {
+      if (item.status !== 'issue') continue;
+      const photo = (input.checklist_items ?? input.checklist_items_json)[index].photo;
+      if (typeof photo !== 'string' || photo.length > 1400000 || !/^data:image\/(jpeg|png|webp);base64,/.test(photo)) {
+        throw new HttpError(400, 'Cần ảnh JPEG, PNG hoặc WebP tối đa 1 MB cho từng lỗi.');
+      }
+      try {
+        const bytes = Buffer.from(photo.split(',')[1], 'base64');
+        const image = sharp(bytes, { limitInputPixels: 24000000 });
+        if (!['jpeg','webp','png'].includes((await image.metadata()).format)) throw new Error();
+        const clean = await image.rotate().resize(1000,1000,{fit:'inside',withoutEnlargement:true}).jpeg().toBuffer();
+        item.photo = 'data:image/jpeg;base64,' + clean.toString('base64');
+      } catch {
+        throw new HttpError(400, 'Không đọc được ảnh kiểm hàng.');
+      }
+    }
     const report = await db.addInspection({
       order_id: id, cookie_session_id: session.cookieSessionId, user_id: session.userId,
       checklist_items_json: checklist, has_issue: checklist.some((item) => item.status === 'issue'),

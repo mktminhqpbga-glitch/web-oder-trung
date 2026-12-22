@@ -24,7 +24,8 @@ export function inspectOrderLedger(order, items, payments, refunds, returns, int
 
   const sum = (rows, field) => rows.reduce((value, row) => value.plus(row[field]), new Money(0));
   const cny = items.reduce((value, row) => value.plus(new Money(row.unit_price_cny).times(row.quantity)), new Money(0));
-  const expectedVnd = cny.times(order.exchange_rate).toDecimalPlaces(0).plus(order.service_fee);
+  const expectedVnd = cny.times(order.exchange_rate).toDecimalPlaces(0).plus(order.service_fee)
+    .plus(order.china_shipping_vnd ?? 0).plus(order.local_shipping_vnd ?? 0);
   const collected = sum(payments.filter((row) => row.status === 'completed'), 'amount_vnd');
   const refunded = sum(refunds, 'amount_vnd');
   if (!items.length) flag('EMPTY_ORDER', 'Đơn không có dòng hàng.');

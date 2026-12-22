@@ -5,7 +5,7 @@ import { HttpError } from './httpError.js';
 import { store } from './store.js';
 
 export const draftStatuses = new Set([
-  'pending_draft', 'processing', 'rescanning', 'published', 'retry_queued', 'failed',
+  'pending_draft', 'processing', 'rescanning', 'review', 'published', 'retry_queued', 'failed',
 ]);
 
 const waitingStatuses = new Set(['pending_draft', 'retry_queued']);
@@ -46,7 +46,7 @@ const postgresDrafts = {
          image_cn_warnings_json jsonb, remaining_fields_json jsonb, has_remaining_chinese boolean
        )
        ON CONFLICT (source_url)
-         WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'retry_queued')
+         WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'retry_queued', 'review')
        DO NOTHING
        RETURNING *`,
       [JSON.stringify(drafts)],
@@ -99,9 +99,10 @@ const postgresDrafts = {
       await client.query('BEGIN');
       const { rows: [current] } = await client.query(
         `SELECT * FROM localization_drafts
-         WHERE id = $1 AND attempt_count = $2 AND retry_generation = $3 AND draft_status IN ('processing', 'rescanning')
+         WHERE id = $1 AND (($4 AND draft_status = 'review') OR
+           (NOT $4 AND attempt_count = $2 AND retry_generation = $3 AND draft_status IN ('processing','rescanning')))
          FOR UPDATE`,
-        [draft.id, draft.attempt_count, draft.retry_generation],
+        [draft.id, draft.attempt_count, draft.retry_generation, result.draft_status === 'published'],
       );
       let row;
       if (current) {
@@ -141,7 +142,7 @@ const postgresDrafts = {
 const records = new Map();
 
 function isActive(draft) {
-  return waitingStatuses.has(draft.draft_status) || runningStatuses.has(draft.draft_status);
+  return draft.draft_status === 'review' || waitingStatuses.has(draft.draft_status) || runningStatuses.has(draft.draft_status);
 }
 
 function isEligible(draft) {
@@ -229,7 +230,8 @@ const memoryDrafts = {
 
   finish(draft, result) {
     const current = records.get(draft.id);
-    if (!sameAttempt(current, draft) || !runningStatuses.has(current.draft_status)) {
+    if (!current || (result.draft_status === 'published' ? current.draft_status !== 'review'
+        : !sameAttempt(current, draft) || !runningStatuses.has(current.draft_status))) {
       return undefined;
     }
     const row = { ...current, ...result, updated_at: new Date().toISOString() };

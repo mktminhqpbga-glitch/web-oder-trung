@@ -1,6 +1,8 @@
+import { unitPrice } from './variants.js';
+import { config } from '../config/env.js';
 import Decimal from 'decimal.js';
 
-import { config } from '../config/env.js';
+import { defaults, quote } from './shopPricing.js';
 import { uuidPattern } from '../middleware/session.js';
 import { withCommerce } from './commerceStore.js';
 import { HttpError } from './httpError.js';
@@ -34,6 +36,7 @@ export function normalizeItem(item) {
   }
   return {
     product_id: productId,
+    via_link: item.via_link === true,
     quantity: item.quantity,
     sku_name: optionalText(item.sku_name, 'sku_name', 250),
     note: optionalText(item.note, 'note', 1000),
@@ -53,14 +56,18 @@ export async function snapshotPrices(db, items, session) {
         (product.source_type === 'customer_link' && !grants.has(product.id))))) {
       throw new HttpError(404, `Không tìm thấy sản phẩm khả dụng ${item.product_id}.`);
     }
-    if (session && product.source_type === 'customer_link' && !enabled) {
+    if (process.env.NODE_ENV === 'production' && product.crawl_info_json?.fallback_used) {
+      throw new HttpError(409, 'Không thể đặt hàng từ dữ liệu mẫu.');
+    }
+    const viaLink = item.via_link || product.source_type === 'customer_link';
+    if (session && viaLink && !enabled) {
       throw new HttpError(409, 'Tính năng đặt sản phẩm theo link khách hàng đang tắt.');
     }
-    return { ...item, unit_price_cny: Number(product.price_cny), source_type: product.source_type };
+    return { ...item, unit_price_cny: unitPrice(product,item), source_type: viaLink ? 'customer_link' : product.source_type, via_link: viaLink };
   });
 }
 
-export function priceItems(items) {
+export function priceItems(items, rates = defaults) {
   const subtotal = items.reduce(
     (sum, item) => sum.plus(new Money(item.unit_price_cny).times(item.quantity)),
     new Money(0),
@@ -69,15 +76,10 @@ export function priceItems(items) {
     const totals = calculatePricing({
       price_cny: subtotal,
       quantity: 1,
-      exchange_rate: config.exchangeRate,
-      service_fee_percent: config.serviceFeePercent,
+      exchange_rate: rates.exchange_rate,
+      service_fee_percent: rates.service_fee_percent,
     });
-    return {
-      ...totals,
-      subtotal_vnd: totals.total_vnd - totals.service_fee_vnd,
-      exchange_rate: config.exchangeRate,
-      service_fee_percent: Number(config.serviceFeePercent),
-    };
+    return quote(totals, items, rates);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     throw new HttpError(400, 'Tổng tiền vượt phạm vi lưu trữ.');
@@ -92,6 +94,10 @@ export function orderResponse(row) {
   const path = token ? `/api/orders/inspection-qr/${token}` : null;
   return {
     ...order,
+    china_shipping_vnd: Number(row.china_shipping_vnd ?? 0),
+    local_shipping_vnd: Number(row.local_shipping_vnd ?? 0),
+    due_vnd: Number(row.due_vnd ?? total),
+    due_now_vnd: refunded || row.status === 'cancelled' ? 0 : Math.max(0, Number(row.due_vnd ?? total) - paid),
     total_cny: Number(row.total_cny),
     exchange_rate: Number(row.exchange_rate),
     service_fee_vnd: Number(service_fee),
@@ -119,24 +125,37 @@ export function checkRequestedUser(session, userId) {
   }
 }
 
-export async function placeOrder(db, session, items, cartId = null) {
+export async function placeOrder(db, session, items, cartId = null, input = {}) {
   if (session.userId && !await db.getUser(session.userId)) {
     throw new HttpError(404, 'Không tìm thấy người dùng.');
   }
   const lines = await snapshotPrices(db, items, session);
-  const totals = priceItems(lines);
+  const settings = await db.getPaymentConfig('read');
+  const totals = priceItems(lines, settings.rates);
+  const plan = input.plan ?? 'full';
+  if (!['full','deposit'].includes(plan)) throw new HttpError(400, 'Lựa chọn thanh toán không hợp lệ.');
+  const due = plan === 'deposit' ? totals.deposit_vnd : totals.total_vnd;
+  if ((input.expected_total != null && input.expected_total !== totals.total_vnd) ||
+      (input.expected_due != null && input.expected_due !== due)) {
+    throw new HttpError(409, 'Giá đã thay đổi. Tải lại giỏ để kiểm tra trước khi đặt.');
+  }
+  const recipient = input.plan ? await db.getRecipient(session) : null;
+  if (input.plan && !recipient) throw new HttpError(400, 'Vui lòng lưu người nhận trước khi đặt.');
   const row = await db.insertOrder({
     user_id: session.userId,
     cookie_session_id: session.cookieSessionId,
     cart_id: cartId,
     order_code: await nextOrderCode(db),
+    plan, due_vnd: due, china_shipping_vnd: totals.china_shipping_vnd, local_shipping_vnd: totals.local_shipping_vnd,
     total_cny: totals.total_cny,
     exchange_rate: totals.exchange_rate,
     service_fee: totals.service_fee_vnd,
     total_vnd: totals.total_vnd,
     payment_status: totals.total_vnd === 0 ? 'paid' : 'unpaid',
   }, lines);
-  return orderResponse(row);
+  if (!recipient) return orderResponse(row);
+  const saved = await db.snapshotRecipient(row.id, recipient);
+  return orderResponse({ ...saved, items: row.items });
 }
 
 export function createOrder(session, input) {
@@ -149,7 +168,7 @@ export function createOrder(session, input) {
   return withCommerce(async (db) => {
     // Serialize guest-link access with account migration, just as cart checkout does.
     await db.lockCarts([session]);
-    return placeOrder(db, session, normalized);
+    return placeOrder(db, session, normalized, null, input);
   });
 }
 

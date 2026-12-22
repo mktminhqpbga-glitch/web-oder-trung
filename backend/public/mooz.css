@@ -1,0 +1,85 @@
+:root{--paper:white;--ink:#151515;--wine:#111;--wine-dark:#303030;--line:#888;--muted:#525252;--soft:#f2f2f2;--cream:#f7f7f7;--radius:6px;--shadow:none}
+body,.serif,.brand,.hero h1,dialog h2,.price,.brand strong,h1,h2,h3{font-family:Arial,sans-serif}
+body{font-size:16px}
+.top,.footer,.hero,.benefits,.panel,dialog{background:white}
+.brand{font-weight:800;font-size:30px;letter-spacing:-1.8px;color:#111;text-decoration:none}
+.top .wrap{justify-content:space-between}
+.top{position:relative;z-index:7;border-color:#111}
+.menu a{color:#161616;font-size:14px}
+.menu a:hover,.drop:hover>a{text-decoration:underline;text-underline-offset:6px}
+.drop{position:relative;display:flex}
+.submenu{position:absolute;top:100%;left:0;background:white;min-width:220px;padding:10px;border:1px solid #111;display:none}
+.drop:hover .submenu,.drop:focus-within .submenu{display:grid}
+.submenu a{padding:10px}
+#hamburger,[hidden]{display:none!important}
+.hero{border:0;border-radius:0;gap:0;margin:44px 0}
+.hero-copy{padding:30px 6% 30px 0}
+.hero h1.serif{font-size:clamp(40px,5vw,76px);letter-spacing:-.055em;line-height:1.04;font-weight:700}
+.hero h1 span{font-style:normal;color:#555}
+.hero-img,.product-card,dialog,.panel,.btn,.chip,.product-card .btn,input,textarea,select{border-radius:6px}
+.benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;border:none;overflow:visible;margin:40px 0 60px}
+.benefits .benefit,.steps .step,.info-step{border:1.5px solid #222;border-radius:5px;padding:20px;background:white}
+.benefit strong{font-size:18px}
+.benefit .symbol{font-size:16px;font-weight:bold;color:#222}
+.btn{border-color:#333}
+.btn.primary,.btn.primary:hover,.btn.add:hover,.admin-nav a[aria-current=page]:hover,.chip[aria-pressed=true]:hover{background:#111;color:white;border-color:#111}
+.btn.primary:hover{background:#353535}
+.btn:not(.primary):not(.add):not([aria-current]):hover,.chip:not([aria-pressed=true]):hover{color:black;background:#eee;border-color:black}
+.product-card{border-color:#bbb}
+.product-photo{background:#f5f5f5}
+.product-title{font-size:18px}
+dialog{padding:0 22px 22px;max-height:85dvh}
+dialog>.row{position:sticky;top:0;background:white;z-index:3;padding:16px 0;border-bottom:1px solid #aaa}
+dialog .toast{position:sticky;bottom:0;left:0}
+.toast{pointer-events:none}
+.gallery button{border:0;background:#f7f7f7;padding:0}
+.gallery img,.zoom{display:block;width:100%;max-height:60vh;object-fit:contain}
+.gallery>button{width:100%;cursor:zoom-in}
+.thumbs{display:flex;gap:8px;overflow:auto;margin-top:10px}
+.thumbs img{width:64px;height:64px;object-fit:cover}
+.thumbs button{border:1px solid #777;flex:none}
+.zoom{max-height:none;cursor:zoom-out}
+dialog:has(.zoom){width:min(95vw,1100px)}
+.timeline{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.timeline li{padding:9px;border-top:2px solid #bbb;font-size:14px;color:#555}
+.timeline .done{color:#124b35;border-color:#124b35;font-weight:bold}
+body.backoffice{background:#f5f6f7}
+.backoffice .menu,.backoffice .chat-shortcut,.backoffice #hamburger{display:none!important}
+.backoffice .admin-nav a{white-space:normal}
+.backoffice .panel{border-color:#bbb}
+.proof{max-width:220px;max-height:180px}
+.panel,.stack,.gallery,.split>*{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1101px){
+.backoffice #app .wrap:has(.admin-nav){padding-left:235px;position:relative;width:min(1480px,96%)}
+.admin-nav{position:absolute;left:0;top:0;width:210px;display:grid}
+.admin-nav a{justify-content:flex-start}
+}
+@media(max-width:1100px){
+.top .wrap{flex-wrap:wrap;gap:8px;padding:10px 0}
+body:not(.backoffice) #hamburger{display:block!important;font-size:22px;padding:0 8px}
+.top .menu{display:none;order:5;flex:1 0 100%;overflow:visible}
+.top .menu.expanded{display:grid;grid-template-columns:1fr;white-space:normal}
+.top .menu a{padding:9px}
+.drop{display:grid}
+.submenu{display:grid;position:static;border:none;padding:0 14px;grid-template-columns:1fr 1fr}
+.session-tools .btn{font-size:12px;padding:6px}
+}
+@media(max-width:760px){
+.hero{margin:15px 0 24px;grid-template-columns:1fr}
+.hero-copy{padding:20px 0}
+.benefits{grid-template-columns:1fr;gap:12px;margin:24px 0 38px}
+.benefits .benefit{padding:16px}
+.steps .step{padding:9px}
+.brand{font-size:25px}
+}
+.gallery img.magnified{width:175%;max-width:none;max-height:none}.gallery:has(.magnified){overflow:auto}
+.product-card{cursor:pointer}
+.label-qr{display:grid;gap:12px;justify-items:start}
+body>.toast{bottom:84px}
+dialog .toast{position:absolute;top:64px;bottom:auto;right:8px;left:auto}
+@media(max-width:760px){body:has(.menu.expanded) .chat-shortcut{display:none}}
+.account{padding-top:20px}.account details>form,dialog form[data-form=profile]{margin-top:18px}.account summary{font-weight:bold;cursor:pointer}
+.variant-editor fieldset{min-width:0;border:1px solid #aaa;margin:12px 0;padding:12px}
+.variant-editor summary{cursor:pointer;font-weight:bold}
+.variant-editor .btn{margin-top:8px}
+[data-tiers]:empty{display:none}

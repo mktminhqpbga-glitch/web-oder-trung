@@ -1,0 +1,13 @@
+v24.22.3
+11.19.1
+Python 3.12.14
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+
+added 86 packages in 813ms
+Archive:  mooz-extension.zip
+    testing: mooz-extension/          OK
+    testing: mooz-extension/popup.js   OK
+    testing: mooz-extension/manifest.json   OK
+    testing: mooz-extension/extract.js   OK
+    testing: mooz-extension/popup.html   OK
+No errors detected in compressed data of mooz-extension.zip.

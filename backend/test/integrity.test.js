@@ -1,3 +1,4 @@
+import { testPhoto } from './helpers/photo.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -58,6 +59,33 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL 16', process.env
       assert.equal(product.images[0], 'https://img.alicdn.com/test.jpg');
       assert.equal(product.image_cn_warnings_json[0].status, 'contains_chinese');
       assert.equal((await customer.get(`/api/products?category=${slug}`)).products[0].id, product.id);
+    });
+
+    await t.test('customer account claims guest order and profile, logout revokes session, login restores cart', async () => {
+      const client = browser(base);
+      const creds = {login:'user-'+run.slice(0,10), password:randomUUID()};
+      const guest = await client.post('/api/orders',{items:[{product_id:product.id, quantity:1}]},201);
+      await client.put('/api/recipient',recipient);
+      await client.post('/api/cart/items',{product_id:product.id,quantity:2});
+      await client.post('/api/account/register',{...creds,password:'short'},400);
+      const result = await client.post('/api/account/register',{...creds,role:'admin',wallet_balance:1000},201);
+      assert.equal(result.cart.items[0].quantity,2);
+      const signedIn = await client.get('/api/session');
+      assert.equal(signedIn.role,'customer');
+      assert.equal(signedIn.wallet_balance_vnd,0);
+      assert.equal(signedIn.login,creds.login);
+      assert.equal(signedIn.password_hash,undefined);
+      await client.get('/api/admin/orders',403);
+      const old = browser(base,client.cookie);
+      await client.post('/api/account/logout',{});
+      await old.get('/api/orders/'+guest.id,404);
+      assert.equal((await client.get('/api/cart')).items.length,0);
+      await client.post('/api/account/register',creds,409);
+      await client.post('/api/account/login',{...creds,password:randomUUID()},401);
+      await client.post('/api/account/login',{...creds,login:creds.login.toUpperCase()});
+      assert.equal((await client.get('/api/orders/'+guest.id)).user_id,result.user_id);
+      assert.equal((await client.get('/api/recipient')).recipient.customer_name,recipient.customer_name);
+      assert.equal((await client.get('/api/cart')).items[0].quantity,2);
     });
 
     await t.test('checkout reads server prices and preserves snapshots after later edits', async () => {
@@ -140,7 +168,7 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL 16', process.env
       }
       const items = (await customer.get(orderPath())).items;
       const inspected = await customer.post(orderPath() + '/inspection', { checklist_items: [{
-        order_item_id: items[0].id, quantity: 1, status: 'issue', issue_type: 'Lỗi mẫu kiểm thử',
+        order_item_id: items[0].id, quantity: 1, status: 'issue', photo: testPhoto, issue_type: 'Lỗi mẫu kiểm thử',
       }, { order_item_id: items[0].id, quantity: 1, status: 'passed' }] }, 201);
       report = inspected.report;
       const again = await customer.post(orderPath() + '/warranty/activate', {});
@@ -282,6 +310,32 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL 16', process.env
       }
     });
 
+    await t.test('SKU minimum, bulk price, invalid tier order and price snapshots', async () => {
+      const client = browser(base);
+      const item = await admin.post('/api/admin/products/import', {
+        url:'https://item.taobao.com/item.htm?id='+run+'-sku',publish:true,
+      });
+      const path = '/api/products/'+item.id;
+      const tiers = [{min_quantity:5,price_cny:18},{min_quantity:10,price_cny:15}];
+      const sample = {name:'TEST SKU',price_cny:20,min_quantity:2,tiers};
+      await admin.patch(path,{variants:[{...sample,tiers:[...tiers].reverse()}]},400);
+      await admin.patch(path,{variants:[sample,sample]},400);
+      await admin.patch(path,{variants:[sample,{name:'TEST B',price_cny:25}]});
+      assert.equal((await client.get(path)).variant_prices[0].tiers[1].total_vnd,55125);
+      const line = {product_id:item.id,sku_name:sample.name,quantity:1};
+      await client.post('/api/cart/items',line,409);
+      await client.post('/api/orders',{items:[{...line,sku_name:'unknown',quantity:2}]},409);
+      const cart = await client.post('/api/cart/items',{...line,quantity:2,unit_price_cny:1});
+      assert.equal(cart.total_vnd,147000);
+      const updated = await client.patch('/api/cart/items/'+cart.items[0].id,{quantity:5});
+      assert.equal(updated.total_vnd,330750);
+      const order = await client.post('/api/checkout',{cart_id:cart.id},201);
+      assert.equal(order.items[0].unit_price_cny,18);
+      await admin.patch(path,{variants:[{name:sample.name,price_cny:10}]});
+      assert.equal((await client.get('/api/orders/'+order.id)).total_vnd,330750);
+      assert.equal((await audit(order.id)).consistent,true);
+    });
+
     await t.test('zero-value orders retain recipient without accepting a transfer', async () => {
       await admin.patch('/api/products/' + product.id, { price_cny: 0 });
       const free = await customer.post('/api/orders', { items: [{ product_id: product.id, quantity: 1 }] }, 201);
@@ -291,6 +345,69 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL 16', process.env
       assert.equal(selected.order.payment_method_selected, 'pay_later');
       await customer.post(`/api/orders/${free.id}/transfer-intents`, {}, 409);
       assert.equal((await audit(free.id)).consistent, true);
+    });
+    await t.test('MooZ rates, guest inbox, ordered → warehouse, deposit and quote guard', async () => {
+      const client = browser(base);
+      const {rates} = await client.get('/api/shop-info');
+      assert.deepEqual(rates, {exchange_rate:3500,service_fee_percent:5,deposit_percent:50,
+        china_shipping_vnd:0,local_shipping_vnd:0,minimum_deposit_vnd:0});
+      const url = 'https://item.taobao.com/item.htm?id=' + run + '-pricing';
+      await client.post('/api/products/custom-link',{url:url+'-crawler-failure'},502);
+      await client.get('/api/admin/inbox',403);
+      assert.ok((await admin.get('/api/admin/inbox')).links.some(link=>link.source_url===url+'-crawler-failure'));
+      const preview = await client.post('/api/products/custom-link',{url});
+      await client.put('/api/admin/rates',rates,403);
+      await admin.put('/api/admin/rates',{...rates,exchange_rate:0},400);
+      await admin.put('/api/admin/rates',{...rates,local_shipping_vnd:-1},400);
+      const cart = await client.post('/api/cart/items',{product_id:preview.id,quantity:2});
+      assert.equal(cart.total_vnd,219765);
+      await client.put('/api/recipient',recipient);
+      await admin.put('/api/admin/rates',{...rates,exchange_rate:4000,service_fee_percent:10,
+        china_shipping_vnd:10000,local_shipping_vnd:20000,minimum_deposit_vnd:180000});
+      await client.post('/api/checkout',{plan:'deposit',cart_id:cart.id,expected_total:cart.total_vnd},409);
+      const updated = await client.get('/api/cart');
+      assert.equal(updated.total_vnd,293120);
+      assert.equal(updated.deposit_vnd,180000);
+      assert.equal((await client.get('/api/products/'+preview.id)).total_vnd,131560);
+      const body={cart_id:cart.id,plan:'deposit',expected_total:293120,expected_due:180000};
+      const order=await client.post('/api/checkout',body,201);
+      assert.equal((await client.post('/api/checkout',body)).id,order.id);
+      assert.equal(order.due_now_vnd,180000);
+      assert.equal(order.shipping_address,recipient.shipping_address);
+      assert.equal((await audit(order.id)).consistent,true);
+      for (const fulfillment_status of ['ordered','warehouse','shipping']) {
+        await admin.patch('/api/admin/orders/'+order.id+'/fulfillment',{fulfillment_status});
+      }
+      await admin.put('/api/admin/rates',rates);
+      const snapshot=await client.get('/api/orders/'+order.id);
+      assert.ok(snapshot.warehouse_at);
+      assert.equal(snapshot.total_vnd,293120);
+      assert.equal(snapshot.exchange_rate,4000);
+      assert.equal(snapshot.due_now_vnd,180000);
+      const queue=await admin.post('/api/drafts/scan-and-queue',{items:[{
+        product_id:preview.id,title_cn:'自动发布测试',images:[],
+      }]},201);
+      const draft=queue.drafts[0];
+      await admin.post('/api/drafts/process-batch',{limit:20});
+      await outsider.get('/api/products/'+preview.id,404);
+      await admin.post('/api/drafts/'+draft.id+'/approve',{publish_catalog:true});
+      assert.equal((await outsider.get('/api/products/'+preview.id)).source_type,'admin_catalog');
+      const viaLink = await client.post('/api/cart/items',{product_id:preview.id,quantity:1,via_link:true});
+      assert.equal(viaLink.items[0].source_type,'customer_link');
+      assert.equal((await client.post('/api/cart/items',{product_id:preview.id,quantity:1,increment:true})).items[0].quantity,2);
+    });
+
+    await t.test('AI configuration hides key, blocks unapproved URLs and tests local mock', async () => {
+      await customer.get('/api/admin/ai',403);
+      const ai=await admin.get('/api/admin/ai');
+      assert.equal(ai.configured,true);
+      assert.deepEqual(Object.keys(ai).sort(),['configured','model','tasks','url']);
+      assert.ok((await admin.post('/api/admin/ai/test',{})).ok);
+      await admin.put('/api/admin/ai',{...ai,url:'https://unapproved.invalid',key:''},400);
+      const tasks={translate:false,describe:true,images:false};
+      await admin.put('/api/admin/ai',{url:'',model:'',key:'',tasks});
+      assert.deepEqual((await admin.get('/api/admin/ai')).tasks,tasks);
+      await admin.post('/api/admin/ai/test',{},409);
     });
   });
 }

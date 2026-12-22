@@ -9,7 +9,7 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 
-const port = Number(process.env.BACKEND_PORT ?? 4000);
+const port = Number(process.env.BACKEND_PORT ?? (process.env.RENDER === 'true' ? process.env.PORT : undefined) ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('BACKEND_PORT phải là số nguyên từ 1 đến 65535.');
 }

@@ -1,4 +1,9 @@
+import json
+import math
+import os
 import re
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from http.client import HTTPException
 from html import unescape
 from urllib.parse import unquote, urlsplit, urlunsplit
 
@@ -24,7 +29,6 @@ IMAGE_PATH = re.compile(
     re.IGNORECASE,
 )
 EMBEDDED_URL = re.compile(r"""(?<![\w:/])(?:https?://|//)[^\s"'<>\\]+""", re.IGNORECASE)
-SAMPLE_IMAGE = "https://img.alicdn.com/tfs/TB1UDHOcwoQMeJjy0FpXXcTxpXa-286-118.png"
 
 
 class ProductUnavailableError(Exception):
@@ -66,10 +70,44 @@ def extract_alicdn_images(raw_urls_or_html: str | list[str]) -> list[str]:
     return list(images)
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
 def fetch_product_details(url: str, platform: str) -> dict | None:
-    # Gắn Playwright hoặc API tại đây. Adapter trả thông tin sản phẩm khi thành công
-    # và phát sinh ProductUnavailableError khi bị chặn hoặc nguồn không phản hồi.
-    return None
+    endpoint = os.getenv("PRODUCT_API_URL", "").strip()
+    if not endpoint:
+        if os.getenv("PRODUCT_DEMO") == "true":
+            return None
+        raise ProductUnavailableError("Chưa cấu hình nguồn sản phẩm.")
+
+    try:
+        if urlsplit(endpoint).scheme != "https":
+            raise ValueError
+        headers = {"Content-Type": "application/json"}
+        if key := os.getenv("PRODUCT_API_KEY"):
+            headers["Authorization"] = f"Bearer {key}"
+        payload = json.dumps({"url": url, "platform": platform}).encode()
+        request = Request(endpoint, data=payload, headers=headers)
+        with build_opener(NoRedirect).open(request, timeout=3) as response:
+            raw = response.read(1_000_001)
+        if len(raw) > 1_000_000:
+            raise ValueError
+        data = json.loads(raw)
+        price = data["price_cny"]
+        if (type(price) not in (int, float) or not math.isfinite(price) or price <= 0
+                or any(not isinstance(data[k], str) or not data[k].strip()
+                       for k in ("title_cn", "title_vi"))
+                or not isinstance(data["images"], list)
+                or not isinstance(data["skus"], list)
+                or any(not isinstance(s, dict) or not isinstance(s.get("name"), str)
+                       or not s["name"].strip() for s in data["skus"])):
+            raise ValueError
+        return {key: data[key] for key in ("title_cn", "title_vi", "price_cny",
+                                          "images", "skus", "description_cn", "description_vi") if key in data}
+    except (OSError, HTTPException, ValueError, KeyError, TypeError, OverflowError) as error:
+        raise ProductUnavailableError("Nguồn sản phẩm không khả dụng hoặc sai định dạng.") from error
 
 
 def parse_product(url: str, category: str | None = None) -> dict:
@@ -103,20 +141,22 @@ def parse_product(url: str, category: str | None = None) -> dict:
     if category not in CATEGORIES:
         raise ValueError("Ngành hàng không hợp lệ.")
 
-    try:
-        details = fetch_product_details(url, platform) if platform != "unknown" else None
-    except (ProductUnavailableError, ConnectionError, TimeoutError):
-        details = None
-        fallback_reason = "source_unavailable"
-    else:
-        fallback_reason = "crawler_not_configured" if details is None else None
-
+    if platform == "unknown" or port is not None or chr(92) in url:
+        raise ValueError("Chỉ hỗ trợ link 1688, Taobao và Tmall trên cổng mặc định.")
+    details = fetch_product_details(url, platform)
+    fallback_reason = "demo" if details is None else None
     if details is None:
+        title_cn, title_vi, price = {
+            "1688": ("帆布购物袋", "Túi vải canvas", 29.90),
+            "taobao": ("陶瓷杯", "Cốc gốm", 38),
+            "tmall": ("无线耳机", "Tai nghe không dây", 129),
+        }[platform]
         details = {
-            "title_cn": "帆布购物袋",
-            "title_vi": "Túi vải canvas",
-            "price_cny": 29.90,
-            "images": [SAMPLE_IMAGE],
+            "title_cn": title_cn,
+            "title_vi": f"[TEST] {title_vi}",
+            "price_cny": price,
+            "description_vi": "Sản phẩm thử nghiệm, chưa đối chiếu nguồn.",
+            "images": [],
             "skus": [{"name": "Màu kem"}, {"name": "Màu đen"}],
         }
 
@@ -127,6 +167,6 @@ def parse_product(url: str, category: str | None = None) -> dict:
         "source_url": url,
         "images": extract_alicdn_images(details["images"]),
         "fallback_used": fallback_reason is not None,
-        "blocked_or_unfetchable": fallback_reason == "source_unavailable",
+        "blocked_or_unfetchable": False,
         "fallback_reason": fallback_reason,
     }

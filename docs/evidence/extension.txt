@@ -1,0 +1,7 @@
+Môi trường thử Chromium 156 trên Cloud, hồ sơ thử riêng.
+Kết quả nạp thư mục mooz-extension bằng Extensions.loadUnpacked
+playwright._impl._errors.Error: CDPSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator.
+
+Không sửa chính sách trình duyệt. Chưa chứng minh thao tác Load unpacked, activeTab,
+clipboard hệ thống hay DOM thật sau đăng nhập. tests/browser.py chạy extract.js trên
+HTML giả lập, rồi chạy popup.js với đối tượng chrome và clipboard mô phỏng.

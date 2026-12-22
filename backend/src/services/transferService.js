@@ -62,11 +62,12 @@ export function startTransfer(session, orderId, input) {
     }
 
     checkPayable(order, requestedAmount ?? 1);
-    const amount = requestedAmount ?? remainingBalance(order);
+    const due = Number(order.due_vnd ?? 0) - Number(order.paid_amount_vnd);
+    const amount = requestedAmount ?? (due > 0 ? due : remainingBalance(order));
     order = await requireOrderRecipient(db, order);
     const content = settings.transfer_content_template.replace('{order_code}', order.order_code);
     if (content.length > 25) {
-      throw new HttpError(409, 'Nội dung vượt 25 ký tự VietQR. Hãy yêu cầu Admin rút ngắn mẫu.');
+      throw new HttpError(409, 'Nội dung vượt 25 ký tự VietQR. Hãy yêu cầu shop rút ngắn mẫu.');
     }
     const bank = {
       bank_bin: settings.bank_bin,

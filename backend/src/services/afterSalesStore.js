@@ -16,7 +16,8 @@ export function postgresAfterSales(client) {
     },
     setFulfillment(id, status, deliveredAt) {
       return one(
-        'UPDATE orders SET status = $2, delivered_at = COALESCE(delivered_at, $3) WHERE id = $1 RETURNING *',
+        `UPDATE orders SET status = $2, delivered_at = COALESCE(delivered_at, $3),
+           warehouse_at = CASE WHEN $2 = 'warehouse' THEN now() ELSE warehouse_at END WHERE id = $1 RETURNING *`,
         [id, status, deliveredAt],
       );
     },
@@ -141,7 +142,7 @@ export function memoryAfterSales({ orders, inspections, returns, refunds, paymen
     },
     getOrderItems: (id) => orders.get(id)?.items ?? [],
     setFulfillment: (id, status, deliveredAt) => save(orders, id, {
-      status, delivered_at: orders.get(id).delivered_at ?? deliveredAt,
+      status, ...(status === 'warehouse' && { warehouse_at: new Date().toISOString() }), delivered_at: orders.get(id).delivered_at ?? deliveredAt,
     }),
     startWarranty: (id, started, expires) => save(orders, id, {
       warranty_status: 'active', warranty_started_at: started, warranty_expires_at: expires,

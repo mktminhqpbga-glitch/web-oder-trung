@@ -1,0 +1,108 @@
+GET /health {'status': 'ok', 'database': 'memory'} demo admin http://127.0.0.1:45486/#admin admin
+No provider: Chưa đọc được sản phẩm. Shop đã nhận link khách gửi để kiểm tra. cards 0
+Inbox {'source_url': 'https://detail.1688.com/offer/554400.html', 'title_cn': '', 'price_cny': None, 'description_cn': '', 'skus': [], 'images': []}
+Bật hiển thị ngay
+Nhập sản phẩm
+Bản nháp Việt hóa
+Trạng thái
+Tất cả
+Chờ xử lý
+Chờ thử lại
+Thất bại
+Chờ duyệt
+Đã xuất bản
+Lọc bản nháp
+Chạy xử lý hàng loạt
+TEST MooZ
+Đã xuất bản
+Tổng hợp · 1/2 lần thử
+https://detail.1688.com/offer/554400.html · 20 CNY
+
+TEST
+
+[]
+Popup after add: TEST MooZ
+×
+
+Chưa có ảnh từ nguồn.
+
+1688
+Danh mục cửa hàng
+73.500 ₫
+20 CNY
+Đã gồm phí dịch vụ 3.500 ₫
+Mẫu mã (tùy chọn)
+Số lượng
+Ghi chú
+Thêm vào giỏ
+Xem giỏ hàng
+
+Đã cập nhật giỏ hàng. 1
+390px Cần trả ngay 36.750 ₫ · Còn lại 36.750 ₫ 390 390
+Invalid phone: phone không hợp lệ.
+oán sau
+✓ Đã đặt
+○ Xác nhận cọc
+○ Shop đã đặt
+○ Hàng về kho
+○ Đang giao
+○ Đã giao
+
+Trung Quốc → Việt Nam 0 ₫ · Kho → khách 0 ₫
+
+Đặt cọc 36.750 ₫ · Cần trả ngay 36.750 ₫
+
+TEST MooZ
+Mẫu mặc định × 1
+20 CNY
+Tổng đơn
+73.500 ₫
+Còn phải trả
+73.500 ₫
+
+TEST · 0000000000 · TEST
+
+2 · Thanh toán
+3 · Nhận hàng & kiểm tra
+Thanh toán sau
+Báo đã trả tiền trực tiếp
+Kiểm hàng & bảo hành
+Chưa kích hoạt
+
+Kiểm hàng và kích hoạt bảo hành sau khi đơn được giao.
+
+Mã QR kiểm hàng
+Cart after checkout []
+Payments forms ['scan-qr', 'manual', 'add-cart']
+Shop order details t
+○ Hàng về kho
+○ Đang giao
+○ Đã giao
+
+Trung Quốc → Việt Nam 0 ₫ · Kho → khách 0 ₫
+
+Đặt cọc 36.750 ₫ · Cần trả ngay 36.750 ₫
+
+TEST MooZ
+https://detail.1688.com/offer/554400.html
+Mẫu mặc định × 1
+
+20 CNY
+Kiểm hàng · WD-000001
+Khách cần mở bằng phiên sở hữu đơn. Cần tên miền công khai để quét từ xa.Tải nhãn QR
+Trạng thái giao hàng
+Shop đã đặt
+Đã hủy
+Cập nhật giao hàng
+Giao dịch đã ghi nhận
+
+Chưa có giao dịch.
+Chat mobile: Bạn · 06:50:59 22/12/2026
+
+TEST 01
+
+Shop · 06:51:00 22/12/2026
+
+TEST 02
+Guest admin text? False
+Mobile widths 390 390

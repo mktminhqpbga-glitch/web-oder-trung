@@ -1,3 +1,4 @@
+import { validateVariants, hasVariantPricing } from './variants.js';
 import { HttpError } from './httpError.js';
 import { normalizeVietnamese, scanImages, scanText, isRecord } from './localizationAiService.js';
 import { draftStatuses, draftStore } from './localizationDraftStore.js';
@@ -96,6 +97,7 @@ async function normalizeInput(item) {
   if (!Array.isArray(skus) || !validSku(skus)) {
     throw new HttpError(400, 'skus phải là mảng JSON hợp lệ với tối đa 100 mục.');
   }
+  if (hasVariantPricing(skus)) validateVariants(skus);
   const { images, ocr } = normalizeImages(
     item.images_json ?? item.images ?? product?.images ?? [],
     item.image_ocr ?? {},
@@ -118,7 +120,7 @@ async function normalizeInput(item) {
     category,
     price_cny: price,
     title_cn: text(item.title_cn ?? item.title ?? product?.title_cn, 'title_cn', 500, true),
-    description_cn: text(item.description_cn ?? item.description ?? product?.description_cn ?? '', 'description_cn', 12000),
+    description_cn: text([item.description_cn ?? item.description ?? product?.description_cn, item.specs && JSON.stringify(item.specs)].filter(Boolean).join('\n'), 'description_cn', 12000),
     skus_json: skus,
     images_json: images,
     image_ocr_json: ocr,
@@ -143,7 +145,7 @@ export async function scanAndQueue(body) {
     seen.add(draft.source_url);
     const fields = scanText(sourceText(draft));
     const warnings = await scanImages(draft.images_json, draft.image_ocr_json);
-    if (!fields.length && !warnings.length) {
+    if (!body.force && !fields.length && !warnings.length) {
       skipped.push({ source_url: draft.source_url, reason: 'NO_LOCALIZATION_NEEDED' });
       continue;
     }
@@ -173,6 +175,7 @@ async function processDraft(draft) {
   let error;
   try {
     translated = await normalizeVietnamese(source, draft.last_error);
+    if (hasVariantPricing(translated.skus)) validateVariants(translated.skus);
   } catch (failure) {
     error = failure.message;
   }
@@ -200,20 +203,11 @@ async function processDraft(draft) {
     title_vi: translated?.title ?? null,
     description_vi: translated?.description ?? null,
     skus_vi_json: translated?.skus ?? null,
-    draft_status: problems.length ? 'retry_queued' : 'published',
+    draft_status: problems.length ? 'retry_queued' : 'review',
     last_error: problems.length ? problems.join(' ') : null,
   };
 
-  try {
-    return await draftStore.finish(draft, result);
-  } catch (error) {
-    if (result.draft_status !== 'published') throw error;
-    return draftStore.finish(draft, {
-      ...result,
-      draft_status: 'retry_queued',
-      last_error: 'Không thể ghi dữ liệu Việt hóa vào sản phẩm chính thức.',
-    });
-  }
+  return draftStore.finish(draft, result);
 }
 
 function integer(value, name, min, max) {

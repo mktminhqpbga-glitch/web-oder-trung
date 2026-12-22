@@ -11,6 +11,12 @@ function ownerKey({ userId, cookieSessionId }) {
 
 export function postgresCatalog(client) {
   return {
+    saveLink: (url) => client.query(
+      'INSERT INTO customer_link_inbox (source_url) VALUES ($1) ON CONFLICT (source_url) DO UPDATE SET submitted_at=now()', [url]),
+    async inbox() {
+      return (await client.query(`SELECT i.*, p.id, p.title_vi FROM customer_link_inbox i
+        LEFT JOIN products p USING (source_url) ORDER BY submitted_at DESC LIMIT 50`)).rows;
+    },
     async categories() {
       return (await client.query('SELECT * FROM catalog_categories ORDER BY slug')).rows;
     },
@@ -53,8 +59,16 @@ export function postgresCatalog(client) {
   };
 }
 
-export function memoryCatalog({ productGrants, categories }) {
+export function memoryCatalog({ productGrants, categories, links }) {
   return {
+    saveLink(url) {
+      links.delete(url);
+      links.set(url, new Date().toISOString());
+    },
+    inbox: () => [...links].reverse().slice(0, 50).map(([source_url, submitted_at]) => {
+      const product = store.findProduct({ sourceUrl: source_url });
+      return { source_url, submitted_at, id: product?.id, title_vi: product?.title_vi };
+    }),
     categories: () => [...categories.values()].sort((a, b) => a.slug.localeCompare(b.slug)),
     getCategory: (slug) => categories.get(slug),
     saveCategory(row, create) {

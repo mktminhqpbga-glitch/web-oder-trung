@@ -1,3 +1,5 @@
+import { referenceRate } from '../services/referenceRate.js';
+import { defaults, validateRates } from '../services/shopPricing.js';
 import { Router } from 'express';
 
 import { sessionMiddleware } from '../middleware/session.js';
@@ -25,6 +27,7 @@ function adminRoute(handler) {
 export const shopRoutes = Router();
 shopRoutes.get('/shop-info', async (_req, res) => {
   const data = await withCommerce(async (db) => ({
+    rates: (await db.getPaymentConfig()).rates ?? defaults,
     categories: (await db.categories()).filter((category) => category.is_active),
     contact: { ...contactDefaults, ...(await db.getPaymentConfig()).shop_contact },
   }));
@@ -84,11 +87,17 @@ shopRoutes.get('/admin/orders/:id', sessionMiddleware, adminRoute(async (db, req
   let row = await requireOrder(db, req.shopSession, id, true);
   await expireAwaitingTransfer(db, row);
   row = await requireOrder(db, req.shopSession, id, true);
+  const items = await db.getOrderItems(id);
+  const products = await db.findProducts([...new Set(items.map(item => item.product_id))]);
+  const byId = new Map(products.map(product => [product.id, product]));
   const payments = (await db.listOrderPayments(id)).map(({ cookie_session_id: _cookie, ...payment }) => ({
     ...payment, amount_vnd: Number(payment.amount_vnd),
   }));
   return {
-    order: orderResponse({ ...row, items: await db.getOrderItems(id) }),
+    order: orderResponse({ ...row, items: items.map(item => {
+      const product = byId.get(item.product_id);
+      return { ...item, title: product?.title_vi || product?.title_cn, source_url: product?.source_url };
+    }) }),
     intents: await db.listIntents(id),
     payments,
   };
@@ -101,3 +110,14 @@ shopRoutes.post('/admin/orders/:id/transfer-intents/:intentId/reconcile', sessio
 shopRoutes.get('/admin/orders/:id/reconciliation', sessionMiddleware, async (req, res) => {
   res.json(await reconcileOrder(req.shopSession, req.params.id));
 });
+
+shopRoutes.put('/admin/rates', sessionMiddleware, adminRoute(async (db, req) => {
+  const settings = await db.getPaymentConfig('write');
+  const rates = validateRates(req.body);
+  await db.savePaymentConfig({ ...settings, rates });
+  return { rates };
+}));
+
+shopRoutes.get('/admin/inbox', sessionMiddleware, adminRoute(async db => ({ links: await db.inbox() })));
+
+shopRoutes.get('/admin/reference-rate', sessionMiddleware, adminRoute(() => referenceRate()));

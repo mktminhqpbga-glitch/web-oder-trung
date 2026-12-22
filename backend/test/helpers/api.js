@@ -78,7 +78,7 @@ export async function startApp(t, databaseUrl) {
       const content = request.messages[1].content;
       const response = Array.isArray(content)
         ? { readable: !content[0].image_url.url.includes('unreadable'), text: '测试文字' }
-        : JSON.parse(content);
+        : content === 'Kiểm tra kết nối' ? {ok:true} : JSON.parse(content);
       if (response.title === '自动发布测试') response.title = 'Bản dịch tự động';
       res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(response) } }] }));
       return;

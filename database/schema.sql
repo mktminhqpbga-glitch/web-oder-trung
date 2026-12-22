@@ -9,6 +9,14 @@ CREATE TABLE IF NOT EXISTS users (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS login text UNIQUE,
+    ADD COLUMN IF NOT EXISTS password_hash text;
+
+CREATE TABLE IF NOT EXISTS revoked_sessions (
+    session_id text PRIMARY KEY,
+    expires_at timestamptz NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS support_conversations (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_key text NOT NULL UNIQUE,
@@ -146,8 +154,15 @@ CREATE TABLE IF NOT EXISTS localization_drafts (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE localization_drafts DROP CONSTRAINT IF EXISTS localization_drafts_draft_status_check;
+ALTER TABLE localization_drafts ADD CONSTRAINT localization_drafts_draft_status_check
+    CHECK (draft_status IN ('pending_draft','processing','rescanning','review','published','retry_queued','failed'));
+CREATE TABLE IF NOT EXISTS customer_link_inbox (
+    source_url text PRIMARY KEY, submitted_at timestamptz NOT NULL DEFAULT now()
+);
+DROP INDEX IF EXISTS localization_drafts_active_source_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS localization_drafts_active_source_idx ON localization_drafts(source_url)
-    WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'retry_queued');
+    WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'retry_queued', 'review');
 CREATE INDEX IF NOT EXISTS localization_drafts_status_idx ON localization_drafts(draft_status, updated_at, id);
 ALTER TABLE localization_drafts ADD COLUMN IF NOT EXISTS retry_generation integer NOT NULL DEFAULT 0;
 
@@ -203,7 +218,7 @@ CREATE TABLE IF NOT EXISTS orders (
     service_fee numeric(15, 0) NOT NULL CHECK (service_fee >= 0),
     total_vnd numeric(15, 0) NOT NULL CHECK (total_vnd >= 0),
     status text NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'ordered', 'shipping', 'delivered', 'completed', 'cancelled')),
+        CHECK (status IN ('pending', 'ordered', 'warehouse', 'shipping', 'delivered', 'completed', 'cancelled')),
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -215,8 +230,7 @@ ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS phone text,
     ADD COLUMN IF NOT EXISTS shipping_address text,
     ADD COLUMN IF NOT EXISTS zalo_phone text,
-    ADD COLUMN IF NOT EXISTS payment_method_selected text
-        CHECK (payment_method_selected IN ('pay_later', 'bank_transfer')),
+    ADD COLUMN IF NOT EXISTS payment_method_selected text,
     ADD COLUMN IF NOT EXISTS transfer_status text
         CHECK (transfer_status IN ('awaiting_transfer', 'pending_verification', 'expired', 'confirmed', 'cancelled')),
     ADD COLUMN IF NOT EXISTS cookie_session_id text CHECK (user_id IS NOT NULL OR cookie_session_id IS NOT NULL),
@@ -233,8 +247,20 @@ ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS warranty_started_at timestamptz,
     ADD COLUMN IF NOT EXISTS warranty_expires_at timestamptz;
 
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_selected_check;
+ALTER TABLE orders ADD CONSTRAINT orders_payment_method_selected_check
+    CHECK (payment_method_selected IN ('pay_later', 'bank_transfer', 'wallet'));
+
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS warehouse_at timestamptz,
+    ADD COLUMN IF NOT EXISTS china_shipping_vnd bigint NOT NULL DEFAULT 0 CHECK (china_shipping_vnd >= 0),
+    ADD COLUMN IF NOT EXISTS local_shipping_vnd bigint NOT NULL DEFAULT 0 CHECK (local_shipping_vnd >= 0),
+    ADD COLUMN IF NOT EXISTS plan text NOT NULL DEFAULT 'full' CHECK (plan IN ('full','deposit')),
+    ADD COLUMN IF NOT EXISTS due_vnd bigint CHECK (due_vnd BETWEEN 0 AND total_vnd),
+    DROP CONSTRAINT IF EXISTS orders_price_snapshot_check;
+
 ALTER TABLE orders ADD CONSTRAINT orders_status_check
-    CHECK (status IN ('pending', 'ordered', 'shipping', 'delivered', 'completed', 'cancelled'));
+    CHECK (status IN ('pending', 'ordered', 'warehouse', 'shipping', 'delivered', 'completed', 'cancelled'));
 
 ALTER TABLE orders ALTER COLUMN order_code SET DEFAULT ('LEG-' || nextval('order_code_seq')::text);
 UPDATE orders SET order_code = DEFAULT WHERE order_code IS NULL;
@@ -418,6 +444,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS carts_active_user_idx ON carts(user_id)
     WHERE status = 'active' AND user_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS carts_active_cookie_idx ON carts(cookie_session_id)
     WHERE status = 'active' AND user_id IS NULL;
+ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS via_link boolean NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX IF NOT EXISTS cart_items_product_sku_idx
     ON cart_items(cart_id, product_id, COALESCE(sku_name, ''));
 CREATE UNIQUE INDEX IF NOT EXISTS orders_cart_id_idx ON orders(cart_id) WHERE cart_id IS NOT NULL;
@@ -453,7 +480,7 @@ BEGIN
         ('payments', 'payments_finite_money_check', $$amount_vnd <> 'NaN'::numeric$$),
         ('transfer_intents', 'transfer_intents_finite_money_check', $$amount_vnd <> 'NaN'::numeric$$),
         ('refunds', 'refunds_finite_money_check', $$amount_vnd <> 'NaN'::numeric$$),
-        ('orders', 'orders_price_snapshot_check', $$total_vnd = round(total_cny * exchange_rate) + service_fee$$),
+        ('orders', 'orders_price_snapshot_check', $$total_vnd = round(total_cny * exchange_rate) + service_fee + china_shipping_vnd + local_shipping_vnd$$),
         ('orders', 'orders_refund_status_check', $$(payment_status = 'refunded') =
             (refunded_amount_vnd > 0 AND refunded_amount_vnd = paid_amount_vnd)$$),
         ('customer_link_access', 'customer_link_owner_check', $$owner_key = CASE WHEN user_id IS NULL

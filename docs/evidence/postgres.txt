@@ -1,0 +1,90 @@
+initdb (PostgreSQL) 16.14
+The files belonging to this database system will be owned by user "agent".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+fixing permissions on existing directory /tmp/tmpxurt_9o5 ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default max_connections ... 100
+selecting default shared_buffers ... 128MB
+selecting default time zone ... Etc/UTC
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /tmp/tmpxurt_9o5 -l logfile start
+
+waiting for server to start.... done
+server started
+commerce schema x2, seed x1 OK
+support_chat schema x2, seed x1 OK
+integrity schema x2, seed x1 OK
+
+> web-oder-trung-backend@0.1.0 test
+> node --test test/*.test.js
+
+Backend đang chạy trên cổng 35895 (bộ nhớ tạm).
+✔ catalog, commerce isolation, inspection returns and payment races (memory) (989.101484ms)
+Backend đang chạy trên cổng 34357 (PostgreSQL).
+✔ catalog, commerce isolation, inspection returns and payment races (PostgreSQL) (1456.113502ms)
+✔ pricing rounds CNY and fees to VND against exact integer arithmetic (2.326177ms)
+✔ reconciliation flags financial corruption and stays a pure comparison (1.573875ms)
+Backend đang chạy trên cổng 42489 (bộ nhớ tạm).
+▶ cross-service integrity (memory)
+  ✔ categories, contact, strict pagination and unchanged HTML serving (198.994244ms)
+  ✔ customer account claims guest order and profile, logout revokes session, login restores cart (1057.24129ms)
+  ✔ checkout reads server prices and preserves snapshots after later edits (27.283263ms)
+  ✔ crawler errors leave no product; OCR distinguishes detected Chinese from unreadable images (22.405201ms)
+  ✔ recipient copy, required fields, payment toggles and frozen address (22.429848ms)
+  ✔ transfer report reserves money without collecting; only Admin reconciles (15.172094ms)
+  ✔ QR issues, repeat warranty activation, return caps and refund ledger agree (32.346565ms)
+  ✔ failed account merge rolls back chat, link grants and cart together (38.32391ms)
+  ✔ reconciliation detects ledger drift without correcting money (9.854074ms)
+  ✔ SKU minimum, bulk price, invalid tier order and price snapshots (21.172756ms)
+  ✔ zero-value orders retain recipient without accepting a transfer (5.175492ms)
+  ✔ MooZ rates, guest inbox, ordered → warehouse, deposit and quote guard (37.473394ms)
+  ✔ AI configuration hides key, blocks unapproved URLs and tests local mock (9.068935ms)
+✔ cross-service integrity (memory) (1888.278423ms)
+Backend đang chạy trên cổng 33725 (PostgreSQL).
+▶ cross-service integrity (PostgreSQL 16)
+  ✔ categories, contact, strict pagination and unchanged HTML serving (97.727831ms)
+  ✔ customer account claims guest order and profile, logout revokes session, login restores cart (924.066811ms)
+  ✔ checkout reads server prices and preserves snapshots after later edits (35.43289ms)
+  ✔ crawler errors leave no product; OCR distinguishes detected Chinese from unreadable images (68.667039ms)
+  ✔ recipient copy, required fields, payment toggles and frozen address (29.799353ms)
+  ✔ transfer report reserves money without collecting; only Admin reconciles (42.803983ms)
+  ✔ QR issues, repeat warranty activation, return caps and refund ledger agree (55.953249ms)
+  ✔ failed account merge rolls back chat, link grants and cart together (81.853426ms)
+  ✔ database guards reject NaN, mismatched owners, snapshots and cross-order receipts (9.094411ms)
+  ✔ reconciliation detects ledger drift without correcting money (30.653255ms)
+  ✔ SKU minimum, bulk price, invalid tier order and price snapshots (39.503718ms)
+  ✔ zero-value orders retain recipient without accepting a transfer (14.001981ms)
+  ✔ MooZ rates, guest inbox, ordered → warehouse, deposit and quote guard (82.260343ms)
+  ✔ AI configuration hides key, blocks unapproved URLs and tests local mock (9.390305ms)
+✔ cross-service integrity (PostgreSQL 16) (1769.767608ms)
+✔ reference CNY quote returns source and timestamp without writing shop rates (34.354545ms)
+Backend đang chạy trên cổng 45523 (bộ nhớ tạm).
+✔ support chat sends, replies, isolation, pagination and account migration (memory) (576.170413ms)
+Backend đang chạy trên cổng 38597 (PostgreSQL).
+✔ support chat sends, replies, isolation, pagination and account migration (PostgreSQL) (894.427869ms)
+✔ guest chat expires at exactly one hour and linked history survives (30.574227ms)
+✔ memory transfer expiry at 12 hours and report protection after the deadline (44.584681ms)
+✔ warranty countdown stops at exactly 15 days and cannot be restarted (82.032589ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3846.547966
+waiting for server to shut down.... done
+server stopped

@@ -1,8 +1,88 @@
-# Web Oder Trung
+# MooZ · Web order Trung Quốc
 
-Backend Express nhận yêu cầu tạo đơn và gọi crawler FastAPI ở `crawler-tool/main.py` để lấy thông tin sản phẩm mẫu. Backend lưu sản phẩm và đơn hàng vào PostgreSQL theo `database/schema.sql`. Có thể chạy thử toàn bộ API với dữ liệu lưu trong bộ nhớ.
+**[Cập nhật từ Admin, tải ZIP và quay lại bản trước trên Render](docs/updates.md)**
+MooZ bán hàng trong danh mục và nhận mua hộ theo link 1688, Taobao, Tmall. Repo dùng Node.js 22+, Express 5, JavaScript/HTML/CSS thuần, PostgreSQL hoặc bộ nhớ, Python 3.10+ và FastAPI. Đây là bản trên repo `web-oder-trung`. Các hướng dẫn dưới đây không cần Muse.
 
-## Chạy thử
+## Tài khoản khách và giá theo mẫu
+
+- Mở **Tài khoản → Tạo tài khoản**. Nhập tên 4–32 ký tự và mật khẩu thử riêng 12–128 ký tự. Đăng ký miễn phí, ví khởi tạo 0 ₫. Khách vẫn có thể mua trước khi đăng ký. Chỉ đăng nhập trên phiên có giỏ, đơn và tin nhắn của chính mình vì chúng sẽ được gộp vào tài khoản.
+- API khách dùng cookie với `POST /api/account/register`, `/api/account/login` (JSON gồm `login`, `password`) và `/api/account/logout`. Mật khẩu được băm bằng scrypt. Tài khoản mới không có quyền quản trị. Chưa có quy trình khôi phục mật khẩu. Giới hạn thử đăng nhập hiện áp dụng trên từng tiến trình. Với DB cũ, sao lưu và áp dụng `database/schema.sql` trên bản sao trước khi nâng cấp.
+- **Admin → Sản phẩm → Chỉnh sửa sản phẩm** cho phép nhập giá CNY và số lượng tối thiểu từng mẫu. Ví dụ thử với giá 20, tối thiểu 2 và các bậc `5:18, 10:15`. Từ 5 món cùng mẫu, mỗi món giá 18 CNY. Từ 10 món, giá còn 15 CNY. Bỏ trống giá mẫu để dùng giá sản phẩm. Shop cần kiểm tra lại giá nguồn trước khi duyệt.
+
+## Chạy thử không cần .env
+
+Trong thư mục gốc, cài hai nhóm phụ thuộc. Dùng Bash trên Linux hoặc macOS.
+
+```bash
+npm ci --prefix backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r crawler-tool/requirements.txt
+```
+
+Terminal 1 chạy crawler **thử nghiệm**, dùng sản phẩm gắn nhãn TEST. Đặt `PRODUCT_DEMO=false` để thử trường hợp nguồn không đọc được. Cả hai lệnh chạy ứng dụng đều dùng cổng nội bộ.
+
+```bash
+cd crawler-tool
+PRODUCT_API_URL='' PRODUCT_DEMO=true ../.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 18001
+```
+
+Terminal 2 từ thư mục gốc chạy cửa hàng với cơ sở dữ liệu trong bộ nhớ. Tắt bằng Ctrl+C. Khởi động lại sẽ mất dữ liệu thử và phiên đăng nhập.
+
+```bash
+npm run demo --prefix backend
+```
+
+Mở [MooZ](http://127.0.0.1:4000/) và kiểm tra [health](http://127.0.0.1:4000/health) trả `database: memory`. Giữ nguyên hostname khi đổi trang để dùng đúng cookie.
+
+1. Mở [sản phẩm](http://127.0.0.1:4000/#shop), bấm **+** để mua nhanh hoặc bấm thẻ để xem chi tiết. Thử [dán link](http://127.0.0.1:4000/#links) với `https://detail.1688.com/offer/99003.html`. Chọn mẫu, thêm giỏ, kiểm số lượng, mở [giỏ](http://127.0.0.1:4000/#cart). Nhập tên, điện thoại, địa chỉ giả. Chọn trả đủ hoặc cọc và chốt.
+2. Mở [đơn hàng](http://127.0.0.1:4000/#orders). Thử trả sau. Nếu cần ví có sẵn số dư thử, mở phiên khách mới, vào **Tài khoản → Liên kết bằng mã phiên → Mã phiên để cấp token**, gõ `customer MÃ_PHIÊN` vào terminal 2 rồi nhập ID và token vừa in vào cửa sổ tài khoản. Ví mẫu có 500.000 ₫. Token thử hết hạn sau 120 giây.
+3. Mở cửa sổ ẩn danh riêng. Lặp lại bước liên kết với `admin MÃ_PHIÊN` của chính cửa sổ đó. Mở [Admin](http://127.0.0.1:4000/admin) để xem đơn, duyệt biên nhận, cập nhật giao hàng, quản lý danh mục, cấu hình và trả lời [chat](http://127.0.0.1:4000/#chat). Không dùng console demo làm dịch vụ đăng nhập thật.
+4. **Cấu hình** mặc định bật trả sau và tắt chuyển khoản. Chỉ dùng dữ liệu ngân hàng giả trong DB thử. Không quét bằng app ngân hàng. Khách báo chuyển chỉ tạo trạng thái chờ xác minh. Shop xác nhận bằng mã đối soát. Test trình duyệt bên dưới tự cấu hình dữ liệu giả.
+5. **Đơn hàng & Đối soát** → tải nhãn PNG → chuyển trạng thái qua Shop đã đặt, Hàng về kho, Đang giao, Đã giao. Trong cửa sổ khách chọn mã đơn → mở từ QR → gửi báo cáo. Khi thiếu, hỏng hoặc cần đổi, phải có lý do và ảnh JPEG/PNG/WebP ≤ 1 MB mỗi ảnh, cả JSON ≤ 4 MB. Shop xem minh chứng, xét trả và hoàn qua giao dịch gốc. QR chỉ hoạt động từ xa khi có origin công khai và đúng phiên sở hữu đơn.
+
+## Giá và vận chuyển
+
+Các mức **tạm, chưa chốt** là 3.500 ₫/CNY, phí 5%, cọc 50%, hai chặng ship đều 0. Chưa quy định sàn cọc nên giá trị ban đầu là 0. Mỗi chặng chỉ cộng một lần mỗi đơn. Giá thẻ đã gồm dịch vụ. Đơn tính trên tổng CNY, làm tròn riêng phần quy đổi và phí đến đồng, rồi cộng hai phí vận chuyển. Cọc là số lớn hơn giữa tỷ lệ nhân tổng đơn và sàn cọc mua hộ, tối đa bằng tổng đơn. Đơn danh mục không áp dụng sàn.
+
+Shop nhập tay trong **Cấu hình → Giá và vận chuyển**. Nút tham khảo gọi [ExchangeRate-API](https://open.er-api.com/v6/latest/CNY) theo yêu cầu, hiển thị nguồn và thời điểm cập nhật. Kiểm tra ngày trước khi dùng. Hệ thống không tự áp dụng kết quả. Khi shop đổi giá giữa lúc xem và chốt, API trả 409 nếu số tiền khác báo giá đã gửi.
+
+## Nguồn sản phẩm, extension và AI
+
+- FastAPI đọc biến môi trường của tiến trình Python. Để trống `PRODUCT_API_URL` và tắt demo thì link mới chưa có trong DB sẽ báo lỗi, khách không nhận giá giả. **Nhập link & Bản nháp → Link khách gửi** hiển thị 50 link mới nhất. Bấm **Nhập tay**, điền JSON, xếp hàng, xử lý và duyệt. Sau khi đăng, khách dán lại cùng URL.
+- Tích hợp nguồn được cấp phép qua `PRODUCT_API_URL` HTTPS và tùy chọn `PRODUCT_API_KEY` Bearer. Adapter gửi POST JSON `{url, platform}`, cần phản hồi có `title_cn`, `title_vi`, `price_cny` dương, `images` (AliCDN), `skus` (mỗi mục có `name`, có thể có `image`), tùy chọn `description_cn`, `description_vi`. Đây là hợp đồng adapter của repo. Cần nhà cung cấp phù hợp. Không có cam kết đọc trực tiếp trang 1688.
+- Giải nén [mooz-extension.zip](mooz-extension.zip), mở `chrome://extensions`, bật Developer mode → Load unpacked → chọn thư mục có `manifest.json`. Nguồn ở [mooz-extension](mooz-extension/). Đăng nhập 1688 trên máy của bạn, mở từng trang `detail.1688.com/offer/…html`, cuộn hết để tải ảnh rồi bấm MooZ → Sao chép JSON. Chỉ chép dữ liệu hiển thị, không có kênh gửi tới máy chủ. Kiểm tra giá bậc thang, tối đa 20 ảnh và 100 mẫu. Giá không xác định phải nhập tay.
+- Dán JSON vào **Nhập từ extension hoặc nhập tay**. Ví dụ tối thiểu để thử ngoại tuyến:
+
+```json
+{"source_url":"https://detail.1688.com/offer/554400.html","title_cn":"帆布购物袋","price_cny":29.9,"description_cn":"加厚帆布，可重复使用。","images":[],"skus":[{"name":"黑色"}],"specs":["20 cm"]}
+```
+
+- **Xếp hàng Việt hóa → Chạy xử lý hàng loạt → Chờ duyệt**. Kiểm tra cảnh báo, ảnh, mô tả và thông số rồi duyệt. Với link có sẵn, chọn giữ quyền hiển thị cũ hoặc xác nhận đăng công khai. Nháp lỗi cho phép thử lại. Chưa cấu hình AI thì chỉ có từ điển thử nhỏ. Chữ Hán không dịch được sẽ giữ nháp để xử lý. Chữ dịch trên ảnh hiển thị dưới dạng văn bản, không thay pixel ảnh.
+- **Cấu hình → Cài đặt AI** có URL, model, ô khóa che, kiểm tra kết nối và các công tắc. Biến server `AI_ALLOWED_ORIGINS` là danh sách origin HTTPS cho phép, cách nhau bằng dấu phẩy. Thay đổi từ màn hình chỉ lưu trong tiến trình hiện tại. Đổi URL sẽ bỏ khóa cũ. Dùng biến môi trường hoặc kho bí mật cho cấu hình lâu dài. Chỉ bật dịch vụ đã được phép nhận nội dung sản phẩm.
+
+## Kiểm thử và bằng chứng
+
+```bash
+npm test --prefix backend
+.venv/bin/python -m unittest discover -s crawler-tool -v
+.venv/bin/python -m pip install -r tests/requirements.txt
+# Bỏ qua lệnh cài trình duyệt nếu đã có chromium trong PATH.
+.venv/bin/python -m playwright install chromium
+.venv/bin/python tests/browser.py
+# PostgreSQL 16, dùng tài khoản thường trên Linux với initdb và pg_ctl trong PATH.
+.venv/bin/python tests/postgres.py
+```
+
+Script PostgreSQL tạo cluster tạm trên socket Unix riêng, ba DB test, áp schema hai lần, seed từng DB rồi chạy toàn bộ test Node và dọn cluster. Script trình duyệt tự mở Express + FastAPI với dữ liệu giả, chặn truy cập nguồn ngoài trong các trang test, đọc QR bằng ZXing và lưu ảnh vào [docs/evidence](docs/evidence/). Xem [bảng kiểm](docs/mooz-verification.md) về phần đã thử và giới hạn.
+
+## Triển khai sau khi chủ dự án phê duyệt
+
+1. Dựng staging tách biệt, Node.js 22+, Python 3.10+, PostgreSQL 16. Sao lưu trước khi áp `database/schema.sql` bằng `psql` với `ON_ERROR_STOP=1`. Kiểm tra thay đổi constraint và index trên bản sao trước. **Không nạp seed hoặc dùng DB thử trong môi trường thật.**
+2. Cấp biến backend từ kho bí mật, gồm `DATABASE_URL`, `SESSION_COOKIE_SECRET`, `ACCOUNT_LINK_SECRET` và nếu có dịch vụ đối soát tin cậy thì thêm `PAYMENT_CONFIRMATION_SECRET`. Dùng khóa độc lập. Cấu hình `NODE_ENV=production`, `SESSION_COOKIE_SECURE=true`, `SHOP_PUBLIC_ORIGIN=https://<tên-miền>` và `CRAWLER_URL` trỏ mạng nội bộ. Cần hệ thống xác thực cấp token sau khi kiểm tra danh tính, tài khoản quản trị riêng và chính sách truy cập.
+3. Chạy `npm ci --omit=dev --prefix backend`. Dùng trình quản lý tiến trình chạy FastAPI với `PRODUCT_DEMO=false` và adapter đã kiểm chứng, sau đó `npm start --prefix backend`. Đặt reverse proxy HTTPS trên cùng máy tới `127.0.0.1:4000`, giữ nguyên đường dẫn và cookie, giới hạn upload phù hợp, giới hạn tần suất chat/nhập link. Không công khai cổng crawler. Sao lưu DB, giới hạn truy cập ảnh minh chứng và xác định thời hạn lưu.
+4. Kiểm tra `/health` trả `connected`, phân quyền, điều khoản hoàn tiền, danh mục, mức giá, kho và QR trên staging. Chỉ bật phương thức đã có tài khoản nhận tiền và quy trình xác minh được duyệt. Nếu lỗi, quay lại bản ứng dụng tương thích và phục hồi bản sao DB theo kế hoạch đã thử.
+
+## Tham khảo API và cấu hình chạy thủ công
 
 Cần Node.js 22+, Python 3.10+ và, nếu dùng cơ sở dữ liệu, PostgreSQL 13+ cùng công cụ `psql`.
 
@@ -27,7 +107,7 @@ Terminal 1, từ thư mục gốc:
 cd crawler-tool
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8001
+PRODUCT_API_URL= PRODUCT_DEMO=true .venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8001
 ```
 
 Terminal 2, từ thư mục gốc:
@@ -44,7 +124,7 @@ Nếu cổng `8001` đang được dùng, đổi `--port` của crawler và cậ
 
 Sau khi khởi động backend, mở **http://localhost:4000/** trên trình duyệt. Express phục vụ `backend/public/index.html` từ cùng origin với API để cookie giỏ hàng hoạt động. Khi dùng PostgreSQL, chạy lại schema trước rồi nạp seed nếu cần sản phẩm mẫu. Chế độ bộ nhớ tạm có bốn món mẫu để thử giao diện.
 
-Sửa CSS, các khối Khách/Admin và nội dung **Cách thức & Cam kết** ngay trong `backend/public/index.html`. Khối `API_BASE` và `endpoints` ở đầu script ứng dụng quản lý đường dẫn. Ảnh minh họa mẫu và bộ vẽ QR được nhúng; sản phẩm thực lấy ảnh AliCDN từ API. Dùng **Tài khoản** để lấy mã phiên và nhập token liên kết hợp lệ, rồi mở **Admin**. Công thức ký token ở mục “Gắn tài khoản và trả bằng ví” bên dưới. Admin có thể cập nhật liên hệ/Zalo trong mục **Cấu hình**.
+Giao diện ở `backend/public/index.html`, `mooz.css` và `mooz.js`. Khối `API_BASE` và `endpoints` ở đầu script ứng dụng quản lý đường dẫn. Ảnh minh họa mẫu và bộ vẽ QR được nhúng; sản phẩm thực lấy ảnh AliCDN từ API. Dùng **Tài khoản** để lấy mã phiên và nhập token liên kết hợp lệ, rồi mở **Admin**. Công thức ký token ở mục “Gắn tài khoản và trả bằng ví” bên dưới. Admin có thể cập nhật liên hệ/Zalo trong mục **Cấu hình**.
 
 | Khu vực trong `index.html` | API và dữ liệu |
 | --- | --- |
@@ -53,13 +133,12 @@ Sửa CSS, các khối Khách/Admin và nội dung **Cách thức & Cam kết** 
 | Cách thức & Cam kết, Thông tin | Nội dung hướng dẫn, thanh toán 12 giờ, kiểm hàng, bảo hành và hỗ trợ. `GET /api/shop-info` đọc `catalog_categories` và liên hệ trong `payment_config`. |
 | Admin | API nhập link, bản nháp, sản phẩm, cấu hình và trả/hoàn tiền hiện có. `routes/shop.js` thêm API quản lý danh mục/Liên hệ, đọc đơn Admin và đối soát bằng phiên Admin. |
 
-Crawler, cookie liên kết tài khoản và các bước xử lý bản nháp tự động tiếp tục dùng luồng hiện có. Mã lỗi `MAX_RETRIES_EXCEEDED` vẫn được hiển thị từ API.
 
 ### Chat hỗ trợ trực tiếp
 
 Mở nút **Chat hỗ trợ** hoặc đường dẫn `/#chat`. Khách có thể gửi ngay. Đầu khung chat nhắc rằng hội thoại cookie tạm hết hạn sau **1 tiếng tính từ tin đầu tiên**; gửi thêm tin giữ nguyên hạn đó. Chat tự cập nhật tin mới mỗi 5 giây, có nút tải tin cũ và luôn giữ ô nhập riêng phía dưới.
 
-Nút **Đăng nhập / liên kết tài khoản** mở form ID/token hiện có. Khi liên kết hợp lệ trước hạn, lịch sử chat chuyển sang tài khoản; nếu tài khoản đã có hội thoại thì hai lịch sử được gộp. Cảnh báo 1 tiếng tự ẩn. PostgreSQL giữ lịch sử tài khoản qua các lần khởi động; dữ liệu trong chế độ bộ nhớ tạm dùng để chạy thử trong phiên máy chủ.
+Nút **Đăng nhập / liên kết tài khoản** mở cửa sổ tài khoản. Khi liên kết hợp lệ trước hạn, lịch sử chat chuyển sang tài khoản; nếu tài khoản đã có hội thoại thì hai lịch sử được gộp. Cảnh báo 1 tiếng tự ẩn. PostgreSQL giữ lịch sử tài khoản qua các lần khởi động; dữ liệu trong chế độ bộ nhớ tạm dùng để chạy thử trong phiên máy chủ.
 
 Chat khách hết hạn sẽ không còn truy cập được và tin nhắn bị xóa theo hội thoại. Backend kiểm tra hạn ở mỗi yêu cầu chat, lúc liên kết tài khoản, khi khởi động và qua tác vụ dọn mỗi phút khi chạy. Cookie mua hàng vẫn có hạn **30 ngày**. Vì vậy hết hạn chat không làm hết giỏ hay đổi quyền xem đơn.
 
@@ -98,7 +177,6 @@ Các ngành hàng hợp lệ gồm `fashion`, `home_living`, `accessories`, `ele
 
 Sản phẩm mới có nguồn `customer_link` và chỉ phiên đã dán link hoặc tài khoản đã liên kết được xem qua `GET /api/products/:id` và đặt mua. Dùng cùng tệp cookie khi thêm vào giỏ hoặc chốt đơn. Khi gắn tài khoản, quyền truy cập link đi cùng giỏ. API dùng lại dữ liệu đã lưu cho cùng URL; Admin có thể nhập lại để cập nhật danh mục. Nếu URL đã có trong danh mục công khai thì phản hồi dùng sản phẩm đó. Endpoint cũ `POST /api/products/crawl` dùng cùng công tắc và quyền truy cập.
 
-Khi crawler trả dữ liệu mẫu, `fallback_used` và `fallback_reason` cho biết lý do, chẳng hạn `crawler_not_configured` hoặc `source_unavailable`. Giá VND của dữ liệu dự phòng được tính từ giá mẫu.
 
 ### Danh mục sản phẩm và cấu hình Admin
 
@@ -136,9 +214,9 @@ curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" http://localhost:4000/api/orders \
 curl -fsS -b "$COOKIE_JAR" http://localhost:4000/api/orders
 ```
 
-Crawler trả `unknown` cho tên miền ngoài 1688, Taobao và Tmall. Backend trả HTTP 422 cho nền tảng đó. Giá đơn lấy từ sản phẩm đã lưu. `sku_name` là nhãn tùy chọn. Backend cộng tiền hàng theo CNY, đổi tổng sang VND, tính phí phần trăm trên số tiền chưa làm tròn, rồi làm tròn tiền hàng và phí riêng đến đồng gần nhất. Cột `orders.service_fee` lưu `service_fee_vnd`. Hai sản phẩm mẫu giá 29,90 CNY mỗi chiếc cho tổng 219.765 VND ở tỷ giá 3.500 và phí 5%.
+Crawler trả HTTP 422 cho tên miền ngoài 1688, Taobao và Tmall. Backend trả HTTP 422 cho nền tảng đó. Giá đơn lấy từ sản phẩm đã lưu. `sku_name` là nhãn tùy chọn. Backend cộng tiền hàng theo CNY, đổi tổng sang VND, tính phí phần trăm trên số tiền chưa làm tròn, rồi làm tròn tiền hàng và phí riêng đến đồng gần nhất. Cột `orders.service_fee` lưu `service_fee_vnd`. Hai sản phẩm mẫu giá 29,90 CNY mỗi chiếc cho tổng 219.765 VND ở tỷ giá 3.500 và phí 5%.
 
-Bộ khung hiện phục vụ phát triển cục bộ với crawler mẫu.
+
 
 ## Giỏ hàng, chốt đơn và thanh toán
 
@@ -173,9 +251,9 @@ curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/payment-method" \
   -d '{"method":"pay_later"}'
 ```
 
-`POST /api/cart/items` đặt số lượng theo cặp sản phẩm và SKU. Dùng `DELETE /api/cart/items/:itemId` với ID dòng trong giỏ để xóa món. Giá trong giỏ là tạm tính. Khi chốt, backend đọc lại giá sản phẩm, lưu giá từng dòng cùng tỷ giá, phí và tổng VND, rồi đóng giỏ trong cùng giao dịch. Gửi `cart_id` khi chốt và giữ nguyên ID đó nếu cần thử lại. Yêu cầu đầu tiên tạo đơn và trả HTTP 201. Yêu cầu lặp trả HTTP 200 cùng đơn đã tạo và `replayed: true`, kể cả khi đã có giỏ mới. Cookie khác chỉ lấy được đơn nếu đã liên kết đúng tài khoản sở hữu đơn.
+`POST /api/cart/items` đặt số lượng theo cặp sản phẩm và SKU. Web dùng `increment:true` để cộng dồn và `via_link:true` cho luồng dán link. Dùng `DELETE /api/cart/items/:itemId` với ID dòng trong giỏ để xóa món. Giá trong giỏ là tạm tính. Khi chốt, backend đọc lại giá sản phẩm, lưu giá từng dòng cùng tỷ giá, phí và tổng VND, rồi đóng giỏ trong cùng giao dịch. Gửi `cart_id` khi chốt và giữ nguyên ID đó nếu cần thử lại. Yêu cầu đầu tiên tạo đơn và trả HTTP 201. Yêu cầu lặp trả HTTP 200 cùng đơn đã tạo và `replayed: true`, kể cả khi đã có giỏ mới. Cookie khác chỉ lấy được đơn nếu đã liên kết đúng tài khoản sở hữu đơn.
 
-`GET /api/recipient` đọc hồ sơ theo cookie hoặc tài khoản. Khi chọn phương thức lần đầu, đơn lưu tên, điện thoại và địa chỉ bắt buộc. Zalo là trường tùy chọn. `copy_phone_to_zalo: true` dùng số đã chuẩn hóa của `phone`. Các lần sửa hồ sơ sau đó áp dụng cho đơn chưa lưu thông tin người nhận.
+`GET /api/recipient` đọc hồ sơ theo cookie hoặc tài khoản. Checkout trên web gửi `plan` (full/deposit), `expected_total`, `expected_due` và lưu tên, điện thoại, địa chỉ tại lúc chốt. API cũ bỏ qua plan thì thông tin được lưu khi chọn phương thức lần đầu. Zalo là trường tùy chọn. `copy_phone_to_zalo: true` dùng số đã chuẩn hóa của `phone`. Các lần sửa hồ sơ sau đó áp dụng cho đơn chưa lưu thông tin người nhận.
 
 ### Bật chuyển khoản và đặt mã đơn từ Admin
 
@@ -235,17 +313,17 @@ curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" "$BASE/api/session/link" \
   -H 'Content-Type: application/json' -d "{\"user_id\":\"$account_id\",\"token\":\"$link_token\"}"
 ```
 
-Sau khi lưu người nhận và chọn phương thức cho đơn, cookie đã liên kết có thể gửi `method: "wallet"`, `amount_vnd` và `reference_code` tới `/api/orders/:id/payments`. Backend trừ ví và cập nhật đơn trong cùng giao dịch. Endpoint này cũng tiếp tục nhận giao dịch `manual` để đối soát nghiệp vụ. `GET /api/orders` trả đơn thuộc tài khoản đã liên kết cùng đơn khách thuộc cookie hiện tại.
+Sau khi lưu người nhận, cookie đã liên kết có thể gửi `method: "wallet"`, `amount_vnd` và `reference_code` tới `/api/orders/:id/payments`. Backend trừ ví và cập nhật đơn trong cùng giao dịch. Endpoint này cũng tiếp tục nhận giao dịch `manual` để đối soát nghiệp vụ. `GET /api/orders` trả đơn thuộc tài khoản đã liên kết cùng đơn khách thuộc cookie hiện tại.
 
 ## Đơn hàng của bạn và kiểm hàng
 
-`GET /api/orders` và `GET /api/orders/:id` trả đơn thuộc cookie hiện tại hoặc tài khoản đã liên kết, cùng `fulfillment_status`, trạng thái thanh toán, `inspection_qr` và đồng hồ bảo hành. Admin dùng `PATCH /api/admin/orders/:id/fulfillment` để chuyển lần lượt qua `ordered`, `shipping`, `delivered` và `completed`.
+`GET /api/orders` và `GET /api/orders/:id` trả đơn thuộc cookie hiện tại hoặc tài khoản đã liên kết, cùng `fulfillment_status`, trạng thái thanh toán, `inspection_qr` và đồng hồ bảo hành. Admin dùng `PATCH /api/admin/orders/:id/fulfillment` để chuyển lần lượt qua `ordered`, `warehouse`, `shipping`, `delivered` và `completed`.
 
 `inspection_qr.payload` là dữ liệu để dựng QR. Đặt `SHOP_PUBLIC_ORIGIN` thành origin HTTPS của API để payload là URL đầy đủ. Khi để trống, payload là đường dẫn API. Quét QR vẫn cần cookie đã đặt đơn hoặc phiên liên kết đúng tài khoản. Token QR không cấp quyền đọc đơn cho phiên khác.
 
 ```bash
 # Dùng ADMIN_JAR của tài khoản quản trị đã liên kết.
-for status in ordered shipping delivered; do
+for status in ordered warehouse shipping delivered; do
   curl -fsS -b "$ADMIN_JAR" -X PATCH "$BASE/api/admin/orders/$order_id/fulfillment" \
     -H 'Content-Type: application/json' -d "{\"fulfillment_status\":\"$status\"}"
 done
@@ -257,7 +335,7 @@ curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/inspection"
 order_item_id=ID_DONG_HANG
 curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/inspection" \
   -H 'Content-Type: application/json' \
-  -d "{\"checklist_items\":[{\"order_item_id\":\"$order_item_id\",\"quantity\":1,\"status\":\"issue\",\"issue_type\":\"Đường may lỗi\",\"note\":\"Chỉ bị bung\"}]}"
+  -d "{\"checklist_items\":[{\"order_item_id\":\"$order_item_id\",\"quantity\":1,\"status\":\"passed\"}]}"
 
 curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/warranty"
 curl -fsS -b "$ADMIN_JAR" "$BASE/api/admin/inspections"
@@ -266,7 +344,7 @@ curl -fsS -b "$ADMIN_JAR" -X PATCH "$BASE/api/admin/inspections/$report_id" \
   -H 'Content-Type: application/json' -d '{"admin_note":"Đã kiểm tra báo cáo"}'
 ```
 
-Mỗi phần kiểm hàng ghi dòng hàng, số lượng, kết quả `passed` hoặc `issue` và ghi chú; phần lỗi cần `issue_type`. Sau khi giao, nộp báo cáo mặc định kích hoạt bảo hành. Gửi `activate_warranty: false` nếu chỉ muốn báo lỗi, hoặc gọi `POST /api/orders/:id/warranty/activate` để kích hoạt trực tiếp. Hạn bảo hành đúng 360 giờ kể từ lần kích hoạt đầu tiên. Gọi lại sau đó trả cùng mốc, kể cả khi đã hết hạn.
+Mỗi phần kiểm hàng ghi dòng hàng, số lượng, kết quả `passed` hoặc `issue` và ghi chú; phần lỗi cần `issue_type` và `photo` dạng data URL ảnh base64. Sau khi giao, nộp báo cáo mặc định kích hoạt bảo hành. Gửi `activate_warranty: false` nếu chỉ muốn báo lỗi, hoặc gọi `POST /api/orders/:id/warranty/activate` để kích hoạt trực tiếp. Hạn bảo hành đúng 360 giờ kể từ lần kích hoạt đầu tiên. Gọi lại sau đó trả cùng mốc, kể cả khi đã hết hạn.
 
 ### Cập nhật giỏ, lượt chuyển khoản và xác nhận tiền
 
@@ -336,11 +414,10 @@ Việc tạo đơn trực tiếp và gộp tài khoản dùng chung khóa phiên
 | Chat và liên kết tài khoản | `routes/supportChat.js` → `supportChatController.js` → `supportChatService.js` / `supportChatStore.js` → `support_conversations`, `support_messages`. `cartService.js` gộp lịch sử, quyền link và giỏ cùng giao dịch. Cookie mua hàng 30 ngày, chat khách 1 giờ từ tin đầu tiên. |
 | Thu thập và Việt hóa | `crawler-tool/` tiếp tục cấp dữ liệu cho `/api/products/crawl`. Vòng lặp `localization_drafts` tiếp tục xuất bản vào `products` qua store sản phẩm hiện có. |
 
-Đợt rà soát backend không sửa `backend/public/index.html`, `crawler-tool/`, hay vòng lặp trong `localizationDraftService.js` / `localizationDraftStore.js`. Các cấu trúc phản hồi API đang dùng bởi giao diện được giữ nguyên; API đối chiếu được thêm riêng cho Admin.
 
 ## Việt hóa bản nháp hàng loạt
 
-`scan-and-queue` quét tên, mô tả, SKU và ảnh trước khi đưa mục cần xử lý vào hàng đợi. Mỗi lượt `process-batch` thử một lần cho từng bản nháp được chọn, chuẩn hóa tiếng Việt, quét lại và ghi bản đạt vào `products`. Bản còn lỗi trở về `retry_queued`. Mặc định có tối đa hai lượt xử lý. Lần lấy tiếp theo của bản vẫn lỗi ghi `attempt_count: 3`, `failed` và `error_code: "MAX_RETRIES_EXCEEDED"`, kèm lý do và cảnh báo còn lại. API giữ một bản nháp đang hoạt động cho mỗi URL.
+`scan-and-queue` quét tên, mô tả, SKU và ảnh trước khi đưa mục cần xử lý vào hàng đợi. Mỗi lượt `process-batch` thử một lần cho từng bản nháp được chọn, chuẩn hóa tiếng Việt, quét lại rồi chuyển bản đạt sang `review`. Chỉ `POST /api/drafts/:id/approve` mới đăng bản đã qua xử lý. Bản còn lỗi trở về `retry_queued`. Mặc định có tối đa hai lượt xử lý. Lần lấy tiếp theo của bản vẫn lỗi ghi `attempt_count: 3`, `failed` và `error_code: "MAX_RETRIES_EXCEEDED"`, kèm lý do và cảnh báo còn lại. API giữ một bản nháp đang hoạt động cho mỗi URL.
 
 Các API bản nháp dùng cookie Admin để bảo vệ thao tác xuất bản và chỉnh dữ liệu sản phẩm. Admin dùng `POST /api/drafts/:id/retry` để đưa riêng một bản `failed` về `pending_draft` với 0 lần thử. Lượt xử lý mới dùng cùng quy trình tự động và số lần thử bình thường.
 
@@ -375,7 +452,7 @@ curl -fsS -b "$ADMIN_JAR" http://localhost:4000/api/drafts/scan-and-queue \
     ]
   }'
 
-# Gọi tổng cộng ba lần để quan sát cả xuất bản và vượt giới hạn thử.
+# Gọi tổng cộng ba lần để quan sát cả bước chờ duyệt và vượt giới hạn thử.
 curl -fsS -b "$ADMIN_JAR" http://localhost:4000/api/drafts/process-batch \
   -H 'Content-Type: application/json' -d '{"limit": 10}'
 

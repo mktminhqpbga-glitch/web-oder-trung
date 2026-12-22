@@ -1,0 +1,77 @@
+ M .env.example
+ M README.md
+ M backend/package-lock.json
+ M backend/package.json
+ M backend/public/index.html
+ M backend/src/app.js
+ M backend/src/config/env.js
+ M backend/src/controllers/commerceController.js
+ M backend/src/middleware/session.js
+ M backend/src/routes/drafts.js
+ M backend/src/routes/shop.js
+ M backend/src/services/afterSalesStore.js
+ M backend/src/services/cartService.js
+ M backend/src/services/catalogStore.js
+ M backend/src/services/commerceStore.js
+ M backend/src/services/localizationAiService.js
+ M backend/src/services/localizationDraftService.js
+ M backend/src/services/localizationDraftStore.js
+ M backend/src/services/orderService.js
+ M backend/src/services/orderTrackingService.js
+ M backend/src/services/paymentService.js
+ M backend/src/services/productService.js
+ M backend/src/services/reconciliationService.js
+ M backend/src/services/store.js
+ M backend/src/services/transferService.js
+ M backend/test/commerce.test.js
+ M backend/test/helpers/api.js
+ M backend/test/integrity.test.js
+ M crawler-tool/main.py
+ M crawler-tool/parser.py
+ M database/schema.sql
+?? backend/public/mooz.css
+?? backend/public/mooz.js
+?? backend/src/demo.js
+?? backend/src/routes/accounts.js
+?? backend/src/routes/ai.js
+?? backend/src/routes/updates.js
+?? backend/src/services/accounts.js
+?? backend/src/services/referenceRate.js
+?? backend/src/services/shopPricing.js
+?? backend/src/services/updates.js
+?? backend/src/services/variants.js
+?? backend/test/helpers/photo.js
+?? backend/test/referenceRate.test.js
+?? backend/test/updates.test.js
+?? crawler-tool/test_parser.py
+?? docs/evidence/baseline.txt
+?? docs/evidence/browser.txt
+?? docs/evidence/crawler.txt
+?? docs/evidence/deposit.png
+?? docs/evidence/extension.txt
+?? docs/evidence/files.txt
+?? docs/evidence/home.png
+?? docs/evidence/install.txt
+?? docs/evidence/manual.txt
+?? docs/evidence/memory.txt
+?? docs/evidence/mobile.png
+?? docs/evidence/postgres.txt
+?? docs/evidence/python.txt
+?? docs/evidence/quick.png
+?? docs/evidence/review.png
+?? docs/evidence/settings.png
+?? docs/evidence/timeline.png
+?? docs/evidence/updates-browser.txt
+?? docs/evidence/updates-postgres.txt
+?? docs/evidence/updates.png
+?? docs/evidence/variant.png
+?? docs/mooz-verification.md
+?? docs/updates.md
+?? mooz-extension.zip
+?? mooz-extension/extract.js
+?? mooz-extension/manifest.json
+?? mooz-extension/popup.html
+?? mooz-extension/popup.js
+?? tests/browser.py
+?? tests/postgres.py
+?? tests/requirements.txt

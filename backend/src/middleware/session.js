@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
+import { withCommerce } from '../services/commerceStore.js';
 import { config } from '../config/env.js';
 import { HttpError } from '../services/httpError.js';
 
@@ -42,9 +43,11 @@ export function setSessionCookie(res, session) {
     (config.sessionCookieSecure ? '; Secure' : ''));
 }
 
-export function sessionMiddleware(req, res, next) {
+export async function sessionMiddleware(req, res, next) {
   res.set('Cache-Control', 'no-store');
   req.shopSession = readSession(req.get('Cookie'));
+  const session = req.shopSession;
+  if (session?.userId && await withCommerce(db => db.isRevoked(session.cookieSessionId))) req.shopSession = null;
   if (!req.shopSession) {
     req.shopSession = { cookieSessionId: randomBytes(32).toString('hex'), userId: null };
     setSessionCookie(res, req.shopSession);

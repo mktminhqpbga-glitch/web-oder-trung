@@ -28,6 +28,8 @@ export async function showSession(req, res) {
   const user = id ? await withCommerce((db) => db.getUser(id)) : null;
   res.json({
     user_id: id,
+    wallet_balance_vnd: user ? Number(user.wallet_balance) : null,
+    login: user?.login ?? null,
     role: user?.role ?? null,
     link_challenge: accountLinkChallenge(req.shopSession),
   });

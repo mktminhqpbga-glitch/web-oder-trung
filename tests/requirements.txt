@@ -1,0 +1,4 @@
+-r ../crawler-tool/requirements.txt
+playwright>=1.51,<2
+zxing-cpp>=2.3,<4
+Pillow>=11

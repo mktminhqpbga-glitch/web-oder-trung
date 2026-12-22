@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from parser import parse_product
+from parser import ProductUnavailableError, parse_product
 
 
 app = FastAPI(title="Web Oder Trung Crawler")
@@ -16,5 +16,7 @@ class ParseRequest(BaseModel):
 def parse_url(request: ParseRequest) -> dict:
     try:
         return parse_product(request.url, request.category)
+    except ProductUnavailableError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

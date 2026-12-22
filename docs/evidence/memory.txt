@@ -1,0 +1,41 @@
+
+> web-oder-trung-backend@0.1.0 test
+> node --test test/*.test.js
+
+Backend đang chạy trên cổng 35763 (bộ nhớ tạm).
+✔ catalog, commerce isolation, inspection returns and payment races (memory) (1192.80034ms)
+﹣ catalog, commerce isolation, inspection returns and payment races (PostgreSQL) (0.755079ms) # Set COMMERCE_TEST_DATABASE_URL to a seeded test database
+✔ pricing rounds CNY and fees to VND against exact integer arithmetic (2.748907ms)
+✔ reconciliation flags financial corruption and stays a pure comparison (1.302633ms)
+Backend đang chạy trên cổng 34177 (bộ nhớ tạm).
+▶ cross-service integrity (memory)
+  ✔ categories, contact, strict pagination and unchanged HTML serving (219.721143ms)
+  ✔ customer account claims guest order and profile, logout revokes session, login restores cart (1217.649197ms)
+  ✔ checkout reads server prices and preserves snapshots after later edits (52.064509ms)
+  ✔ crawler errors leave no product; OCR distinguishes detected Chinese from unreadable images (39.896381ms)
+  ✔ recipient copy, required fields, payment toggles and frozen address (36.251688ms)
+  ✔ transfer report reserves money without collecting; only Admin reconciles (22.133975ms)
+  ✔ QR issues, repeat warranty activation, return caps and refund ledger agree (46.773819ms)
+  ✔ failed account merge rolls back chat, link grants and cart together (135.352458ms)
+  ✔ reconciliation detects ledger drift without correcting money (16.658704ms)
+  ✔ SKU minimum, bulk price, invalid tier order and price snapshots (58.355258ms)
+  ✔ zero-value orders retain recipient without accepting a transfer (27.730774ms)
+  ✔ MooZ rates, guest inbox, ordered → warehouse, deposit and quote guard (71.861654ms)
+  ✔ AI configuration hides key, blocks unapproved URLs and tests local mock (20.800367ms)
+✔ cross-service integrity (memory) (2504.63583ms)
+﹣ cross-service integrity (PostgreSQL 16) (0.1435ms) # Set INTEGRITY_TEST_DATABASE_URL to a separate seeded test database
+✔ reference CNY quote returns source and timestamp without writing shop rates (90.615224ms)
+Backend đang chạy trên cổng 34649 (bộ nhớ tạm).
+✔ support chat sends, replies, isolation, pagination and account migration (memory) (792.91832ms)
+﹣ support chat sends, replies, isolation, pagination and account migration (PostgreSQL) (0.233763ms) # Set SUPPORT_CHAT_TEST_DATABASE_URL to a seeded test database
+✔ guest chat expires at exactly one hour and linked history survives (18.669707ms)
+✔ memory transfer expiry at 12 hours and report protection after the deadline (46.405419ms)
+✔ warranty countdown stops at exactly 15 days and cannot be restarted (94.931662ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 2714.850486

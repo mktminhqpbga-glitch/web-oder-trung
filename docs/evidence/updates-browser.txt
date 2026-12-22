@@ -1,0 +1,19 @@
+Backend đang chạy trên cổng 38735 (bộ nhớ tạm).
+Guest: no Admin text, /admin 403, direct hash redirected, 5 protected APIs 403. Hover menu, 3 borders, button contrast OK
+Registration, saved recipient, logout resets cart, login restores profile and cart OK
+390px mobile menu + quick popup stays open + badge 1 then 2 + cart without overflow OK
+Admin updates: real local config, mock GitHub ZIP link pinned, install hidden OK
+Admin update and rollback confirmation + expected commit IDs OK (mock hosting, no deploy)
+AI switches persisted in runtime and password input masked. AI unconfigured -> test 409, bank transfer disabled by default
+Admin direct URL 302, configure TEST QR, import, edit product OK
+Price range includes 55125 VND before selection. Admin SKU price 20 CNY min 2; quantity 5 updates to 18 CNY = 66150 VND per item OK
+Guest checkout, phone -> Zalo + cash OK
+Inspection QR label PNG downloaded and decoded by ZXing OK
+QR owner route + warehouse/delivery timeline + missing reason/photo and corrupt image -> 400 OK
+Links + wallet + delivery + inspection + refund OK
+VietQR fixture amount + order code + memo verified
+VietQR decoded matches intent; no banking service involved
+popup.js simulated Chrome APIs + simulated clipboard JSON round-trip OK
+Mock 1688 DOM -> JSON title/price/images/SKU/specs, ambiguous price null, Han alert, review before publish, thumbnails/SKU/zoom OK
+TEST fees 12000+8000 once/order: 2 pcs 239765 -> 119883; 1 pc 129883 -> min 90000; wallet partial remaining 39883. Disabled pay-later hidden.
+QR reconciliation + chat OK

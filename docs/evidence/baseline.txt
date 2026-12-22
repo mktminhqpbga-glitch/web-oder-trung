@@ -1,0 +1,36 @@
+
+> web-oder-trung-backend@0.1.0 test
+> node --test test/*.test.js
+
+Backend đang chạy trên cổng 33501 (bộ nhớ tạm).
+✔ catalog, commerce isolation, inspection returns and payment races (memory) (675.367468ms)
+﹣ catalog, commerce isolation, inspection returns and payment races (PostgreSQL) (0.530925ms) # Set COMMERCE_TEST_DATABASE_URL to a seeded test database
+✔ pricing rounds CNY and fees to VND against exact integer arithmetic (3.37444ms)
+✔ reconciliation flags financial corruption and stays a pure comparison (1.776668ms)
+Backend đang chạy trên cổng 45645 (bộ nhớ tạm).
+▶ cross-service integrity (memory)
+  ✔ categories, contact, strict pagination and unchanged HTML serving (152.170537ms)
+  ✔ checkout reads server prices and preserves snapshots after later edits (31.505941ms)
+  ✔ crawler errors leave no product; OCR distinguishes detected Chinese from unreadable images (17.660587ms)
+  ✔ recipient copy, required fields, payment toggles and frozen address (16.652292ms)
+  ✔ transfer report reserves money without collecting; only Admin reconciles (18.593355ms)
+  ✔ QR issues, repeat warranty activation, return caps and refund ledger agree (34.494318ms)
+  ✔ failed account merge rolls back chat, link grants and cart together (40.423177ms)
+  ✔ reconciliation detects ledger drift without correcting money (8.452058ms)
+  ✔ zero-value orders retain recipient without accepting a transfer (9.111613ms)
+✔ cross-service integrity (memory) (594.729313ms)
+﹣ cross-service integrity (PostgreSQL 16) (0.19955ms) # Set INTEGRITY_TEST_DATABASE_URL to a separate seeded test database
+Backend đang chạy trên cổng 41021 (bộ nhớ tạm).
+✔ support chat sends, replies, isolation, pagination and account migration (memory) (445.135211ms)
+﹣ support chat sends, replies, isolation, pagination and account migration (PostgreSQL) (0.79834ms) # Set SUPPORT_CHAT_TEST_DATABASE_URL to a seeded test database
+✔ guest chat expires at exactly one hour and linked history survives (14.730066ms)
+✔ memory transfer expiry at 12 hours and report protection after the deadline (48.431057ms)
+✔ warranty countdown stops at exactly 15 days and cannot be restarted (41.499131ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 813.150313

@@ -1,0 +1,8 @@
+test_explicit_demo (test_parser.ParserTest.test_explicit_demo) ... ok
+test_no_fake_item_when_unconfigured (test_parser.ParserTest.test_no_fake_item_when_unconfigured) ... ok
+test_provider_contract_no_fallback_on_failure (test_parser.ParserTest.test_provider_contract_no_fallback_on_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK

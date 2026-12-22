@@ -1,3 +1,9 @@
+import { updateRoutes } from './routes/updates.js';
+import { sessionMiddleware } from './middleware/session.js';
+import { withCommerce } from './services/commerceStore.js';
+import { requireAdmin } from './services/paymentConfigService.js';
+import { accountRoutes } from './routes/accounts.js';
+import { aiRoutes } from './routes/ai.js';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 
@@ -16,10 +22,19 @@ import { HttpError } from './services/httpError.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json());
+app.use('/api/orders/:id/inspection', express.json({ limit: '4mb' }));
+app.use(express.json({ limit: '512kb' }));
+for (const file of ['mooz.css', 'mooz.js']) {
+  app.get('/' + file, (_req, res) => res.sendFile(fileURLToPath(new URL('../public/' + file, import.meta.url))));
+}
 
 app.get('/', (_req, res) => {
   res.sendFile(fileURLToPath(new URL('../public/index.html', import.meta.url)));
+});
+
+app.get('/admin',sessionMiddleware,async (req,res) => {
+  await withCommerce(db => requireAdmin(db,req.shopSession));
+  res.redirect('/#admin');
 });
 
 app.get('/health', async (_req, res) => {
@@ -35,6 +50,9 @@ app.get('/health', async (_req, res) => {
   }
 });
 
+app.use('/api/account', accountRoutes);
+app.use('/api/admin/ai', aiRoutes);
+app.use('/api/admin/updates', updateRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/drafts', draftRoutes);
@@ -64,7 +82,7 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ error: 'Không thể xử lý yêu cầu.' });
 });
 
-app.listen(config.port, '127.0.0.1', () => {
+app.listen(config.port, process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`Backend đang chạy trên cổng ${config.port} (${pool ? 'PostgreSQL' : 'bộ nhớ tạm'}).`);
 });
 startSupportChatCleanup();

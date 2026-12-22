@@ -57,12 +57,13 @@ function postgresCommerce(client) {
 
     saveCartItem(cartId, item) {
       return one(
-        `INSERT INTO cart_items (cart_id, product_id, sku_name, quantity, unit_price_cny, note)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO cart_items (cart_id, product_id, sku_name, quantity, unit_price_cny, note, via_link)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (cart_id, product_id, COALESCE(sku_name, ''))
-         DO UPDATE SET quantity = EXCLUDED.quantity, unit_price_cny = EXCLUDED.unit_price_cny, note = EXCLUDED.note
+         DO UPDATE SET quantity = EXCLUDED.quantity, unit_price_cny = EXCLUDED.unit_price_cny, note = EXCLUDED.note,
+           via_link = EXCLUDED.via_link
          RETURNING *`,
-        [cartId, item.product_id, item.sku_name, item.quantity, item.unit_price_cny, item.note],
+        [cartId, item.product_id, item.sku_name, item.quantity, item.unit_price_cny, item.note, item.via_link ?? false],
       );
     },
 
@@ -70,8 +71,23 @@ function postgresCommerce(client) {
       return one('DELETE FROM cart_items WHERE cart_id = $1 AND id = $2 RETURNING id', [cartId, itemId]);
     },
 
+    async createCustomer(login, digest) {
+      const id = randomUUID();
+      const row = await one(`INSERT INTO users(id,name,email,login,password_hash)
+        VALUES ($1,$2,$3,$2,$4) ON CONFLICT (login) DO NOTHING RETURNING id`,
+        [id, login, id + '@accounts.invalid', digest]);
+      return row?.id;
+    },
+    findLogin: login => one("SELECT id,password_hash FROM users WHERE login=$1 AND password_hash IS NOT NULL AND role='customer'",[login]),
+    claimGuestOrders: (cookie,id) => client.query(
+      'UPDATE orders SET user_id=$2 WHERE cookie_session_id=$1 AND user_id IS NULL',[cookie,id]),
+    isRevoked: cookie => one('SELECT 1 FROM revoked_sessions WHERE session_id=$1 AND expires_at>now()',[cookie]),
+    async revoke(cookie) {
+      await client.query('DELETE FROM revoked_sessions WHERE expires_at <= now()');
+      await client.query("INSERT INTO revoked_sessions VALUES ($1,now()+interval '30 days') ON CONFLICT DO NOTHING",[cookie]);
+    },
     getUser(id) {
-      return one('SELECT id, role, wallet_balance FROM users WHERE id = $1', [id]);
+      return one('SELECT id, login, role, wallet_balance FROM users WHERE id = $1', [id]);
     },
 
     debitWallet(id, amount) {
@@ -123,11 +139,13 @@ function postgresCommerce(client) {
     async insertOrder(order, items) {
       const row = await one(
         `INSERT INTO orders (
-           user_id, cookie_session_id, total_cny, exchange_rate, service_fee, total_vnd, payment_status, cart_id, order_code
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+           user_id, cookie_session_id, total_cny, exchange_rate, service_fee, total_vnd, payment_status, cart_id, order_code,
+           china_shipping_vnd, local_shipping_vnd, plan, due_vnd
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
         [
           order.user_id, order.cookie_session_id, order.total_cny, order.exchange_rate,
           order.service_fee, order.total_vnd, order.payment_status, order.cart_id, order.order_code,
+          order.china_shipping_vnd, order.local_shipping_vnd, order.plan, order.due_vnd,
         ],
       );
       const lines = await many(
@@ -193,6 +211,8 @@ async function runPostgres(work) {
 const demoUser = '00000000-0000-4000-8000-000000000001';
 const demoAdmin = '00000000-0000-4000-8000-000000000002';
 let memoryState = {
+  logins: new Map(),
+  revoked: new Map(),
   wallets: new Map([[demoUser, 500000], [demoAdmin, 0]]),
   carts: new Map(),
   cartItems: new Map(),
@@ -204,6 +224,7 @@ let memoryState = {
   inspections: new Map(),
   returns: new Map(),
   refunds: new Map(),
+  links: new Map(),
   productGrants: new Map(),
   categories: new Map(defaultCategories.map((row) => [row.slug, row])),
   chatConversations: new Map(),
@@ -251,7 +272,7 @@ function memoryCommerce(state) {
         row.product_id === item.product_id && row.sku_name === item.sku_name);
       const row = {
         product_id: item.product_id, sku_name: item.sku_name, quantity: item.quantity,
-        unit_price_cny: item.unit_price_cny, note: item.note, cart_id: cartId,
+        unit_price_cny: item.unit_price_cny, note: item.note, cart_id: cartId, via_link: item.via_link ?? false,
         id: previous?.id ?? randomUUID(), created_at: previous?.created_at ?? date(),
       };
       cartItems.set(row.id, row);
@@ -262,9 +283,27 @@ function memoryCommerce(state) {
       cartItems.delete(itemId);
       return { id: itemId };
     },
+    createCustomer(login, digest) {
+      if (state.logins.has(login)) return undefined;
+      const id = randomUUID();
+      state.logins.set(login, {id,login,password_hash:digest});
+      wallets.set(id,0);
+      return id;
+    },
+    findLogin: login => state.logins.get(login),
+    claimGuestOrders(cookie,id) {
+      for (const [key,row] of orders) {
+        if (!row.user_id && row.cookie_session_id === cookie) orders.set(key,{...row,user_id:id});
+      }
+    },
+    isRevoked: cookie => state.revoked.has(cookie),
+    revoke(cookie) {
+      for (const [id,expiry] of state.revoked) if (expiry <= Date.now()) state.revoked.delete(id);
+      state.revoked.set(cookie,Date.now()+30*86400000);
+    },
     getUser(id) {
       return wallets.has(id) ? {
-        id, role: id === demoAdmin ? 'admin' : 'customer', wallet_balance: wallets.get(id),
+        id, login:[...state.logins.values()].find(row => row.id === id)?.login, role: id === demoAdmin ? 'admin' : 'customer', wallet_balance: wallets.get(id),
       } : undefined;
     },
     debitWallet(id, amount) {

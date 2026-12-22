@@ -52,7 +52,7 @@ export function recordPayment(session, orderId, input, proof) {
     if (!payment && method === 'bank_transfer') {
       throw new HttpError(409, 'Hãy tạo lượt chuyển khoản và dùng luồng đối soát lượt.');
     }
-    if (!payment && !order.payment_method_selected) {
+    if (!payment && !walletPayment && !order.payment_method_selected) {
       throw new HttpError(409, 'Cần chọn phương thức thanh toán cho đơn trước.');
     }
     const active = await expireAwaitingTransfer(db, order);
@@ -69,6 +69,9 @@ export function recordPayment(session, orderId, input, proof) {
 
     let wallet;
     if (walletPayment) {
+      if (!order.payment_method_selected) {
+        order = await db.setOrderPaymentMethod(order.id, 'wallet');
+      }
       wallet = await db.debitWallet(session.userId, amount);
       if (!wallet) throw new HttpError(409, 'Số dư ví không đủ.');
     }

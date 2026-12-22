@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "MooZ",
+  "version": "1.0.0",
+  "description": "Sao chép dữ liệu sản phẩm 1688 đang xem vào clipboard.",
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "action": {"default_popup": "popup.html"}
+}

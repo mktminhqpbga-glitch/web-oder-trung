@@ -1,3 +1,5 @@
+import { variants, variantName, validateVariants, hasVariantPricing } from './variants.js';
+import { defaults } from './shopPricing.js';
 import { config } from '../config/env.js';
 import { HttpError } from './httpError.js';
 import { calculatePricing } from './pricingService.js';
@@ -26,7 +28,7 @@ async function requestProduct(url, category) {
     throw new HttpError(400, 'Crawler từ chối URL sản phẩm.');
   }
   if (!response.ok) {
-    throw new HttpError(502, 'Crawler trả về lỗi.');
+    throw new HttpError(502, 'Chưa đọc được sản phẩm. Shop đã nhận link khách gửi để kiểm tra.');
   }
 
   try {
@@ -60,6 +62,10 @@ async function fetchProduct(url, category) {
     throw new HttpError(502, 'Dữ liệu sản phẩm từ crawler không đúng định dạng.');
   }
 
+  if (parsed.fallback_used && process.env.NODE_ENV === 'production') {
+    throw new HttpError(502, 'Nguồn sản phẩm chỉ có dữ liệu mẫu.');
+  }
+  if (hasVariantPricing(parsed.skus)) validateVariants(parsed.skus);
   const images = cdnImages(parsed.images);
   const scanned = await scanImages(images.slice(0, 20), {});
   const imageWarnings = [
@@ -72,6 +78,7 @@ async function fetchProduct(url, category) {
     category,
     title_cn: parsed.title_cn,
     title_vi: parsed.title_vi,
+    description_vi: typeof parsed.description_vi === 'string' ? parsed.description_vi : '',
     description_cn: typeof parsed.description_cn === 'string' ? parsed.description_cn : '',
     price_cny: parsed.price_cny,
     images,
@@ -87,11 +94,11 @@ async function fetchProduct(url, category) {
   return product;
 }
 
-function productPricing(cny, errorStatus = 409) {
+function productPricing(cny, errorStatus = 409, rates = defaults) {
   let price;
   try {
     price = calculatePricing({
-      price_cny: cny, quantity: 1, exchange_rate: config.exchangeRate, service_fee_percent: config.serviceFeePercent,
+      price_cny: cny, quantity: 1, exchange_rate: rates.exchange_rate, service_fee_percent: rates.service_fee_percent,
     });
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -99,21 +106,26 @@ function productPricing(cny, errorStatus = 409) {
   }
   return {
     price_cny: price.total_cny,
-    exchange_rate: config.exchangeRate,
+    exchange_rate: rates.exchange_rate,
     price_vnd: price.total_vnd - price.service_fee_vnd,
     service_fee_vnd: price.service_fee_vnd,
     total_vnd: price.total_vnd,
   };
 }
 
-function productResponse(product) {
+function productResponse(product, rates) {
   const { crawl_info_json: crawl, ...row } = product;
+  const variant_prices = variants(product).filter(s => variantName(s)).map(s => ({
+    name:variantName(s), min_quantity:s.min_quantity ?? 1,
+    ...productPricing(s.price_cny ?? product.price_cny,409,rates),
+    tiers:(s.tiers ?? []).map(t => ({ min_quantity:t.min_quantity,...productPricing(t.price_cny,409,rates) })),
+  }));
   return {
-    ...row,
+    ...row, variant_prices,
     fallback_used: crawl?.fallback_used ?? false,
     blocked_or_unfetchable: crawl?.blocked_or_unfetchable ?? false,
     fallback_reason: crawl?.fallback_reason ?? null,
-    ...productPricing(product.price_cny),
+    ...productPricing(product.price_cny, 409, rates),
     source_chinese_fields: scanText({ title: product.title_cn, description: product.description_cn, skus: product.skus }),
     visible_chinese_fields: scanText({
       title: product.title_vi || product.title_cn,
@@ -138,7 +150,7 @@ export async function requireCategory(db, slug, activeOnly = false) {
 
 async function previewFor(db, session, row) {
   if (!row.is_active) throw unavailable();
-  const result = productResponse(row);
+  const result = productResponse(row, (await db.getPaymentConfig()).rates);
   if (row.source_type === 'customer_link') {
     if (session.userId && !await db.getUser(session.userId)) throw new HttpError(404, 'Không tìm thấy người dùng.');
     await db.grantProduct(session, row.id);
@@ -153,6 +165,8 @@ export async function customerPreview(session, input) {
     await db.lockCarts([session]);
     featureRequired(await db.getPaymentConfig('read'));
     await requireCategory(db, category, true);
+    if (!productPlatform(url)) throw new HttpError(422, 'Chỉ hỗ trợ sản phẩm từ 1688, Taobao và Tmall.');
+    await db.saveLink(url);
     const existing = await db.findCatalogProduct({ sourceUrl: url }, true);
     return existing ? previewFor(db, session, existing) : null;
   });
@@ -191,7 +205,7 @@ export async function adminImportProduct(session, input) {
     const isActive = input.publish ?? (existing?.source_type === 'admin_catalog' && existing.is_active);
     return productResponse(await db.saveCatalogProduct({
       ...data, source_type: 'admin_catalog', is_active: isActive, image_cn_warnings_json: warnings,
-    }));
+    }), (await db.getPaymentConfig()).rates);
   });
 }
 
@@ -206,7 +220,8 @@ export function catalogProducts(query, adminSession) {
     const products = await db.listCatalog({
       category: category ?? null, term, limit, offset, includeInactive: Boolean(adminSession),
     });
-    return { products: products.map(productResponse), limit, offset };
+    const { rates } = await db.getPaymentConfig();
+    return { products: products.map(row => productResponse(row, rates)), limit, offset };
   });
 }
 
@@ -220,7 +235,7 @@ export function readProduct(session, productId) {
       if (!(await db.grantedProducts(session, [id])).has(id)) throw unavailable();
       featureRequired(settings);
     }
-    return productResponse(row);
+    return productResponse(row, (await db.getPaymentConfig()).rates);
   });
 }
 
@@ -246,6 +261,10 @@ export function patchCatalogProduct(session, productId, input) {
         if (typeof value !== 'boolean') throw new HttpError(400, 'is_active phải là boolean.');
         patch.is_active = value;
         break;
+      case 'variants':
+        validateVariants(value);
+        patch.skus_vi_json = value;
+        break;
       case 'price_cny':
         if (typeof value !== 'number') throw new HttpError(400, 'price_cny phải là số.');
         patch.price_cny = productPricing(value, 400).price_cny;
@@ -261,7 +280,7 @@ export function patchCatalogProduct(session, productId, input) {
     if (product?.source_type !== 'admin_catalog') throw unavailable();
     const proposed = { ...product, ...patch };
     productPricing(proposed.price_cny);
-    return productResponse(await db.updateCatalog(proposed));
+    return productResponse(await db.updateCatalog(proposed), (await db.getPaymentConfig()).rates);
   });
 }
 

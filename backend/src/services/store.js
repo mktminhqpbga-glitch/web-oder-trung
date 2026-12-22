@@ -6,7 +6,7 @@ const productFields = `id, source_url, platform, category, title_cn, title_vi, d
   description_vi, price_cny, created_at, localized_at, images_json AS images, skus_json AS skus,
   skus_vi_json, image_cn_warnings_json, source_type, is_active, crawl_info_json`;
 
-const catalogFields = ['title_vi', 'description_vi', 'category', 'price_cny', 'is_active'];
+const catalogFields = ['title_vi', 'description_vi', 'category', 'price_cny', 'is_active', 'skus_vi_json'];
 
 const postgresStore = {
   async saveProduct(product, client = pool, insertOnly = false) {
@@ -15,21 +15,22 @@ const postgresStore = {
          title_cn = EXCLUDED.title_cn,
          title_vi = CASE WHEN products.localized_at IS NULL THEN EXCLUDED.title_vi ELSE products.title_vi END,
          price_cny = EXCLUDED.price_cny, images_json = EXCLUDED.images_json, skus_json = EXCLUDED.skus_json,
+         description_vi = CASE WHEN products.localized_at IS NULL THEN EXCLUDED.description_vi ELSE products.description_vi END,
          description_cn = COALESCE(NULLIF(EXCLUDED.description_cn, ''), products.description_cn),
          source_type = EXCLUDED.source_type, is_active = EXCLUDED.is_active,
          crawl_info_json = EXCLUDED.crawl_info_json, image_cn_warnings_json = EXCLUDED.image_cn_warnings_json`;
     const { rows: [row] } = await client.query(
       `INSERT INTO products (
          source_url, platform, category, title_cn, title_vi, price_cny, images_json, skus_json,
-         description_cn, image_cn_warnings_json, source_type, is_active, crawl_info_json
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         description_cn, image_cn_warnings_json, source_type, is_active, crawl_info_json, description_vi
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (source_url) ${conflict}
        RETURNING ${productFields}`,
       [
         product.source_url, product.platform, product.category, product.title_cn, product.title_vi,
         product.price_cny, JSON.stringify(product.images), JSON.stringify(product.skus),
         product.description_cn ?? '', JSON.stringify(product.image_cn_warnings_json ?? []),
-        product.source_type ?? 'admin_catalog', product.is_active ?? true, JSON.stringify(product.crawl_info_json ?? {}),
+        product.source_type ?? 'admin_catalog', product.is_active ?? true, JSON.stringify(product.crawl_info_json ?? {}), product.description_vi ?? '',
       ],
     );
     return row;
@@ -59,9 +60,9 @@ const postgresStore = {
 
   async updateCatalog(product, client) {
     const { rows: [row] } = await client.query(
-      `UPDATE products SET title_vi = $2, description_vi = $3, category = $4, price_cny = $5, is_active = $6
+      `UPDATE products SET title_vi = $2, description_vi = $3, category = $4, price_cny = $5, is_active = $6, skus_vi_json = $7
        WHERE id = $1 AND source_type = 'admin_catalog' RETURNING ${productFields}`,
-      [product.id, ...catalogFields.map((field) => product[field])],
+      [product.id, ...catalogFields.map(field => field === 'skus_vi_json' ? JSON.stringify(product[field] ?? []) : product[field])],
     );
     return row;
   },
@@ -73,6 +74,8 @@ const postgresStore = {
        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
        ON CONFLICT (source_url) DO UPDATE SET
          category = EXCLUDED.category, description_cn = EXCLUDED.description_cn,
+         source_type = CASE WHEN $13 THEN 'admin_catalog' ELSE products.source_type END,
+         is_active = products.is_active OR $13,
          title_vi = EXCLUDED.title_vi, description_vi = EXCLUDED.description_vi,
          skus_vi_json = EXCLUDED.skus_vi_json, images_json = EXCLUDED.images_json,
          image_cn_warnings_json = EXCLUDED.image_cn_warnings_json, localized_at = EXCLUDED.localized_at
@@ -81,7 +84,7 @@ const postgresStore = {
         draft.source_url, draft.platform, draft.category, draft.price_cny, draft.title_cn,
         draft.description_cn, JSON.stringify(draft.skus_json), JSON.stringify(draft.images_json),
         draft.title_vi, draft.description_vi, JSON.stringify(draft.skus_vi_json),
-        JSON.stringify(draft.image_cn_warnings_json),
+        JSON.stringify(draft.image_cn_warnings_json), draft.publish_catalog === true,
       ],
     );
     return row.id;
@@ -89,7 +92,7 @@ const postgresStore = {
 
   async findProducts(ids, client) {
     const { rows } = await client.query(
-      'SELECT id, price_cny, source_type, is_active FROM products WHERE id = ANY($1::uuid[]) FOR SHARE',
+      'SELECT id, price_cny, source_type, is_active, title_vi, title_cn, source_url, crawl_info_json, skus_json AS skus, skus_vi_json FROM products WHERE id = ANY($1::uuid[]) FOR SHARE',
       [ids],
     );
     return rows;
@@ -121,6 +124,7 @@ const memoryStore = {
       ...previous,
       ...product,
       title_vi: previous?.localized_at ? previous.title_vi : product.title_vi,
+      description_vi: previous?.localized_at ? previous.description_vi : product.description_vi ?? '',
       description_cn: product.description_cn || previous?.description_cn || '',
       id: previous?.id ?? randomUUID(),
       created_at: previous?.created_at ?? product.created_at ?? new Date().toISOString(),
@@ -168,8 +172,8 @@ const memoryStore = {
       images: draft.images_json,
       image_cn_warnings_json: draft.image_cn_warnings_json,
       localized_at: new Date().toISOString(),
-      source_type: previous?.source_type ?? 'admin_catalog',
-      is_active: previous?.is_active ?? true,
+      source_type: draft.publish_catalog ? 'admin_catalog' : previous?.source_type ?? 'admin_catalog',
+      is_active: draft.publish_catalog || (previous?.is_active ?? true),
       crawl_info_json: previous?.crawl_info_json ?? {},
     };
     return saveMemoryProduct(row).id;
