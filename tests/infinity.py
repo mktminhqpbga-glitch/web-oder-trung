@@ -17,6 +17,7 @@ def fill(p,**kw):
     for k,v in kw.items():p.locator('[name='+k+']').first.fill(v)
 def click(p,t):p.get_by_role('button',name=t,exact=True).first.click()
 def test(d):
+    old_version='1.4.0' if upgrade and (d/'views.php').read_text().find('1.4.0')>=0 else '1.3.0'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path='/usr/bin/chromium')
         admin=b.new_page(java_script_enabled=not snapshot)
@@ -25,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · 1.3.0' if upgrade else 'JSON · 1.4.0')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.5.0')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -128,7 +129,7 @@ def test(d):
         admin.goto(url+'admin/?p=links')
         admin.get_by_text('Nhập tay').click()
         fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
-        if not upgrade:
+        if not upgrade or old_version=='1.4.0':
             click(admin,'Lưu sản phẩm')
             expect(admin.locator('body')).to_contain_text('Hãy xác minh nguồn')
             fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
@@ -142,7 +143,7 @@ def test(d):
         fill(user,qty='2');click(user,'Thêm vào giỏ')
         expect(user.locator('body')).to_contain_text('Đã thêm')
         user.goto(url+'?p=cart')
-        if not upgrade:
+        if not upgrade or old_version=='1.4.0':
             for qty in ['3','2']:
                 fill(user,quantity=qty)
                 click(user,'Cập nhật số lượng')
@@ -196,8 +197,8 @@ def test(d):
                 release.extractall(d)
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
-            expect(admin.locator('body')).to_contain_text('1.4.0')
-            print('Upgrade 1.3.0 -> 1.4.0: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.5.0')
+            print(f'Upgrade {old_version} -> 1.5.0: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         fill(admin,headline='TEST MooZ 1.4')
         admin.locator('[name=enabled]').first.check()
@@ -211,6 +212,9 @@ def test(d):
         admin.goto(url+'admin/?p=chat')
         expect(admin.locator('body')).to_contain_text('TEST reply')
         print('Banner, status filters, retained order and chat OK')
+        if upgrade:
+            from php_updates import exercise_updates
+            exercise_updates(admin,user,d,url,data)
         if snapshot:
             assert b'TEST reply' not in data.read_bytes()
             original=data.read_bytes()
