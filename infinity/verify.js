@@ -90,3 +90,28 @@ if (menu) {
     menu.hidden = false;
     menu.onclick = () => menu.setAttribute('aria-expanded', menu.getAttribute('aria-expanded') !== 'true');
 }
+
+// Handle both cached failures and images still loading at DOMContentLoaded.
+document.querySelectorAll('main img').forEach(image => {
+    const fallback = () => {
+        if (!image.isConnected) return;
+        if (image.classList.contains('cover') && !image.dataset.retry) {
+            image.dataset.retry = '1';
+            image.src = new URL('hero.webp', document.querySelector('link[rel=stylesheet]').href).href;
+            return;
+        }
+        const tile = image.closest('.showcase a');
+        if (tile) {
+            const row = tile.parentElement;
+            tile.remove();
+            if (!row.childElementCount) row.remove();
+            return;
+        }
+        const note = document.createElement('div');
+        note.className = 'placeholder missing';
+        note.textContent = 'Ảnh chưa khả dụng';
+        (image.closest('.detail > a') || image).replaceWith(note);
+    };
+    image.addEventListener('error', fallback);
+    if (image.complete && !image.naturalWidth) fallback();
+});

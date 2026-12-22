@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.6.1')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.6.2')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -165,6 +165,7 @@ def test(d):
         expect(user.locator('body')).to_contain_text('73.500')
         admin.goto(url+'admin/')
         expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        if not upgrade:expect(admin.locator('.metrics strong').first).to_contain_text('147.000')
         if not upgrade:admin.screenshot(path=root/'docs/evidence/php-admin.png',full_page=True)
         click(admin,'Xác nhận đơn hoặc cọc')
         user.reload()
@@ -232,8 +233,8 @@ def test(d):
                 const card = style('.product .card');
                 return style('body').backgroundColor === 'rgb(242, 244, 245)'
                     && style('body').fontSize === '16px'
-                    && style('.finder button').backgroundColor === 'rgb(84, 51, 235)'
-                    && style('.finder button').width === '36px'
+                    && style('.finder button span').backgroundColor === 'rgb(84, 51, 235)'
+                    && style('.finder button span').width === '36px'
                     && style('.finder').height === '48px'
                     && style('.finder').borderRadius === '9999px'
                     && card.borderRadius === '28px' && card.borderTopWidth === '0px'
@@ -253,8 +254,8 @@ def test(d):
                 release.extractall(d)
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
-            expect(admin.locator('body')).to_contain_text('1.6.1')
-            print(f'Upgrade {old_version} -> 1.6.1: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.6.2')
+            print(f'Upgrade {old_version} -> 1.6.2: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         fill(admin,headline='TEST MooZ 1.4')
         admin.locator('[name=enabled]').first.check()
@@ -263,6 +264,7 @@ def test(d):
         expect(user.locator('h1')).to_have_text('TEST MooZ 1.4')
         admin.goto(url+'admin/?stage=1')
         expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        if not upgrade:expect(admin.locator('.metrics strong').first).to_contain_text('147.000')
         admin.goto(url+'admin/?stage=0')
         expect(admin.locator('body')).to_contain_text('Chưa có đơn hàng')
         admin.goto(url+'admin/?p=chat')

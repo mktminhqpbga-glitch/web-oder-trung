@@ -50,3 +50,7 @@ Các liên kết trên theo ảnh kiểm thử trong repo. [Ảnh cố định t
 - [ ] Không tràn ngang toàn trang. Nút vẫn đọc được khi rê chuột, nhận tiêu điểm hoặc bị vô hiệu hóa. Không che thao tác chính khi mở bàn phím điện thoại.
 - [ ] Kiểm tra tìm hàng, thêm giỏ, chốt đơn thử, lọc đơn và phân quyền. Chạy thử theo [hướng dẫn PHP](infinity.md) và lưu log. Không gửi đơn hay thanh toán thật.
 - [ ] Ghi lại khác biệt với mẫu, lý do điều chỉnh và liên kết ảnh trước/sau trong lần sửa giao diện.
+
+### Kiểm tra 1.6.2
+
+Nút tìm kiếm vẫn có đĩa tím 36px bên trong vùng bấm 44px. Các tab trạng thái tự xuống hàng trên điện thoại. Ảnh lỗi được thay bằng nhãn trung tính, banner dùng ảnh cục bộ. Kiểm tra lại bằng `python tests/php_visual.py MooZ-InfinityFree.zip /tmp/mooz-after` trên máy có Playwright, Chromium và PHP 8.4. Xem [kết quả 1.6.2](evidence/php-162.txt).

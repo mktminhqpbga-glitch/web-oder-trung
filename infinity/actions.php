@@ -73,7 +73,12 @@ check(!$admin);
 if($a==='link'){
     $url=source(val('url',600));
     check($url!=='');
-    sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
+    $exact=usingSqlite()?'url':'BINARY url';
+    if(sql("SELECT id FROM mz_links WHERE owner=? AND $exact=? LIMIT 1",[$owner,$url])->fetchColumn()){
+        $_SESSION['message']='Bạn đã gửi link này. Xem tình trạng báo giá bên dưới.';
+    }else{
+        sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
+    }
     go('/?p=links');
 }
 if($a==='add'){
@@ -82,7 +87,7 @@ if($a==='add'){
     check($p&&in_array($variant,variants($p),true));
     $key=hash('sha256',$p['id'].':'.$variant);
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
-    check($quantity<=999&&count($_SESSION['cart']??[])<50);
+    check($quantity<=999&&(isset($_SESSION['cart'][$key])||count($_SESSION['cart']??[])<50));
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity];
     if(($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
         header('Content-Type: application/json');

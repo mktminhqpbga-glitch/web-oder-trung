@@ -63,3 +63,27 @@ function buyForm($p){
     echo '</select></label>';field('qty','Số lượng',1,'number');
     echo '<button>Thêm vào giỏ</button> <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }
+
+// JSON and SQLite use SQLite's ASCII-only lower(). Normalize Vietnamese for search.
+function searchKey(string $value):string {
+    static $fold=null;
+    if($fold===null){
+        $fold=[];
+        foreach([
+            'a'=>'ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬàáảãạăằắẳẵặâầấẩẫậ',
+            'e'=>'ÈÉẺẼẸÊỀẾỂỄỆèéẻẽẹêềếểễệ','i'=>'ÌÍỈĨỊìíỉĩị',
+            'o'=>'ÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢòóỏõọôồốổỗộơờớởỡợ',
+            'u'=>'ÙÚỦŨỤƯỪỨỬỮỰùúủũụưừứửữự','y'=>'ỲÝỶỸỴỳýỷỹỵ','d'=>'Đđ'
+        ] as $base=>$letters){
+            foreach(preg_split('//u',$letters,-1,PREG_SPLIT_NO_EMPTY) as $letter)$fold[$letter]=$base;
+        }
+    }
+    return strtolower(strtr(preg_replace('/\p{M}/u','',$value)??$value,$fold));
+}
+if(usingSqlite())$db->sqliteCreateFunction('mz_fold','searchKey',1);
+function textMatch(string $column):string {
+    return usingSqlite()?"instr(mz_fold($column),mz_fold(?))>0":"instr(lower($column),lower(?))>0";
+}
+function submitted(string $field,string $fallback=''):string {
+    return is_string($_POST[$field]??null)?$_POST[$field]:$fallback;
+}
