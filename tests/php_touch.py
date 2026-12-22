@@ -33,8 +33,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 p.goto(url,wait_until='domcontentloaded')
                 expect(p.locator('.cover.loading')).to_be_visible()
                 p.screenshot(path='loading-390.png')
+                y=p.locator('.finder').bounding_box()['y']
+                expect(p.get_by_text('Đang tải ảnh…')).to_be_visible()
                 held.pop().continue_()
                 expect(p.locator('.cover.loading')).to_have_count(0)
+                assert p.locator('.finder').bounding_box()['y']==y
                 print('390 banner held, skeleton visible and removed on load OK')
             p.goto(url);check('home')
             p.locator('.toggle').tap();check('nav')
@@ -53,6 +56,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(p.locator('.bag b')).to_have_text('1')
             expect(p.locator('dialog form button')).to_be_enabled()
             expect(p.locator('dialog .cart-toast')).to_contain_text('Đã thêm')
+            box=p.locator('dialog .cart-toast').bounding_box()
+            assert abs(box['x']+box['width']/2-w/2)<1 and abs(844-box['y']-box['height']-18)<1
             if w==390:
                 print('390 HTML instead of JSON after add, counter 1 and toast OK')
                 p.route(url,lambda route:route.abort(),times=1)

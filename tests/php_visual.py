@@ -50,6 +50,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                     expect(p.locator('[data-plan=full]')).to_be_visible()
                     expect(p.locator('[data-plan=deposit]')).to_be_hidden()
                 if cart_ui and key=='admin-links':expect(p.locator('.request .quoted')).to_be_visible()
+                if cart_ui and key in ('waiting','orders') and (d/'version.txt').read_text().strip()>='1.6.6':
+                    assert p.locator('main > [role=status]').evaluate('e=>getComputedStyle(e).borderLeftWidth')=='0px'
                 name=f'{key}-{w}'
                 metrics[name]=p.evaluate("""() => {
                     const visible=e=>e.getClientRects().length;

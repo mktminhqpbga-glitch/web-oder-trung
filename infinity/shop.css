@@ -175,7 +175,7 @@ input:not([type=checkbox])::placeholder,textarea::placeholder{color:#666;opacity
 input[type=checkbox]{width:20px;height:20px;accent-color:black;vertical-align:middle}
 label:has(input[type=checkbox]){min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
 input[type=checkbox]{flex:none}
-[role=status]{padding:16px 22px;font-weight:500;border-left:4px solid black}
+[role=status]{padding:16px 22px;font-weight:500;border:0;border-radius:20px;overflow-wrap:anywhere}
 .seller main>.heading{gap:16px}
 .seller main>h1{margin-bottom:18px}
 .seller main>article form{max-width:100%;display:flex;gap:10px;flex-wrap:wrap;align-items:end}
@@ -221,7 +221,7 @@ main>form:has([value=message],[value=link]) label{flex:1 1 220px;margin:0}
     .request .product{width:100%}
     .quick{right:8px}
     .facts article{padding:14px}
-    .cover{height:auto;max-height:210px}
+    .cover{height:clamp(145px,48vw,210px)}
     .showcase a{flex:1;max-width:112px}
     .showcase img{border-radius:20px}
     .quote{margin-top:var(--section-gap)}
@@ -288,7 +288,6 @@ small#login-help{display:block;margin-top:8px;line-height:1.5}
 .pending-photo svg{color:var(--color-slate-ink)}
 .detail.no-photo{grid-template-columns:minmax(200px,1fr) minmax(0,2fr);background:white;padding:28px;border-radius:28px;box-shadow:var(--shadow-card)}
 .detail.no-photo h1{margin-top:0}
-.detail.no-photo .pending-photo{max-height:260px}
 footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:44px;border-top:1px solid var(--color-cool-stone);padding:20px 0}
 footer nav{flex-wrap:wrap;font-size:14px;gap:16px}
 @media(min-width:1500px){
@@ -300,7 +299,6 @@ footer nav{flex-wrap:wrap;font-size:14px;gap:16px}
 }
 @media(max-width:760px){
     .detail.no-photo{grid-template-columns:1fr;padding:18px;gap:18px}
-    .detail.no-photo .pending-photo{width:100%;aspect-ratio:auto;height:136px}
     .request-form form{flex-wrap:wrap}
     .request-form label{flex:1 1 175px}
     .facts article{padding:14px 20px;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center}
@@ -360,7 +358,6 @@ footer nav{flex-wrap:wrap;font-size:14px;gap:16px}
 .checkout>*{min-width:0}
 .checkout select{font-size:16px;padding-inline:12px}
 .cart-toast{position:fixed;z-index:20;bottom:18px;left:50%;transform:translateX(-50%);background:black;color:white;width:max-content;max-width:90vw;text-align:center;margin:0;pointer-events:none;border:0}
-dialog .cart-toast{position:sticky;bottom:10px;transform:none;margin:auto;max-width:100%}
 .request .quoted{background:#171717;color:white}
 .seller .small{max-width:460px;padding:clamp(20px,4vw,36px);background:white;border-radius:28px;box-shadow:var(--shadow-card)}
 .seller .small form{margin-bottom:0}
@@ -375,5 +372,19 @@ dialog .cart-toast{position:sticky;bottom:10px;transform:none;margin:auto;max-wi
     .cart-edit label{width:80px}
     .cart-edit input[type=number]{padding-inline:10px}
     .checkout select{padding-inline:6px}
-    .cover.loading{height:145px}
+}
+.latest{display:inline-flex;align-items:center;gap:8px;background:var(--color-canvas-mist);font-weight:600}
+.latest::before{content:"✓"}
+.cover-frame{position:relative;max-width:760px;margin:auto;border-radius:28px;overflow:hidden;box-shadow:var(--shadow-card)}
+.cover-frame span{display:none}
+.cover.loading+span{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:500}
+.cover-frame:has(.loading)::before{content:"";position:absolute;inset:0;width:28%;background:white;opacity:.42;filter:blur(30px);animation:sweep 1.7s infinite}
+@keyframes sweep{from{transform:translateX(-150%)}to{transform:translateX(450%)}}
+@media(prefers-reduced-motion:reduce){.cover-frame:has(.loading)::before{display:none}}
+.detail.no-photo .pending-photo{width:100%;height:180px;aspect-ratio:auto;background:var(--color-canvas-mist);gap:14px}
+.detail.no-photo .pending-photo svg{background:white;padding:14px;width:76px;height:76px;box-shadow:var(--shadow-card);border-radius:24px;transform:rotate(-7deg)}
+.detail.no-photo .pending-photo span{font-weight:500}
+@media(max-width:720px){
+    .detail.no-photo .pending-photo{flex-direction:row;height:96px}
+    .detail.no-photo .pending-photo svg{width:58px;height:58px;padding:10px;border-radius:18px}
 }
