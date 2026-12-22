@@ -1,4 +1,7 @@
 # MooZ · Web order Trung Quốc
+
+[Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
+
 **[Bản PHP/MySQL cho InfinityFree — hướng dẫn cài đặt](docs/infinity.md)**
 
 
