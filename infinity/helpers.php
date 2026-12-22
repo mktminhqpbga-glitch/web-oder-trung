@@ -82,7 +82,19 @@ function searchKey(string $value):string {
 }
 if(usingSqlite())$db->sqliteCreateFunction('mz_fold','searchKey',1);
 function textMatch(string $column):string {
-    return usingSqlite()?"instr(mz_fold($column),mz_fold(?))>0":"instr(lower($column),lower(?))>0";
+    if(usingSqlite())return "instr(mz_fold($column),mz_fold(?))>0";
+    return "REPLACE(LOWER($column),'đ','d') COLLATE utf8mb4_unicode_ci LIKE ? ESCAPE '!'";
+}
+function searchTerm(string $text):string {
+    if(usingSqlite())return $text;
+    return '%'.strtr(searchKey($text),['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+}
+function waitingCondition():string {
+    $exact=usingSqlite()?'p.source':'BINARY p.source';
+    return "NOT EXISTS (SELECT 1 FROM mz_products p WHERE p.active=1 AND $exact=mz_links.url)";
+}
+function linkGroup():string {
+    return usingSqlite()?'url':'BINARY url';
 }
 function submitted(string $field,string $fallback=''):string {
     return is_string($_POST[$field]??null)?$_POST[$field]:$fallback;

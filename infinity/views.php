@@ -71,7 +71,7 @@ if($admin&&$updates){
     foreach([''=>'Tất cả','1'=>'Đang bán','0'=>'Nháp'] as $k=>$t)echo '<option value="'.$k.'" '.((string)$k===$status?'selected':'').'>'.$t.'</option>';
     echo '</select><button>Tìm</button></form>';
     $condition=in_array($status,['0','1'],true)?' AND active='.(int)$status:'';
-    $matches=sql('SELECT * FROM mz_products WHERE '.textMatch('title').$condition.' ORDER BY id DESC',[$q])->fetchAll();
+    $matches=sql('SELECT * FROM mz_products WHERE '.textMatch('title').$condition.' ORDER BY id DESC',[searchTerm($q)])->fetchAll();
     echo '<p>'.count($matches).' sản phẩm</p>';
     foreach($matches as $row)echo '<article><a href="/admin/?p=products&amp;id='.$row['id'].'">'.h($row['title']).' · '.money(price($row,$settings)).' · '.($row['active']?'Đang bán':'Nháp').' →</a></article>';
     echo '</div></div>';
@@ -83,20 +83,25 @@ if($admin&&$updates){
     }
     $where='WHERE owner=?';
     if($admin){
-        $where=queryText('pending')==='1'?'WHERE NOT EXISTS (SELECT 1 FROM mz_products p WHERE p.active=1 AND '.(usingSqlite()?'':'BINARY ').'p.source=mz_links.url)':'';
+        $where=queryText('pending')==='1'?'WHERE '.waitingCondition():'';
         echo '<a href="/admin/?p=links">Tất cả</a> · <a href="/admin/?p=links&amp;pending=1">Chờ báo giá</a>';
     }
     $page=max(1,min(100000,(int)queryText('page')));
-    $links=sql('SELECT * FROM mz_links '.$where.' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20),$admin?[]:[$owner])->fetchAll();
+    $links=sql('SELECT MAX(id) AS latest,MAX(url) AS url,COUNT(DISTINCT owner) AS clients FROM mz_links '.$where.' GROUP BY '.linkGroup().' ORDER BY latest DESC LIMIT 21 OFFSET '.(($page-1)*20),$admin?[]:[$owner])->fetchAll();
     $more=count($links)>20;
     if($more)array_pop($links);
     if(!$links)echo '<p>Chưa có link nào.</p>';
+    if(!$admin&&$links)echo '<a class="btn" href="/?p=links">Kiểm tra báo giá</a>';
     foreach($links as $r){
         echo '<article class="request"><a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.h($r['url']).'</a> ';
         $p=sql('SELECT * FROM mz_products WHERE '.(usingSqlite()?'':'BINARY ').'source=? '.($admin?'':'AND active=1').' ORDER BY active DESC,id DESC LIMIT 1',[$r['url']])->fetch();
+        if($admin)echo '<span>'.(int)$r['clients'].' khách</span>';
         if($admin&&$p){
             echo '<a class="btn" href="/admin/?p=products&amp;id='.$p['id'].'">'.($p['active']?'Xem báo giá':'Tiếp tục nháp').'</a>';
-        }elseif($p)listing($p);
+        }elseif($p){
+            echo '<span>Đã báo giá · Chọn mẫu để đặt</span>';
+            listing($p);
+        }
         elseif($admin)echo '<a class="btn" href="/admin/?p=products&amp;url='.rawurlencode($r['url']).'">Nhập tay</a>';
         else echo '<span>Chờ báo giá</span>';
         echo '</article>';
@@ -116,11 +121,11 @@ if($admin&&$updates){
 }elseif($admin||$tab==='orders'){
     $q=queryText('q');
     $stageFilter=queryText('stage');
-    $pending="NOT EXISTS (SELECT 1 FROM mz_products p WHERE p.active=1 AND ".(usingSqlite()?'':'BINARY ')."p.source=mz_links.url)";
+    $pending=waitingCondition();
     if($admin){
         $counts=sql('SELECT stage,COUNT(*) AS n FROM mz_orders GROUP BY stage')->fetchAll(PDO::FETCH_KEY_PAIR);
         $amount=(int)sql('SELECT SUM(total) FROM mz_orders')->fetchColumn();
-        $waiting=sql("SELECT COUNT(*) FROM mz_links WHERE $pending")->fetchColumn();
+        $waiting=sql("SELECT COUNT(DISTINCT ".linkGroup().") FROM mz_links WHERE $pending")->fetchColumn();
         echo '<div class="heading"><h1>Quản lý đơn hàng</h1><a class="btn" href="/admin/?p=products">+ Thêm sản phẩm</a></div>';
         echo '<div class="metrics">';
         foreach([
@@ -150,7 +155,7 @@ if($admin&&$updates){
     echo '<input type="search" aria-label="Tìm đơn" name="q" placeholder="Mã đơn, tên người nhận hoặc số điện thoại" value="'.h($q).'"><button>Tìm đơn</button></form>';
     if($q!==''){
         $filter[]='(instr(lower(code),lower(?))>0 OR '.textMatch('buyer').' OR instr(phone,?)>0)';
-        array_push($args,$q,$q,$q);
+        array_push($args,$q,searchTerm($q),$q);
     }
     $page=max(1,min(100000,(int)queryText('page')));
     $rows=sql('SELECT * FROM mz_orders '.($filter?'WHERE '.implode(' AND ',$filter):'').' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20),$args)->fetchAll();
@@ -205,7 +210,7 @@ if($admin&&$updates){
     $cover=$slots[1]??null;
     $q=queryText('q');$sort=queryText('sort');
     $order=['asc'=>'fen ASC,','desc'=>'fen DESC,'][$sort]??'';
-    $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY '.$order.'id DESC',[$q])->fetchAll();
+    $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY '.$order.'id DESC',[searchTerm($q)])->fetchAll();
     $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
     $group=queryText('group');
     if(!isset($groups[$group]))$group='';
