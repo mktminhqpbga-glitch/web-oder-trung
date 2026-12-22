@@ -226,7 +226,7 @@ if($admin&&$updates){
     echo '<section class="discover">';
     $photos=array_slice(array_filter($rows,fn($item)=>$item['photo']),0,5);
     if($cover||!$photos){
-        echo '<img class="cover" fetchpriority="high" src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="">';
+        echo '<div class="cover-frame"><img class="cover" fetchpriority="high" src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt=""><span>Đang tải ảnh…</span></div>';
     }else{
         echo '<div class="showcase">';
         foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.h($item['photo']).'" alt="'.h($item['title']).'"></a>';

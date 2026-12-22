@@ -181,6 +181,7 @@ function renderMaintenance(array $state,string $v):void {
 }
 function updateShop(string $op,string $from):string {
     check(in_array($op,['check','install','rollback','clean','enable','disable','route'],true));
+    if(in_array($op,['check','install','rollback'],true))unset($_SESSION['latest_release']);
     $lock=@fopen(MOOZ_ROOT.'/mz-release.lock','c');
     check($lock&&flock($lock,LOCK_EX|LOCK_NB),'Đang có lượt cập nhật khác hoặc hosting không cho khóa file.');
     try{
@@ -228,7 +229,10 @@ function updateShop(string $op,string $from):string {
                     if(@file_get_contents(MOOZ_ROOT.MOOZ_ASSETS.'/'.$name)!==$bytes)$changed++;
                 }
                 if(!$sha)return "Đang dùng $v. $detail Hãy thử lại khi GitHub API khả dụng.";
-                if(!$changed)return "Đang dùng $v. Không có bản mới. $detail Tất cả file cập nhật trùng khớp.";
+                if(!$changed){
+                    $_SESSION['latest_release']=[$active,$v,time()+300];
+                    return "Đang dùng $v. Không có bản mới. $detail Tất cả file cập nhật trùng khớp.";
+                }
                 if($op==='check')return "$detail Có $changed file khác. Bấm Cập nhật từ GitHub để đồng bộ lại mã.";
             }elseif($op==='check')return "Đã có bản $next trên GitHub. $origin. Bấm Cập nhật từ GitHub để cài.";
             $target=stageShop($files);
@@ -240,6 +244,7 @@ function updateShop(string $op,string $from):string {
                 'Không đổi được bản đang chạy. Bản cũ vẫn được giữ.');
         }finally{if(is_file($tmp))@unlink($tmp);}
         $switched=true;
+        if($op==='install'&&$sha)$_SESSION['latest_release']=[$target,$next,time()+300];
         $log['last']=$target;
         array_unshift($log['rows'],[gmdate('Y-m-d H:i:s'),$label,$v,$next,$sha??'','Thành công']);
         $msg="Đã chuyển từ $v sang $next. Hãy kiểm tra trang chủ và đơn hàng.";
@@ -263,7 +268,19 @@ function renderUpdater($state){
     if(isset($state['time']))echo '<small>Lần chuyển bản gần nhất · '.h(vietnamTime($state['time'])).'</small>';
     echo '<p>Cài bản PHP mới nhất và giữ bản hiện tại để quay lại. Hãy sao lưu dữ liệu và config.php trước khi cập nhật.</p>';
     form('release');hidden('current',$v);
-    echo '<button name="operation" value="install">Cập nhật từ GitHub</button> <button name="operation" value="check">Kiểm tra phiên bản</button>';
+    // A 1.6.5 installer hands off to the new renderer before it can set the session flag.
+    if(!isset($_SESSION['latest_release'])&&!empty($state['sha'])&&str_starts_with($GLOBALS['error']??'','Đã chuyển từ ')){
+        try{
+            $last=updateLog($state)['rows'][0]??[];
+            if(($last[1]??'')==='Cập nhật'&&$last[3]===$v&&$last[4]===$state['sha'])
+                $_SESSION['latest_release']=[$state['active'],$v,time()+300];
+        }catch(DomainException $e){ /* History panel reports the error. */ }
+    }
+    [$dir,$version,$expires]=$_SESSION['latest_release']??[null,null,0];
+    if($dir===$state['active']&&$version===$v&&$expires>time())
+        echo '<span class="pill latest">Đã mới nhất</span> ';
+    else echo '<button name="operation" value="install">Cập nhật từ GitHub</button> ';
+    echo '<button name="operation" value="check">Kiểm tra phiên bản</button>';
     if($state['previous']!==null)echo ' <button name="operation" value="rollback">Quay lại bản trước</button>';
     echo '</form><p>Quay lại chỉ đổi mã nguồn. Dữ liệu và cấu hình vẫn giữ nguyên.</p></article>
         <details><summary>Nếu hosting chặn GitHub</summary><p>Phương án dự phòng · <a href="https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip">Tải gói PHP</a></p></details>';

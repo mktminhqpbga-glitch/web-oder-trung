@@ -72,3 +72,7 @@ Hiện số khách theo URL ở hàng chờ của shop. Cho khách kiểm tra l�
 - Thông báo thêm món ở đáy màn hình hoặc trong hộp chọn nhanh. Khi mất phản hồi chỉ đọc lại giỏ, tránh tự gửi lần hai.
 - Dùng cùng nhãn Chờ báo giá và Đã báo giá cho khách và người bán. Dùng nền xám nhẹ khi tải ảnh bìa và tắt chuyển động nếu thiết bị yêu cầu.
 - Chạy tests/php_visual.py và tests/php_touch.py với dữ liệu giả. Kiểm tra chiều dọc của giá so với nút và ô số lượng. Xem [log](evidence/php-165.txt).
+
+### Trạng thái và ảnh chờ · 1.6.6
+
+Thông báo dùng thẻ trắng, không kẻ viền trái trên góc tròn. Toast của hộp chọn nhanh căn giữa theo màn hình, cách đáy 18px. Ảnh bìa giữ cùng chiều cao trước và sau khi tải. Vệt sáng chạy trên nền trung tính, dừng khi bật giảm chuyển động. Ảnh chi tiết chưa có dùng biểu tượng túi trên thẻ nhỏ, thu xuống 96px trên điện thoại. Xem [kiểm thử](evidence/php-166.txt).
