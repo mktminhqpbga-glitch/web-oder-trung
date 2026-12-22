@@ -1,0 +1,28 @@
+PHP 8.4.27 (cli) (built: Oct 21 2026 07:53:46) (NTS)
+11.8.9-MariaDB-0+deb13u1 from Debian
+No syntax errors detected in infinity/views.php
+No syntax errors detected in infinity/schema.php
+No syntax errors detected in infinity/index.php
+No syntax errors detected in infinity/helpers.php
+No syntax errors detected in infinity/install/index.php
+No syntax errors detected in infinity/actions.php
+No syntax errors detected in infinity/admin/updates/index.php
+No syntax errors detected in infinity/admin/index.php
+Archive:  MooZ-InfinityFree.zip
+    testing: .htaccess                OK
+    testing: index.php                OK
+    testing: actions.php              OK
+    testing: helpers.php              OK
+    testing: schema.php               OK
+    testing: views.php                OK
+    testing: shop.css                 OK
+    testing: hero.webp                OK
+    testing: admin/index.php          OK
+    testing: admin/updates/index.php   OK
+    testing: install/index.php        OK
+No errors detected in compressed data of MooZ-InfinityFree.zip.
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK

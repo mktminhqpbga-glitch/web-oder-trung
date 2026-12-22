@@ -1,4 +1,6 @@
 # MooZ · Web order Trung Quốc
+**[Bản PHP/MySQL cho InfinityFree — hướng dẫn cài đặt](docs/infinity.md)**
+
 
 **[Cập nhật từ Admin, tải ZIP và quay lại bản trước trên Render](docs/updates.md)**
 MooZ bán hàng trong danh mục và nhận mua hộ theo link 1688, Taobao, Tmall. Repo dùng Node.js 22+, Express 5, JavaScript/HTML/CSS thuần, PostgreSQL hoặc bộ nhớ, Python 3.10+ và FastAPI. Đây là bản trên repo `web-oder-trung`. Các hướng dẫn dưới đây không cần Muse.

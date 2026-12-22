@@ -1,0 +1,113 @@
+"""Disposable local MariaDB under the current OS account. Never connect to hosting."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+import getpass,secrets,subprocess,sys,time,socket
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).resolve().parents[1]
+sock=sys.argv[1]
+db='mztest_'+secrets.token_hex(6)
+def sql(query):
+    subprocess.run(['mariadb','--no-defaults','-S',sock,'-e',query],check=True)
+def fill(p,**kw):
+    for k,v in kw.items():p.locator('[name='+k+']').first.fill(v)
+def click(p,t):p.get_by_role('button',name=t,exact=True).first.click()
+def test(d):
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+        admin=b.new_page()
+        user=b.new_page(viewport={'width':390,'height':844})
+        for page in [user,admin]:page.set_default_timeout(2500)
+        admin.goto(url)
+        assert admin.url==url+'install/'
+        credentials=dict(login='shop_test',password=secrets.token_hex(16))
+        def install():
+            fill(admin,host='localhost',database=db,user=getpass.getuser(),**credentials)
+            click(admin,'Cài đặt MooZ')
+        install()
+        expect(admin.locator('main')).to_contain_text('Chưa tìm thấy file')
+        proof=Path(d)/admin.locator('code').inner_text()
+        proof.touch()
+        install()
+        assert admin.url==url+'admin/',admin.locator('main').inner_text()
+        assert not proof.exists()
+        admin.goto(url+'install/')
+        assert admin.url==url+'admin/'
+        print('Setup requires file proof, creates schema, removes proof and locks installer OK')
+        user.goto(url+'admin/updates/')
+        expect(user.locator('body')).not_to_contain_text('Tải gói PHP')
+        assert user.request.post(url+'admin/',form={'action':'save'}).status==403
+        fill(admin,**credentials);click(admin,'Đăng nhập')
+        admin.goto(url+'admin/updates/')
+        expect(admin.locator('body')).to_contain_text('Tải gói PHP')
+        print('Admin login, protected updates, CSRF 403 OK')
+        assert user.goto(url).status==200
+        assert user.url==url and user.locator('img').evaluate('i=>i.naturalWidth>0')
+        assert user.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        user.screenshot(path=root/'docs/evidence/php-mobile.png',full_page=True)
+        user.goto(url+'?p=links')
+        fill(user,url='https://detail.1688.com/offer/99003.html')
+        click(user,'Gửi link')
+        admin.goto(url+'admin/?p=links')
+        admin.get_by_text('Nhập tay').click()
+        fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
+        click(admin,'Lưu sản phẩm')
+        user.reload()
+        user.locator('.card').click()
+        expect(user.locator('h2')).to_contain_text('73.500')
+        user.select_option('select','Đen')
+        fill(user,qty='2');click(user,'Thêm vào giỏ')
+        expect(user.locator('body')).to_contain_text('Đã thêm')
+        user.goto(url+'?p=cart')
+        expect(user.locator('body')).to_contain_text('147.000')
+        admin.goto(url+'admin/?p=settings')
+        fill(admin,china='12000',local_fee='8000');click(admin,'Lưu cấu hình')
+        fill(user,name='TEST',phone='0000000000',address='Địa chỉ TEST')
+        click(user,'Chốt đơn')
+        expect(user.locator('body')).to_contain_text('Giỏ hoặc giá đã thay đổi')
+        expect(user.locator('body')).to_contain_text('167.000')
+        fill(admin,china='0',local_fee='0');click(admin,'Lưu cấu hình')
+        user.goto(url+'?p=cart')
+        print('Stale checkout blocked, shipping 12000+8000 once per order OK')
+        user.select_option('select','deposit')
+        fill(user,name='TEST',phone='0000000000',address='Địa chỉ TEST')
+        click(user,'Chốt đơn')
+        expect(user.locator('body')).to_contain_text('73.500')
+        admin.goto(url+'admin/')
+        expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        admin.screenshot(path=root/'docs/evidence/php-admin.png',full_page=True)
+        click(admin,'Xác nhận đơn hoặc cọc')
+        user.reload()
+        expect(user.locator('h2')).to_contain_text('Xác nhận đơn')
+        print('GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK')
+        user.goto(url+'?p=login')
+        user.locator('summary').click()
+        cust=dict(login='test_buyer',password=secrets.token_hex(16))
+        for k,v in cust.items():user.locator('details [name='+k+']').fill(v)
+        click(user,'Đăng ký')
+        user.goto(url+'?p=orders')
+        expect(user.locator('body')).to_contain_text('147.000')
+        user.goto(url+'admin/')
+        expect(user.locator('body')).to_contain_text('không có quyền')
+        user.goto(url+'?p=chat')
+        fill(user,body='TEST chat');click(user,'Gửi')
+        admin.goto(url+'admin/?p=chat')
+        fill(admin,body='TEST reply');click(admin,'Gửi')
+        user.reload()
+        expect(user.locator('body')).to_contain_text('TEST reply')
+        click(user,'Đăng xuất')
+        user.goto(url+'?p=orders')
+        expect(user.locator('body')).not_to_contain_text('147.000')
+        print('Customer signup, order transfer, role isolation, chat reply, logout OK')
+        b.close()
+with TemporaryDirectory() as d:
+    with ZipFile(root/'MooZ-InfinityFree.zip') as z:z.extractall(d)
+    with socket.socket() as s:
+        s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
+    url='http://'+addr+'/'
+    sql('CREATE DATABASE '+db)
+    p=subprocess.Popen([sys.argv[2],'-d','pdo_mysql.default_socket='+sock,'-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    try:test(d)
+    finally:
+        p.terminate();p.wait()
+        sql('DROP DATABASE '+db)
