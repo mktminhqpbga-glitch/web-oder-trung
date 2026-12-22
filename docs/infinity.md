@@ -1,4 +1,4 @@
-# MooZ PHP 1.5.0 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.5.1 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
 
@@ -12,7 +12,7 @@ Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 
 
 **Phát hành cho người viết mã.** Máy chủ PHP đọc duy nhất hosting/php-release.json trên main qua HTTPS. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-150.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.5.1 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-150.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.5.2 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 

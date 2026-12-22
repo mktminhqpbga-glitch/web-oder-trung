@@ -105,6 +105,7 @@ function updateShop(string $op,string $from):string {
 function renderUpdater($state){
     $v=releaseVersion($state['active']);
     echo '<h1>Cập nhật website</h1><article><h2>MooZ PHP · '.h($v).'</h2><p>GitHub · web-oder-trung / main</p>';
+    echo "<p>Nguồn bản đang chạy · ".($state["active"]!==""?"Cập nhật từ GitHub":"Gói cài đặt ban đầu")."</p>";
     if(isset($state['time']))echo '<small>Lần chuyển bản gần nhất · '.h($state['time']).' UTC</small>';
     echo '<p>Cài bản PHP mới nhất và giữ bản hiện tại để quay lại. Hãy sao lưu dữ liệu và config.php trước khi cập nhật.</p>';
     form('release');hidden('current',$v);
