@@ -2,7 +2,7 @@
 // Single-shop preview storage. Mirror the application's fixed schema in RAM.
 // Lock the stable sidecar, not the snapshot which is replaced on each save.
 final class MoozSnapshot {
-    private const TABLES=['mz_users','mz_attempts','mz_settings','mz_products','mz_links','mz_orders','mz_messages'];
+    private const TABLES=['mz_users','mz_attempts','mz_settings','mz_products','mz_links','mz_orders','mz_messages','mz_banners'];
     private const PREFIX="<?php exit; ?>\n";
     private $lock;
     private string $path;
@@ -31,6 +31,7 @@ final class MoozSnapshot {
         check($plain!==false);
         $tables=json_decode($plain,true,32,JSON_THROW_ON_ERROR);
         foreach(self::TABLES as $name){
+            if($name==='mz_banners'&&!array_key_exists($name,$tables))continue; // v1.3
             check(isset($tables[$name])&&is_array($tables[$name]));
             $cols=$pdo->query("PRAGMA table_info($name)")->fetchAll(PDO::FETCH_COLUMN,1);
             $marks=implode(',',array_fill(0,count($cols),'?'));

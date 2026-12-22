@@ -33,3 +33,12 @@ function listing($p){
     if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
     echo '<h3>'.h($p['title']).'</h3>'.money(price($p,$settings)).'</a>';
 }
+
+function banners(){
+    try{return sql('SELECT * FROM mz_banners ORDER BY id')->fetchAll(PDO::FETCH_UNIQUE);}
+    catch(PDOException $e){
+        // Upgraded disk databases create the optional table on first admin save.
+        if(($e->errorInfo[1]??0)==1146||str_contains($e->getMessage(),'no such table: mz_banners'))return [];
+        throw $e;
+    }
+}

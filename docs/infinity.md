@@ -1,13 +1,23 @@
-# MooZ PHP 1.3.0 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.4.0 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Nâng cấp 1.3.0 lên 1.4.0
+
+Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://github.com/mktminhqpbga-glitch/web-oder-trung/commit/5f1348be22c35ee14ebca5aa8fce3e319ec0a1eb). Có ba vị trí banner nhập thủ công, kiểm tra nguồn và giá trước khi đăng sản phẩm có link, đếm và lọc đơn theo trạng thái, sửa số lượng giỏ. Chưa chuyển MCP, tạo banner bằng AI, tự cài cập nhật, báo phí theo cân nặng hoặc toàn bộ luồng vận hành Node. Các sản phẩm cũ vẫn giữ trạng thái đăng bán.
+
+1. Tạm ngừng nhận đơn, sao lưu riêng toàn bộ mã, config.php và dữ liệu. Nếu dùng JSON, giữ cả bộ mz-json-*.php.
+2. Chỉ tải MooZ-InfinityFree.zip. Giải nén đè mã vào htdocs. Giữ quy tắc hosting tùy chỉnh trong .htaccess nếu có. Không xóa file cũ và không cài lại.
+3. Kiểm tra /admin/updates/ hiển thị 1.4.0, đối chiếu đơn cũ và tài khoản. Nếu thấy trang cài đặt, dừng lại, kiểm tra đúng thư mục và config.php. Vào /admin/?p=banners để đổi ảnh bìa. Tải lại trang chủ để kiểm tra. Nếu cần quay lại, dùng bản sao đồng bộ cả mã và dữ liệu trước khi nhận đơn trở lại.
+
+[Log thử nâng cấp](evidence/php-140.txt). Dùng python tests/infinity.py upgrade php /đường/dẫn/gói-1.3.0.zip với gói cũ lấy từ commit ed53058.
 
 ## Cài mới bằng JSON (mặc định)
 
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.3.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.4.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 
@@ -52,7 +62,3 @@ Bản này độc lập với bản Node/PostgreSQL. Không tự chuyển dữ l
 ## Kiểm thử
 
 Tạo gói bằng `python3 hosting/package_php.py`. Chạy `python3 tests/infinity.py /đường/dẫn/socket-mariadb-thử php` với Playwright và Chromium ở /usr/bin/chromium, MariaDB thử cục bộ hỗ trợ đăng nhập socket bằng user hệ điều hành, được tạo database. Test giải nén ZIP vào thư mục tạm, tạo và dọn database ngẫu nhiên riêng. [Log](evidence/php.txt) · [Trang chủ](evidence/php-mobile.png) · [Quản trị](evidence/php-admin.png).
-
-## Chẩn đoán lỗi cài đặt
-
-Chỉ áp dụng cho bản 1.0.0 cũ, không dùng gói sửa riêng với 1.1.0. Nếu bản cài cũ báo lỗi chung, sao lưu index.php ở gốc, giải nén [gói sửa trình cài](../MooZ-Fix-Install.zip) vào htdocs. Gói chỉ thay htdocs/index.php. Không thay admin/index.php hay install/index.php. Giữ nguyên config.php nếu có. Mở lại /install/ trong cùng trình duyệt, xác minh tên file trống đang hiển thị. Bấm **Kiểm tra MySQL** trước khi điền tài khoản quản trị. Kiểm tra thành công không đảm bảo quyền tạo bảng hay ghi file. Nếu lỗi chỉ gửi tên bước và mã số, không chia sẻ thông tin đăng nhập. [Log thử nghiệm](evidence/php-install.txt)

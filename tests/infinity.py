@@ -7,7 +7,8 @@ from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 sock=sys.argv[1]
 guard=sock in ('guard','unsafe')
-snapshot=sock=='json'
+upgrade=sock=='upgrade'
+snapshot=upgrade or sock=='json'
 sqlite=guard or snapshot or sock=='sqlite'
 db='mztest_'+secrets.token_hex(6)
 def sql(query):
@@ -24,7 +25,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · 1.3.0')
+            expect(admin.locator('main')).to_contain_text('JSON · 1.3.0' if upgrade else 'JSON · 1.4.0')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -127,6 +128,12 @@ def test(d):
         admin.goto(url+'admin/?p=links')
         admin.get_by_text('Nhập tay').click()
         fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
+        if not upgrade:
+            click(admin,'Lưu sản phẩm')
+            expect(admin.locator('body')).to_contain_text('Hãy xác minh nguồn')
+            fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
+            admin.locator('[name=reviewed]').check()
+            admin.locator('[name=active]').check()
         click(admin,'Lưu sản phẩm')
         user.reload()
         user.locator('.card').click()
@@ -135,6 +142,12 @@ def test(d):
         fill(user,qty='2');click(user,'Thêm vào giỏ')
         expect(user.locator('body')).to_contain_text('Đã thêm')
         user.goto(url+'?p=cart')
+        if not upgrade:
+            for qty in ['3','2']:
+                fill(user,quantity=qty)
+                click(user,'Cập nhật số lượng')
+                if qty=='3':expect(user.locator('body')).to_contain_text('220.500')
+            print('Unreviewed source listing denied; reviewed listing and cart edit OK')
         expect(user.locator('body')).to_contain_text('147.000')
         admin.goto(url+'admin/?p=settings')
         fill(admin,china='12000',local_fee='8000');click(admin,'Lưu cấu hình')
@@ -175,6 +188,29 @@ def test(d):
         user.goto(url+'?p=orders')
         expect(user.locator('body')).not_to_contain_text('147.000')
         print('Customer signup, order transfer, role isolation, chat reply, logout OK')
+        if upgrade:
+            config=(d/'config.php').read_bytes()
+            before=data.read_bytes()
+            with ZipFile(root/'MooZ-InfinityFree.zip') as release:
+                assert 'config.php' not in release.namelist()
+                release.extractall(d)
+            assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
+            admin.goto(url+'admin/updates/')
+            expect(admin.locator('body')).to_contain_text('1.4.0')
+            print('Upgrade 1.3.0 -> 1.4.0: config and encrypted snapshot byte-identical after extraction')
+        admin.goto(url+'admin/?p=banners')
+        fill(admin,headline='TEST MooZ 1.4')
+        admin.locator('[name=enabled]').first.check()
+        click(admin,'Lưu banner')
+        user.goto(url)
+        expect(user.locator('h1')).to_have_text('TEST MooZ 1.4')
+        admin.goto(url+'admin/?stage=1')
+        expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        admin.goto(url+'admin/?stage=0')
+        expect(admin.locator('body')).to_contain_text('Chưa có đơn hàng')
+        admin.goto(url+'admin/?p=chat')
+        expect(admin.locator('body')).to_contain_text('TEST reply')
+        print('Banner, status filters, retained order and chat OK')
         if snapshot:
             assert b'TEST reply' not in data.read_bytes()
             original=data.read_bytes()
@@ -187,7 +223,7 @@ def test(d):
         b.close()
 with TemporaryDirectory() as temp:
     d=Path(temp)/'htdocs'
-    with ZipFile(root/'MooZ-InfinityFree.zip') as z:z.extractall(d)
+    with ZipFile(Path(sys.argv[3]) if upgrade else root/'MooZ-InfinityFree.zip') as z:z.extractall(d)
     with socket.socket() as s:
         s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
     url='http://'+addr+'/'

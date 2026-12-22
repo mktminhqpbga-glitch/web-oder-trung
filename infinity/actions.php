@@ -28,8 +28,19 @@ if($a==='login'||$a==='register'){
 }
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
+    if($a==='banner'){
+        $id=num('slot',1,3);
+        $title=val('headline',180);
+        $image=val('image',1000);
+        check($image===''||(filter_var($image,FILTER_VALIDATE_URL)&&parse_url($image,PHP_URL_SCHEME)==='https'),'Ảnh phải dùng HTTPS.');
+        check($title!==''||!isset($_POST['enabled']),'Nhập tiêu đề trước khi bật banner.');
+        $db->exec('CREATE TABLE IF NOT EXISTS mz_banners(id INT PRIMARY KEY,headline TEXT,photo TEXT,enabled INT)');
+        sql('REPLACE INTO mz_banners(id,headline,photo,enabled) VALUES(?,?,?,?)',[$id,$title,$image,(int)isset($_POST['enabled'])]);
+        go('/admin/?p=banners');
+    }
     if($a==='save'){
         $link=source(val('source',600));
+        check(!$link||!isset($_POST['active'])||isset($_POST['reviewed']),'Hãy xác minh nguồn, phân loại và giá trước khi đăng bán hoặc lưu nháp.');
         $pic=val('photo',1000);
         check(!$pic||preg_match('~^https://~i',$pic)&&filter_var($pic,FILTER_VALIDATE_URL),'Ảnh cần URL HTTPS.');
         $price=val('price');
@@ -75,6 +86,12 @@ if($a==='add'){
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity];
     $_SESSION['message']='Đã thêm vào giỏ hàng.';
     go('/?p=detail&id='.$p['id']);
+}
+if($a==='quantity'){
+    $key=val('key');
+    check(isset($_SESSION['cart'][$key]),'Món này đã được bỏ khỏi giỏ.');
+    $_SESSION['cart'][$key][2]=num('quantity',1,999);
+    go('/?p=cart');
 }
 if($a==='remove'){
     unset($_SESSION['cart'][val('key')]);go('/?p=cart');
