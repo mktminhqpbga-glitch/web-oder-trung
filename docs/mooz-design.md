@@ -2,25 +2,28 @@
 
 **Mẫu chủ dự án chọn** · [Refero 4fa67bd1-f01d-454a-b522-4a0359ff9815](https://styles.refero.design/style/4fa67bd1-f01d-454a-b522-4a0359ff9815)
 
-**Trạng thái** · Chờ đối chiếu trực quan. Kết nối đến Refero bị chặn trước khi nhận nội dung. Các ảnh và thông số bên dưới ghi nhận MooZ PHP 1.6.0. Chưa xác nhận màu, font hay bố cục của Refero.
+**Chuẩn áp dụng từ PHP 1.6.1** · Shop light theo 9 trang của shop-design-system-codex.pdf do chủ dự án gửi. Tài liệu tổng hợp từ Refero, chưa đối chiếu trang trực tuyến. Ảnh trong PDF chỉ để tham khảo. Không đưa font thương mại hoặc hình của mẫu vào gói phát hành.
 
-## Khi bắt đầu một tính năng
+## Quy tắc cho các màn hình tiếp theo
 
-1. Đọc mẫu gốc và kiểm tra bản tham chiếu đã lưu trong hồ sơ này. Nếu có thay đổi từ chủ dự án, ghi rõ phạm vi áp dụng.
-2. Xác định vai trò, thao tác chính và thành phần có thể dùng lại. Giữ cùng cách trình bày cho cùng một thao tác trên các màn hình.
-3. Khi đọc được mẫu, lưu bằng chứng được phép sử dụng cùng đường dẫn nguồn. Ghi màu nền, chữ, viền, nút, kiểu chữ hỗ trợ tiếng Việt, khoảng cách, bán kính góc, bóng, kích thước ảnh và cách thu gọn trên điện thoại vào bảng dưới. Phân biệt giá trị đo được và giá trị ước lượng.
-4. Áp dụng các thông số dùng chung trong [shop.css](../infinity/shop.css). Đối chiếu [bố cục](../infinity/views.php), [thẻ sản phẩm](../infinity/helpers.php) và [tương tác](../infinity/verify.js). Tránh tạo bộ màu và kiểu nút riêng cho từng tính năng.
-5. Nếu chưa xem được mẫu, giữ quy ước hiện hành cho phần cần bảo trì và ghi rõ phần chưa xác minh. Chỉ đánh dấu khớp Refero sau khi so sánh ảnh thật.
+Đọc [biến CSS chung](../infinity/shop.css) trước khi sửa [bố cục](../infinity/views.php), [thẻ sản phẩm](../infinity/helpers.php) hoặc [tương tác](../infinity/verify.js). Dùng lại các thành phần cho cả hai vai trò. Khi đổi quy tắc, cập nhật hồ sơ và bằng chứng trong cùng thay đổi.
 
-## Quy ước MooZ
-
-| Thành phần | Mốc PHP 1.6.0 | Refero |
+| Thành phần | Chuẩn Shop light | Cách kiểm tra |
 |---|---|---|
-| Logo và chữ | Chỉ ghi MooZ. Arial, sans-serif, thân bài 16px, giãn dòng 1.55 | Chờ đối chiếu |
-| Khách | Nền trắng, chữ #201e1d, nút #111, nền ảnh bìa #f3e9dd | Chờ đối chiếu |
-| Quản trị | Nền #f5f6f8, chữ #222832, điểm nhấn #c34219 | Chờ đối chiếu |
-| Hình khối | Nút 5px, thẻ quản trị 8px, banner 12px | Chờ đối chiếu |
-| Bố cục | Menu bên 220px, thu gọn ở 1040px, giao diện nhỏ ở 760px | Chờ đối chiếu |
+| Nền | #f2f4f5, thẻ trắng #ffffff, chữ #000000 hoặc #332f2d | Che ảnh sản phẩm, phần còn lại trung tính |
+| Điểm nhấn | #5433eb chỉ cho dấu chấm MooZ và nút gửi tìm kiếm. Quầng #c0b5f3 | Trạng thái dùng chữ và tương phản, không thêm màu bão hòa |
+| Chữ | GT Standard nếu có phép, tiếp đến Inter, system-ui, -apple-system, sans-serif. 16px/1.38, tracking -0.031em | Nhãn và thẻ 12–20px, độ đậm 400–600. Tiêu đề lớn 40/48px theo thang Extended |
+| Tìm kiếm | Ô giữa cao 48px, nút tròn 36px, bóng kép theo --shadow-search | Nút có tên truy cập bằng tiếng Việt |
+| Nút, ô nhập và bộ lọc | Bo 9999px, viền #ebebeb, bóng --shadow-pill cho nút và chip | Kiểm tra nội dung dài trên điện thoại |
+| Thẻ | Bo 28px, --shadow-card hai lớp, không viền cứng, ảnh tràn mép | Không gradient, không thêm hình trang trí |
+| Lưới | Tối đa 1200px, 4 cột trên máy tính, 3 trên máy tính bảng, 2 trên điện thoại | Khoảng cách 12px, cách phần lớn 64px |
+| Riêng MooZ | Duy trì ô gửi link, khung tỷ giá, phí và hỗ trợ. Dùng ảnh bìa khi chưa có ảnh sản phẩm hoặc đã đặt banner | Không tự tạo giá, đánh giá hay số lượng bán |
+
+## Đối chiếu trang 7
+
+- [Kiểm thử trình duyệt](evidence/php-161.txt) đo nền, cỡ chữ, nút tìm, ô tìm, độ bo, viền, bóng, cột và khoảng cách.
+- Đối chiếu ảnh khách và người bán với trang 1 và 6. Giữ bộ lọc đơn, thanh bên và các thao tác của shop. Dùng phông dự phòng trên máy không có GT Standard. Kiểm tra font thực tế mỗi khi đổi môi trường.
+- Ảnh mẫu không có sẵn trong dữ liệu thử. Với sản phẩm thiếu ảnh, hiển thị khung trung tính. Kiểm tra riêng khi shop thêm nguồn ảnh HTTPS.
 
 ### Trang khách
 

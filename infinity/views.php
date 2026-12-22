@@ -188,9 +188,35 @@ if($admin&&$updates){
 }else{
     $slots=array_filter(banners(),fn($row)=>$row['enabled']);
     $cover=$slots[1]??null;
-    echo '<div class="split hero"><div><small>1688 · TAOBAO · TMALL</small><h1>'.($cover?h($cover['headline']):'Đặt hàng dễ dàng <span>từ Trung Quốc.</span>').'</h1><p>Chọn mẫu trong shop hoặc gửi link để MooZ báo giá.</p>';
+    $q=queryText('q');$sort=queryText('sort');
+    $order=['asc'=>'fen ASC,','desc'=>'fen DESC,'][$sort]??'';
+    $rows=sql('SELECT * FROM mz_products WHERE active=1 AND instr(lower(title),lower(?))>0 ORDER BY '.$order.'id DESC',[$q])->fetchAll();
+    $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
+    $group=queryText('group');
+    if(!isset($groups[$group]))$group='';
+    echo '<section class="discover">';
+    $photos=array_slice(array_filter($rows,fn($item)=>$item['photo']),0,5);
+    if($cover||!$photos){
+        echo '<img class="cover" src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="">';
+    }else{
+        echo '<div class="showcase">';
+        foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.h($item['photo']).'" alt="'.h($item['title']).'"></a>';
+        echo '</div>';
+    }
+    echo '<h1>'.($cover?h($cover['headline']):'<span class="logo">MooZ</span>').'</h1>
+        <form class="search finder" action="/#shop">
+        <input type="search" name="q" placeholder="Hôm nay bạn muốn tìm gì?" aria-label="Tìm sản phẩm" value="'.h($q).'">';
+    hidden('group',$group);
+    hidden('sort',$sort);
+    echo '<button aria-label="Tìm">→</button></form><nav class="tabs sources">';
+    foreach($groups as $key=>$label){
+        $link='/?'.http_build_query(['q'=>$q,'sort'=>$sort,'group'=>$key]).'#shop';
+        echo '<a href="'.h($link).'" '.((string)$key===$group?'aria-current="page"':'').'>'.$label.'</a>';
+    }
+    echo '</nav></section><section class="quote"><div><h2>Đặt theo link</h2><span>Gửi sản phẩm từ 1688, Taobao hoặc Tmall để nhận báo giá.</span></div>';
     form('link');
-    echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form><a href="#shop">Xem sản phẩm ↓</a></div><img src="'.h(($cover['photo']??'')?:MOOZ_ASSETS.'/hero.webp').'" alt="" ></div><div class="grid facts"><article>01 &nbsp; 1 CNY = '.money($settings['rate']).'</article><article>02 &nbsp; Phí dịch vụ '.$settings['fee'].'%</article><article>03 &nbsp; <a href="/?p=chat">Hỗ trợ kiểm hàng</a></article></div>';
+    echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form></section>
+        <div class="grid facts"><article>01 &nbsp; 1 CNY = '.money($settings['rate']).'</article><article>02 &nbsp; Phí dịch vụ '.$settings['fee'].'%</article><article>03 &nbsp; <a href="/?p=chat">Hỗ trợ kiểm hàng →</a></article></div>';
     unset($slots[1]);
     if($slots){
         echo '<div class="split">';
@@ -201,23 +227,11 @@ if($admin&&$updates){
         }
         echo '</div>';
     }
-    $q=queryText('q');$sort=queryText('sort');
-    echo '<div class="heading" id="shop"><h2>Sản phẩm</h2><form class="search" action="/#shop"><input type="search" name="q" placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" value="'.h($q).'"><select name="sort" aria-label="Sắp xếp">';
+    echo '<div class="heading" id="shop"><h2>Sản phẩm</h2><form class="sort" action="/#shop">';
+    hidden('q',$q);hidden('group',$group);
+    echo '<select name="sort" aria-label="Sắp xếp">';
     foreach([''=>'Mới nhất','asc'=>'Giá tăng dần','desc'=>'Giá giảm dần'] as $key=>$name)echo '<option value="'.$key.'" '.($sort===$key?'selected':'').'>'.$name.'</option>';
-    echo '</select>';
-    hidden('group',queryText('group'));
-    echo '<button>Tìm</button></form>';
-    $order=['asc'=>'fen ASC,','desc'=>'fen DESC,'][$sort]??'';
-    $rows=sql('SELECT * FROM mz_products WHERE active=1 AND instr(lower(title),lower(?))>0 ORDER BY '.$order.'id DESC',[$q])->fetchAll();
-    $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
-    $group=queryText('group');
-    if(!isset($groups[$group]))$group='';
-    echo '</div><nav class="tabs sources">';
-    foreach($groups as $key=>$label){
-        $link='/?'.http_build_query(['q'=>$q,'sort'=>$sort,'group'=>$key]).'#shop';
-        echo '<a href="'.h($link).'" '.((string)$key===$group?'aria-current="page"':'').'>'.$label.'</a>';
-    }
-    echo '</nav><div class="grid catalog">';
+    echo '</select><button>Áp dụng</button></form></div><div class="grid catalog">';
     if($group!=='')$rows=array_filter($rows,function($p)use($group){
         if($group==='shop')return !$p['source'];
         $host=strtolower((string)parse_url($p['source'],PHP_URL_HOST));
