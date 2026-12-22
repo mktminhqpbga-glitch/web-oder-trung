@@ -9,12 +9,12 @@ import { warrantyDurationMs } from './warranty.js';
 const Money = Decimal.clone({ precision: 40 });
 
 // Read-only comparison: findings never create receipts, refunds or wallet adjustments.
-export function inspectOrderLedger(order, items, payments, refunds, returns, intents) {
+export function inspectOrderLedger(order, items, payments, refunds, returns, intents, quotes=[]) {
   const issues = [];
   const flag = (code, detail) => issues.push({ code, detail });
   const monetaryValues = [order.total_cny, order.exchange_rate, order.service_fee, order.total_vnd,
     order.paid_amount_vnd, order.refunded_amount_vnd, ...items.map((row) => row.unit_price_cny),
-    ...payments.map((row) => row.amount_vnd), ...refunds.map((row) => row.amount_vnd)];
+    ...payments.map((row) => row.amount_vnd), ...refunds.map((row) => row.amount_vnd), order.additional_fee_vnd??0];
   if (monetaryValues.some((value) => {
     try { return value == null || !new Money(value).isFinite() || new Money(value).isNegative(); }
     catch { return true; }
@@ -24,7 +24,10 @@ export function inspectOrderLedger(order, items, payments, refunds, returns, int
 
   const sum = (rows, field) => rows.reduce((value, row) => value.plus(row[field]), new Money(0));
   const cny = items.reduce((value, row) => value.plus(new Money(row.unit_price_cny).times(row.quantity)), new Money(0));
-  const expectedVnd = cny.times(order.exchange_rate).toDecimalPlaces(0).plus(order.service_fee);
+  const baseVnd = cny.times(order.exchange_rate).toDecimalPlaces(0).plus(order.service_fee);
+  const extra = new Money(order.additional_fee_vnd??0);
+  const expectedVnd = baseVnd.plus(extra);
+  if (!sum(quotes.filter((row) => row.status==='accepted'),'amount_vnd').eq(extra)) flag('ADDITIONAL_FEES_MISMATCH','Phí phát sinh khác tổng báo phí khách đã xác nhận.');
   const collected = sum(payments.filter((row) => row.status === 'completed'), 'amount_vnd');
   const refunded = sum(refunds, 'amount_vnd');
   if (!items.length) flag('EMPTY_ORDER', 'Đơn không có dòng hàng.');
@@ -51,7 +54,7 @@ export function inspectOrderLedger(order, items, payments, refunds, returns, int
     if (!request || request.status !== 'refunded') flag('REFUND_RETURN_MISMATCH', refund.id);
     const item = items.find((row) => row.id === request?.order_item_id);
     const limit = item && cny.gt(0) ? new Money(item.unit_price_cny).times(request.quantity)
-      .times(order.total_vnd).div(cny).floor() : new Money(0);
+      .times(new Money(order.total_vnd).minus(extra)).div(cny).floor() : new Money(0);
     if (new Money(refund.amount_vnd).gt(limit)) flag('REFUND_ITEM_LIMIT', refund.id);
   }
   for (const request of returns) {
@@ -78,7 +81,8 @@ export function inspectOrderLedger(order, items, payments, refunds, returns, int
   return {
     consistent: issues.length === 0,
     totals: { total_cny: cny.toNumber(), total_vnd: expectedVnd.toNumber(), collected_vnd: collected.toNumber(),
-      refunded_vnd: refunded.toNumber(), net_collected_vnd: collected.minus(refunded).toNumber() },
+      refunded_vnd: refunded.toNumber(), net_collected_vnd: collected.minus(refunded).toNumber(),
+      ...(extra.gt(0) && {base_total_vnd:baseVnd.toNumber(),additional_fee_vnd:extra.toNumber()}) },
     issues,
   };
 }
@@ -96,7 +100,8 @@ export function reconcileOrder(session, orderId) {
     const refunds = await db.listOrderRefunds(id);
     const returns = await db.listReturns(id);
     const intents = await db.listIntents(id);
+    const quotes = await db.listQuotes(id);
     return { order_id: id, order_code: order.order_code, checked_at: await db.now(),
-      ...inspectOrderLedger(order, items, payments, refunds, returns, intents) };
+      ...inspectOrderLedger(order, items, payments, refunds, returns, intents, quotes) };
   });
 }

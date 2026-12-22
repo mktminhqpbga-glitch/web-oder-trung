@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { pool } from '../config/database.js';
+import { needsProductReview } from './productData.js';
 
 const productFields = `id, source_url, platform, category, title_cn, title_vi, description_cn,
   description_vi, price_cny, created_at, localized_at, images_json AS images, skus_json AS skus,
@@ -9,6 +10,23 @@ const productFields = `id, source_url, platform, category, title_cn, title_vi, d
 const catalogFields = ['title_vi', 'description_vi', 'category', 'price_cny', 'is_active'];
 
 const postgresStore = {
+  async listProductReviews(offset, client) {
+    return (await client.query(
+      `SELECT ${productFields} FROM products
+       WHERE (crawl_info_json @> '{"fallback_used":true}' OR crawl_info_json @> '{"blocked_or_unfetchable":true}')
+         AND crawl_info_json->>'reviewed_at' IS NULL
+       ORDER BY created_at, id LIMIT 21 OFFSET $1`, [offset])).rows;
+  },
+
+  async reviewProduct(product, client) {
+    const { id, title_vi, price_cny, images, skus, image_cn_warnings_json, crawl_info_json } = product;
+    return (await client.query(
+      `UPDATE products SET title_vi=$2, price_cny=$3, images_json=$4, skus_json=$5,
+          skus_vi_json=$5, image_cn_warnings_json=$6, crawl_info_json=$7
+       WHERE id=$1 RETURNING ${productFields}`,
+      [id, title_vi, price_cny, JSON.stringify(images), JSON.stringify(skus),
+        JSON.stringify(image_cn_warnings_json), JSON.stringify(crawl_info_json)])).rows[0];
+  },
   async saveProduct(product, client = pool, insertOnly = false) {
     const conflict = insertOnly ? 'DO NOTHING' : `DO UPDATE SET
          platform = EXCLUDED.platform, category = EXCLUDED.category,
@@ -45,14 +63,16 @@ const postgresStore = {
     return row;
   },
 
-  async listCatalog({ category, term, limit, offset, includeInactive }, client) {
+  async listCatalog({ category, term, limit, offset, includeInactive, sort }, client) {
     const { rows } = await client.query(
       `SELECT ${productFields} FROM products
        WHERE ($5::boolean OR is_active) AND source_type = 'admin_catalog'
          AND ($1::text IS NULL OR category = $1)
          AND ($2::text = '' OR strpos(lower(concat_ws(' ', title_vi, title_cn, description_vi, description_cn)), lower($2)) > 0)
-       ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
-      [category, term, limit, offset, includeInactive],
+       ORDER BY CASE WHEN $6='price_asc' THEN price_cny END,
+                CASE WHEN $6='price_desc' THEN price_cny END DESC,
+                created_at DESC, id DESC LIMIT $3 OFFSET $4`,
+      [category, term, limit, offset, includeInactive, sort],
     );
     return rows;
   },
@@ -89,7 +109,8 @@ const postgresStore = {
 
   async findProducts(ids, client) {
     const { rows } = await client.query(
-      'SELECT id, price_cny, source_type, is_active FROM products WHERE id = ANY($1::uuid[]) FOR SHARE',
+      `SELECT id, price_cny, source_type, is_active, title_vi, title_cn, source_url, crawl_info_json, skus_json AS skus
+       FROM products WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE`,
       [ids],
     );
     return rows;
@@ -106,6 +127,12 @@ function saveMemoryProduct(row) {
 }
 
 const memoryStore = {
+  listProductReviews(offset) {
+    return [...productsById.values()].filter(needsProductReview)
+      .sort((a,b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+      .slice(offset, offset + 21);
+  },
+  reviewProduct: saveMemoryProduct,
   saveProduct(product, _client, insertOnly = false) {
     const previous = productsByUrl.get(product.source_url);
     if (insertOnly && previous) return undefined;
@@ -132,13 +159,14 @@ const memoryStore = {
     return id ? productsById.get(id) : productsByUrl.get(sourceUrl);
   },
 
-  listCatalog({ category, term, limit, offset, includeInactive }) {
+  listCatalog({ category, term, limit, offset, includeInactive, sort }) {
+    const direction = sort === 'price_asc' ? 1 : sort === 'price_desc' ? -1 : 0;
     return [...productsById.values()]
       .filter((row) => (includeInactive || row.is_active) &&
         row.source_type === 'admin_catalog' && (!category || row.category === category))
       .filter((row) => [row.title_vi, row.title_cn, row.description_vi, row.description_cn].join(' ')
         .toLowerCase().includes(term.toLowerCase()))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
+      .sort((a, b) => direction * (a.price_cny - b.price_cny) || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
       .slice(offset, offset + limit);
   },
 

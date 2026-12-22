@@ -1,8 +1,14 @@
-# Web Oder Trung
+# MooZ — Clothing & More
 
-Backend Express nhận yêu cầu tạo đơn và gọi crawler FastAPI ở `crawler-tool/main.py` để lấy thông tin sản phẩm mẫu. Backend lưu sản phẩm và đơn hàng vào PostgreSQL theo `database/schema.sql`. Có thể chạy thử toàn bộ API với dữ liệu lưu trong bộ nhớ.
+Hệ thống order hàng Trung Quốc gồm backend Express, PostgreSQL và crawler FastAPI. Giao diện cửa hàng/khách/Admin nằm duy nhất trong `backend/public/index.html`, được backend phục vụ trực tiếp. Có thể thử bằng bộ nhớ tạm hoặc dùng PostgreSQL để giữ dữ liệu. [Kế hoạch và đánh giá hiện trạng](docs/development-plan-2026-12-15.md) · [Báo cáo phát triển](docs/development-report-2026-12-15.md) · [Rà soát điểm nối API/giao diện mới nhất](docs/operational-integration-review.md).
+
+Logo MooZ được nhúng trực tiếp trong file HTML duy nhất, dùng ở đầu/cuối trang và form tài khoản. Admin có mục **Cập nhật hệ thống**: kiểm tra commit từ repo gốc `main`, xem file thêm/sửa/xóa, cập nhật tăng dần và theo dõi khởi động lại. Không tải ZIP/clone lại repo mỗi lần; không tự chạy seed trên dữ liệu thật. Tính năng này cần thiết lập một lần trên VPS/Linux với PostgreSQL, Git, Node/npm, `pg_dump` và service quản lý tiến trình. [Hướng dẫn cài đặt và Bản đồ liên kết](docs/mooz-system-updates.md).
+
+**Banner & Chủ đề AI:** Admin chỉnh riêng từng banner, tạo chủ đề sinh 1–4 ảnh trong nền, duyệt/áp dụng hoặc cho phép tự đổi ảnh đã qua kiểm tra. Chữ là HTML, ảnh được chuẩn hóa WebP ngoài repo; thiếu gateway dùng dự phòng có cờ rõ ràng và không tự xuất bản. Kho bền vững dùng `BANNER_MEDIA_DIR` hoặc tự lấy `MOOZ_UPDATE_STATE_DIR/banner-media`. Xem [cấu hình, API, giới hạn và Bản đồ liên kết](docs/banner-management.md).
 
 ## Chạy thử
+
+**Kết nối AI qua MCP:** gói riêng `mcp-server/` cung cấp 47 tools và 4 resources qua stdio, mặc định chỉ đọc/xem trước. Thao tác tài chính có chế độ duyệt riêng, dùng xác thực Admin qua API hiện có; không sửa giao diện hoặc truy cập DB trực tiếp. Xem [cài đặt, biến môi trường, kiểm thử và Bản đồ liên kết MCP](mcp-server/README.md).
 
 Cần Node.js 22+, Python 3.10+ và, nếu dùng cơ sở dữ liệu, PostgreSQL 13+ cùng công cụ `psql`.
 
@@ -38,13 +44,13 @@ npm ci
 npm start
 ```
 
-Nếu cổng `8001` đang được dùng, đổi `--port` của crawler và cập nhật `CRAWLER_URL` trong `.env`. Backend mặc định dùng cổng `4000`. `GET /health` báo chế độ lưu trữ và trả HTTP 503 khi PostgreSQL đã được cấu hình nhưng chưa kết nối được.
+Nếu cổng `8001` đang được dùng, đổi `--port` của crawler và cập nhật `CRAWLER_URL` trong `.env` (trên Codex Cloud có thể dùng `8011`, vì `8001` dành cho hệ thống). Backend mặc định dùng cổng `4000`. `GET /health` trả `schema_version: 20261215`; trả HTTP 503 nếu DB không kết nối được hoặc chưa áp dụng phiên bản schema mới. Khi dừng bằng SIGTERM/SIGINT, backend đóng HTTP server và pool DB.
 
 ### Mở giao diện mua sắm và quản trị
 
 Sau khi khởi động backend, mở **http://localhost:4000/** trên trình duyệt. Express phục vụ `backend/public/index.html` từ cùng origin với API để cookie giỏ hàng hoạt động. Khi dùng PostgreSQL, chạy lại schema trước rồi nạp seed nếu cần sản phẩm mẫu. Chế độ bộ nhớ tạm có bốn món mẫu để thử giao diện.
 
-Sửa CSS, các khối Khách/Admin và nội dung **Cách thức & Cam kết** ngay trong `backend/public/index.html`. Khối `API_BASE` và `endpoints` ở đầu script ứng dụng quản lý đường dẫn. Ảnh minh họa mẫu và bộ vẽ QR được nhúng; sản phẩm thực lấy ảnh AliCDN từ API. Dùng **Tài khoản** để lấy mã phiên và nhập token liên kết hợp lệ, rồi mở **Admin**. Công thức ký token ở mục “Gắn tài khoản và trả bằng ví” bên dưới. Admin có thể cập nhật liên hệ/Zalo trong mục **Cấu hình**.
+Sửa CSS, các khối Khách/Admin và nội dung **Cách thức & Cam kết** ngay trong `backend/public/index.html`. Khối `API_BASE` và `endpoints` ở đầu script ứng dụng quản lý đường dẫn. Ảnh minh họa mẫu và bộ vẽ QR được nhúng; sản phẩm thực lấy ảnh AliCDN từ API. Giá thẻ sản phẩm đã gồm phí dịch vụ cho một món; giỏ tính lại tổng theo số lượng và làm tròn ở cấp đơn. Phí vận chuyển được báo riêng để khách đồng ý. Nút **Đăng nhập** mở đăng nhập/tạo tài khoản; ID/token cũ nằm trong phần nâng cao. Admin đã đăng nhập có mục **Việc cần xử lý**, báo phí và đối chiếu sổ tiền ngay trong đơn.
 
 | Khu vực trong `index.html` | API và dữ liệu |
 | --- | --- |
@@ -52,6 +58,8 @@ Sửa CSS, các khối Khách/Admin và nội dung **Cách thức & Cam kết** 
 | Đơn, thanh toán, QR và bảo hành | `/api/orders` và các đường dẫn con cho lượt chuyển khoản, kiểm hàng, bảo hành và trả hàng → `transfer_intents`, `payments`, `order_inspection_reports`, `return_requests`, `refunds`. Khi mở URL QR trên trình duyệt, backend điều hướng tới khu vực kiểm hàng trong cùng file. |
 | Cách thức & Cam kết, Thông tin | Nội dung hướng dẫn, thanh toán 12 giờ, kiểm hàng, bảo hành và hỗ trợ. `GET /api/shop-info` đọc `catalog_categories` và liên hệ trong `payment_config`. |
 | Admin | API nhập link, bản nháp, sản phẩm, cấu hình và trả/hoàn tiền hiện có. `routes/shop.js` thêm API quản lý danh mục/Liên hệ, đọc đơn Admin và đối soát bằng phiên Admin. |
+| Tài khoản, báo phí và lịch sử | `/api/auth/*`, `/api/orders/:id/activity`, `/api/orders/:id/charges/:quoteId` → `users`, `revoked_sessions`, `auth_attempts`, `order_charge_quotes`, `order_events`. |
+| Việc cần xử lý Admin | `/api/admin/operations`, `/api/admin/orders/:id/activity`, `/api/admin/orders/:id/charges` và reconciliation. Các số đếm tự cập nhật, không làm mất form đang điền. |
 
 Crawler, cookie liên kết tài khoản và các bước xử lý bản nháp tự động tiếp tục dùng luồng hiện có. Mã lỗi `MAX_RETRIES_EXCEEDED` vẫn được hiển thị từ API.
 
@@ -59,7 +67,7 @@ Crawler, cookie liên kết tài khoản và các bước xử lý bản nháp t
 
 Mở nút **Chat hỗ trợ** hoặc đường dẫn `/#chat`. Khách có thể gửi ngay. Đầu khung chat nhắc rằng hội thoại cookie tạm hết hạn sau **1 tiếng tính từ tin đầu tiên**; gửi thêm tin giữ nguyên hạn đó. Chat tự cập nhật tin mới mỗi 5 giây, có nút tải tin cũ và luôn giữ ô nhập riêng phía dưới.
 
-Nút **Đăng nhập / liên kết tài khoản** mở form ID/token hiện có. Khi liên kết hợp lệ trước hạn, lịch sử chat chuyển sang tài khoản; nếu tài khoản đã có hội thoại thì hai lịch sử được gộp. Cảnh báo 1 tiếng tự ẩn. PostgreSQL giữ lịch sử tài khoản qua các lần khởi động; dữ liệu trong chế độ bộ nhớ tạm dùng để chạy thử trong phiên máy chủ.
+Nút **Tạo tài khoản / Đăng nhập** mở form thông thường, kèm phần ID/token nâng cao hiện có. Khi xác thực hợp lệ trước hạn, lịch sử chat chuyển sang tài khoản; nếu tài khoản đã có hội thoại thì hai lịch sử được gộp. Cảnh báo 1 tiếng tự ẩn. PostgreSQL giữ lịch sử tài khoản qua các lần khởi động; dữ liệu trong chế độ bộ nhớ tạm dùng để chạy thử trong phiên máy chủ.
 
 Chat khách hết hạn sẽ không còn truy cập được và tin nhắn bị xóa theo hội thoại. Backend kiểm tra hạn ở mỗi yêu cầu chat, lúc liên kết tài khoản, khi khởi động và qua tác vụ dọn mỗi phút khi chạy. Cookie mua hàng vẫn có hạn **30 ngày**. Vì vậy hết hạn chat không làm hết giỏ hay đổi quyền xem đơn.
 
@@ -75,6 +83,55 @@ API tối thiểu:
 Trong `index.html`, khối “Chat hỗ trợ trực tiếp” quản lý banner và ô nhập của Khách, cùng mục “Chat hỗ trợ” trong menu Admin. Các đường dẫn chat nằm trong `endpoints` ở đầu script ứng dụng. `routes/supportChat.js` → `controllers/supportChatController.js` → `services/supportChatService.js` → `services/supportChatStore.js` qua `commerceStore.js`, lưu trong `support_conversations` và `support_messages`. `cartService.js` chuyển quyền chat trong cùng giao dịch liên kết tài khoản. Áp dụng lại `database/schema.sql` trước khi dùng PostgreSQL.
 
 Chạy kiểm thử chat bằng `node --test backend/test/supportChat.test.js`. Đặt `SUPPORT_CHAT_TEST_DATABASE_URL` tới cơ sở dữ liệu thử nghiệm đã áp dụng schema và seed để chạy thêm PostgreSQL. Bộ kiểm thử xác minh hạn đúng 1 tiếng, xóa tin hết hạn, liên kết lịch sử, quyền Admin, phân trang và gửi lại cùng mã tin.
+
+### Tài khoản khách và đăng nhập Admin
+
+`POST /api/auth/register` nhận `{name,email,password}`; `POST /api/auth/login` nhận `{email,password}`. Email được chuẩn hóa chữ thường, mật khẩu từ 12 đến 128 ký tự được băm scrypt; không có mật khẩu mẫu hay mật khẩu gửi ngược trong API. Đăng ký công khai chỉ tạo `customer`, ví bắt đầu 0 VND. Đăng ký/đăng nhập gộp giỏ, quyền link, chat còn hạn, hồ sơ và đơn khách theo cookie trong một giao dịch. Gộp lỗi thì không cấp cookie tài khoản và không chuyển dở dữ liệu.
+
+`POST /api/auth/logout` thu hồi cookie tài khoản hiện tại trên server rồi cấp cookie khách mới; bản sao cookie tài khoản cũ cũng bị từ chối. Cookie mua hàng vẫn 30 ngày. API `/api/session/link` dùng token server vẫn được giữ để tương thích luồng liên kết trước đây.
+
+```bash
+curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" "$BASE/api/auth/register" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Khách thử","email":"customer-qa@example.test","password":"A local test passphrase 123!"}'
+curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" "$BASE/api/auth/logout" -X POST
+```
+
+Admin cần tài khoản đã có vai trò `admin` trong DB. Sau khi nạp seed **phát triển**, có thể đặt mật khẩu cho `admin@example.test` qua stdin, rồi đăng nhập giao diện bình thường:
+
+```bash
+read -rsp 'Mật khẩu Admin (từ 12 ký tự): ' shop_admin_password
+printf '%s' "$shop_admin_password" | node backend/scripts/set-password.js admin@example.test
+unset shop_admin_password
+```
+
+Script chỉ đặt mật khẩu tài khoản đã có; không tự tạo Admin hoặc tăng quyền. Khi vận hành, dùng email Admin thực đã được tạo bằng quyền DB, không dùng dữ liệu seed. Chưa có xác minh email hoặc khôi phục mật khẩu qua email; hỗ trợ đặt lại bằng quy trình vận hành này. Khi xử lý sự cố mất khóa/phiên, xoay `SESSION_COOKIE_SECRET` sẽ vô hiệu toàn bộ cookie đã ký.
+
+Các endpoint xác thực giới hạn 10 lần/IP/email và 120 lần/IP mỗi 15 phút, trả 429 cùng `Retry-After`. Thao tác API có Origin khác host bị từ chối. Khi đặt `NODE_ENV=production`, bắt buộc PostgreSQL, `SESSION_COOKIE_SECRET` ít nhất 32 ký tự và `SESSION_COOKIE_SECURE=true` qua HTTPS. Chỉ đặt `TRUST_PROXY_HOPS` đúng số proxy tin cậy phía trước (mặc định 0); cấu hình giới hạn lưu lượng và log ở reverse proxy phù hợp tải thực.
+
+### Báo phí cân nặng, nội địa Trung và lịch sử đơn
+
+| API | Chức năng |
+| --- | --- |
+| `POST /api/admin/orders/:id/charges` | Admin lập báo phí: `reference_code`, `weight_kg`, `domestic_shipping_cny`, `rate_per_kg_vnd`, `other_fee_vnd`, `reason`. Các giá trị thiếu dùng 0; tổng phải dương. |
+| `POST /api/orders/:id/charges/:quoteId` | Chủ đơn gửi `{action:"accept"}` để đồng ý hoặc `{action:"cancel"}` để yêu cầu kiểm tra lại, giữ tổng cũ. |
+| `POST /api/admin/orders/:id/charges/:quoteId` | Admin chỉ được hủy báo phí đang chờ, không xác nhận thay khách. |
+| `GET /api/orders/:id/activity` | Chủ đơn đọc timeline và báo phí; `offset` phân trang 50 sự kiện. Có `server_time` để đồng bộ countdown. |
+| `GET /api/admin/orders/:id/activity` | Admin đọc timeline và báo phí của đơn vận hành. |
+| `GET /api/admin/operations` | Số đếm và danh sách việc đang chờ: chuyển khoản, trả hàng, báo lỗi QR, báo phí; thêm số chat đang lưu và lượt quá hạn. |
+
+```bash
+curl -fsS -b "$ADMIN_JAR" "$BASE/api/admin/orders/$order_id/charges" \
+  -H 'Content-Type: application/json' \
+  -d '{"reference_code":"shipping-quote-001","weight_kg":1.25,"domestic_shipping_cny":6.5,"rate_per_kg_vnd":30000,"other_fee_vnd":2500,"reason":"Cân thực tế, phí nội địa và đóng gói"}'
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/activity"
+```
+
+Giữ nguyên reference khi gửi lại cùng báo phí. Mỗi đơn có tối đa một báo phí đang chờ; muốn thay thì hủy bản cũ. Số tiền bằng `round(phí nội địa × tỷ giá snapshot) + round(kg × VND/kg) + phí khác`. CNY 2 chữ số thập phân, kg 3 chữ số, VND nguyên. Chỉ khi chủ đơn đồng ý, backend mới cộng vào `additional_fee_vnd` và `total_vnd`; `base_total_vnd` vẫn là tiền hàng/phí dịch vụ đã chốt. Báo phí đã chấp nhận không sửa/hủy lại được. Không đổi tổng khi có lượt chuyển khoản đang mở, đơn đã giao/hủy hoặc đã hoàn tiền. Đơn đã trả đủ có thể trở lại partial đúng phần phí mới còn thiếu.
+
+Timeline được ghi cùng transaction cho tạo đơn, báo chuyển khoản, thực thu, trạng thái giao, kiểm hàng, bảo hành, trả/hoàn và báo phí. Giao diện kiểm tra cập nhật mỗi 15 giây, báo có thay đổi rồi cho tải lại; giữ form đang điền. Chat tiếp tục chu kỳ riêng 5 giây. Đây là thông báo trong website, chưa gửi SMS/email/Zalo tự động.
+
+Hoàn theo dòng hàng chỉ phân bổ `base_total_vnd`; không tự hoàn phí vận chuyển phát sinh. Khoản vận chuyển đã thực hiện cần đối chiếu theo chính sách shop. Reconciliation kiểm thêm `ADDITIONAL_FEES_MISMATCH` nếu tổng phí khác các báo phí đã chấp nhận. Bản này chưa có API nạp ví; ví dùng số dư đã có và khoản hoàn về ví gốc. Không thay số dư trực tiếp để giả lập giao dịch vận hành.
 
 ### Khách dán link xem trước
 
@@ -98,7 +155,22 @@ Các ngành hàng hợp lệ gồm `fashion`, `home_living`, `accessories`, `ele
 
 Sản phẩm mới có nguồn `customer_link` và chỉ phiên đã dán link hoặc tài khoản đã liên kết được xem qua `GET /api/products/:id` và đặt mua. Dùng cùng tệp cookie khi thêm vào giỏ hoặc chốt đơn. Khi gắn tài khoản, quyền truy cập link đi cùng giỏ. API dùng lại dữ liệu đã lưu cho cùng URL; Admin có thể nhập lại để cập nhật danh mục. Nếu URL đã có trong danh mục công khai thì phản hồi dùng sản phẩm đó. Endpoint cũ `POST /api/products/crawl` dùng cùng công tắc và quyền truy cập.
 
-Khi crawler trả dữ liệu mẫu, `fallback_used` và `fallback_reason` cho biết lý do, chẳng hạn `crawler_not_configured` hoặc `source_unavailable`. Giá VND của dữ liệu dự phòng được tính từ giá mẫu.
+### Xác minh nguồn hàng và giá trước khi bán
+
+Crawler đi kèm hiện trả mẫu khi chưa có kết nối nguồn thật. Trong `NODE_ENV=production`, backend luôn chặn đặt sản phẩm dự phòng chưa duyệt. Để thử quy trình này ở máy phát triển, đặt `REQUIRE_PRODUCT_REVIEW=true`. Nếu tắt trong môi trường phát triển, dữ liệu mẫu vẫn dùng được để thử giỏ và thanh toán như trước.
+
+1. Khách dán link ở **Tự dán link order**. Nếu `purchase_blocked=true`, trang chỉ báo chờ xác minh. Cả thêm giỏ, chốt giỏ và tạo đơn trực tiếp đều kiểm tra ở server.
+2. Admin mở **Sản phẩm & Danh mục → Link chờ xác minh**, đối chiếu link gốc, nhập tên và đơn giá CNY thật, danh sách mẫu cùng giá và URL ảnh HTTPS AliCDN nếu có. Ảnh mới đi qua quét OCR. Không có ảnh thì hiển thị chỗ trống có nhãn. Khi nhập hàng danh mục, sản phẩm mẫu mới ở trạng thái ẩn, cần bật riêng sau khi duyệt.
+3. Khách trở lại **Link của bạn** và chọn **Tải kết quả mới**. Link riêng không tự vào danh mục. Khi tắt công tắc tự dán link, danh sách này cũng tạm đóng. Mỗi phiên hoặc tài khoản chỉ thấy những link mình có quyền. Việc gắn tài khoản tiếp tục chuyển quyền theo cơ chế cũ.
+4. `fallback_used` và `fallback_reason` giữ xuất xứ dữ liệu. `reviewed_at` ghi thời điểm shop xác minh. Nếu hai Admin cùng duyệt, chỉ yêu cầu đầu tiên thành công. Nhập lại bằng kết quả mẫu không ghi đè hàng đã duyệt.
+
+| API | Hành vi |
+| --- | --- |
+| `GET /api/products?sort=price_asc` | Hỗ trợ `newest`, `price_asc`, `price_desc` cùng `q`, `category`, `limit`, `offset`. Dùng `has_more` để đổi trang. |
+| `GET /api/products/my-links?offset=0` | 10 link riêng mỗi trang. Mục chờ duyệt không hiển thị giá mẫu trong chế độ kiểm tra. |
+| `GET /api/admin/product-reviews?offset=0` | Admin đọc 20 mục chờ duyệt, ưu tiên mục cũ. |
+| `POST /api/admin/product-reviews/:id` | Ví dụ `{"confirmed":true,"title_vi":"Túi đeo vai","price_cny":42.5,"skus":["Đen","Nâu"],"images":[]}`. Giá dương, tối đa 100 mẫu và 10 URL ảnh khác nhau. |
+| `GET /api/admin/orders?q=WD-000001` | Tìm mã đơn, tên hoặc điện thoại trên toàn bộ đơn trước khi phân trang. Khách tìm theo mã trong đơn của chính mình. |
 
 ### Danh mục sản phẩm và cấu hình Admin
 
@@ -122,7 +194,7 @@ curl -fsS -b "$ADMIN_JAR" -X PUT "$BASE/api/admin/product-config" \
   -H 'Content-Type: application/json' -d '{"customer_custom_link_enabled":false}'
 ```
 
-Admin có thể dùng `publish:true` để đưa sản phẩm lên danh mục ngay sau khi kiểm tra dữ liệu nguồn, hoặc nhập ở chế độ ẩn để rà cảnh báo trước. Đặt `is_active:false` để ẩn và dừng nhận đơn mới cho sản phẩm đó. Công tắc link khách mặc định bật. Khi tắt, API trả HTTP 409 cho xem trước và đặt sản phẩm `customer_link`, gồm cả món đã nằm trong giỏ trước đó. Danh mục công khai và Admin nhập link vẫn hoạt động; khách vẫn có thể xóa món trong giỏ hoặc xem đơn cũ.
+Admin có thể dùng `publish:true` cho hàng có dữ liệu thật, hoặc nhập ở chế độ ẩn để rà cảnh báo trước. Đặt `is_active:false` để ẩn và dừng nhận đơn mới cho sản phẩm đó. Công tắc link khách mặc định bật. Khi tắt, API trả HTTP 409 cho xem trước và đặt sản phẩm `customer_link`, gồm cả món đã nằm trong giỏ trước đó. Danh mục công khai và Admin nhập link vẫn hoạt động; khách vẫn có thể xóa món trong giỏ hoặc xem đơn cũ.
 
 ### Đặt hàng trực tiếp từ danh sách món
 
@@ -141,6 +213,12 @@ Crawler trả `unknown` cho tên miền ngoài 1688, Taobao và Tmall. Backend t
 Bộ khung hiện phục vụ phát triển cục bộ với crawler mẫu.
 
 ## Giỏ hàng, chốt đơn và thanh toán
+
+**Nâng cấp DB đang có** — Chạy [migration bổ sung tên và link hàng](database/migrations/20261218_001_order_item_details.sql) trước khi chạy backend mới hoặc dùng trình cập nhật Admin. Bản cài mới dùng `database/schema.sql`. Không chạy seed trên dữ liệu bán hàng thật. Health trả 503 nếu thiếu hai cột mới. Đơn cũ thiếu bản chụp sẽ dùng tên và link hiện có khi xem chi tiết.
+
+Giao diện gửi `cart_id`, `checkout_revision` lấy từ `GET /api/cart` và `recipient` trong một lần gọi `POST /api/checkout`. Backend khóa giỏ, kiểm tra dòng hàng, ghi chú, giá, tỷ giá và phí. Nếu phiên bản thay đổi, API trả 409 để khách xem lại. Khi thành công, hồ sơ người nhận và thông tin giao cho đơn được lưu trong cùng giao dịch. Gửi lại cùng giỏ sẽ trả đơn cũ, không ghi đè hồ sơ. Client cũ không truyền phiên bản vẫn dùng chính sách lấy giá hiện tại khi chốt.
+
+`POST /api/cart/items` với `increment:true` cộng số lượng vào mẫu đã có. Khi bỏ qua `note`, ghi chú cũ được giữ. Dùng PATCH để thay số lượng hoặc xóa ghi chú. Tên, link nguồn, mẫu, số lượng, đơn giá và ghi chú được chốt theo dòng hàng. Khi đổi tên hoặc ẩn sản phẩm, đơn cũ và danh sách kiểm QR vẫn nhận diện được từng món.
 
 Nếu dùng PostgreSQL, chạy lại `database/schema.sql` trước khi khởi động backend. Seed có hồ sơ người nhận, một giỏ và một đơn đặt cọc mẫu. Chế độ bộ nhớ tạm có khách mẫu `00000000-0000-4000-8000-000000000001` với ví 500.000 VND. Hai chế độ mặc định bật thanh toán sau và tắt chuyển khoản cho đến khi Admin nhập tài khoản nhận tiền.
 
@@ -163,9 +241,10 @@ cart=$(curl -fsS -b "$COOKIE_JAR" "$BASE/api/cart/items" \
   -d "{\"product_id\":\"$PRODUCT_ID\",\"sku_name\":\"Màu kem\",\"quantity\":2,\"note\":\"Giao giờ hành chính\"}")
 printf '%s\n' "$cart"
 cart_id=$(node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).id' <<< "$cart")
+revision=$(node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).checkout_revision' <<< "$cart")
 
 order=$(curl -fsS -b "$COOKIE_JAR" "$BASE/api/checkout" \
-  -H 'Content-Type: application/json' -d "{\"cart_id\":\"$cart_id\"}")
+  -H 'Content-Type: application/json' -d "{\"cart_id\":\"$cart_id\",\"checkout_revision\":\"$revision\"}")
 printf '%s\n' "$order"
 order_id=$(node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).id' <<< "$order")
 curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/payment-method" \
@@ -175,7 +254,7 @@ curl -fsS -b "$COOKIE_JAR" "$BASE/api/orders/$order_id/payment-method" \
 
 `POST /api/cart/items` đặt số lượng theo cặp sản phẩm và SKU. Dùng `DELETE /api/cart/items/:itemId` với ID dòng trong giỏ để xóa món. Giá trong giỏ là tạm tính. Khi chốt, backend đọc lại giá sản phẩm, lưu giá từng dòng cùng tỷ giá, phí và tổng VND, rồi đóng giỏ trong cùng giao dịch. Gửi `cart_id` khi chốt và giữ nguyên ID đó nếu cần thử lại. Yêu cầu đầu tiên tạo đơn và trả HTTP 201. Yêu cầu lặp trả HTTP 200 cùng đơn đã tạo và `replayed: true`, kể cả khi đã có giỏ mới. Cookie khác chỉ lấy được đơn nếu đã liên kết đúng tài khoản sở hữu đơn.
 
-`GET /api/recipient` đọc hồ sơ theo cookie hoặc tài khoản. Khi chọn phương thức lần đầu, đơn lưu tên, điện thoại và địa chỉ bắt buộc. Zalo là trường tùy chọn. `copy_phone_to_zalo: true` dùng số đã chuẩn hóa của `phone`. Các lần sửa hồ sơ sau đó áp dụng cho đơn chưa lưu thông tin người nhận.
+`GET /api/recipient` đọc hồ sơ theo cookie hoặc tài khoản. Nếu chưa chốt người nhận ở bước checkout, đơn lưu tên, điện thoại và địa chỉ khi chọn phương thức lần đầu. Zalo là trường tùy chọn. `copy_phone_to_zalo: true` dùng số đã chuẩn hóa của `phone`. Các lần sửa hồ sơ sau đó áp dụng cho đơn chưa lưu thông tin người nhận.
 
 ### Bật chuyển khoản và đặt mã đơn từ Admin
 
@@ -297,15 +376,23 @@ Chỉ số mục bắt đầu từ 0 trong `checklist_items_json`. Chỉ mục `
 
 Hoàn tiền giới hạn theo số lượng trả, phần giá trị VND phân bổ của dòng hàng và số đã thu trên đơn/giao dịch gốc. Với giao dịch ví, backend cộng vào ví đã thanh toán. Với chuyển khoản hoặc thanh toán thủ công, Admin ghi nhận sau khi hoàn tiền qua kênh thực tế. Mỗi yêu cầu có một khoản hoàn; gửi lại cùng mã và dữ liệu trả bản ghi cũ. Sau khi có khoản hoàn, đơn dừng thu thêm và hiển thị `refunded_amount_vnd` cùng `net_paid_amount_vnd`.
 
+Màn hoàn tiền đọc `GET /api/admin/orders/:id/returns/:returnId/refund-options` để lấy từng giao dịch gốc và hạn mức thực còn lại. API này chỉ đọc, yêu cầu Admin, không giữ chỗ hoặc ghi nhận tiền; POST hoàn tiền vẫn kiểm tra lại trong transaction. Giao dịch đã hoàn hết không còn trong lựa chọn. Hoàn ngân hàng/thủ công yêu cầu tích đã thực hiện hoàn; hoàn ví đi về ví gốc theo API hiện có.
+
+Giỏ kiểm tra mới sản phẩm/giá, chặn chốt khi món đã ẩn, link khách bị tắt hoặc chưa xác nhận giá mới. Thông tin người nhận đã chốt hiển thị chỉ đọc; form chưa chốt đọc hồ sơ hiện tại và ghi rõ phạm vi lưu. Đơn 0 VND có bước xác nhận bằng thanh toán sau khi phương thức này đang bật. Khi các phương thức bị tắt, website báo rõ và giữ đơn; QR quá hạn được ẩn và ngừng cho báo chuyển khoản, kèm nút tải lại để tạo lượt mới.
+
 ### Chạy kiểm thử
 
 Từ thư mục gốc, chạy `npm test --prefix backend` (hoặc `node --test backend/test/*.test.js`). Không có biến DB kiểm thử thì các ca bộ nhớ tạm chạy ngay, các bộ PostgreSQL được bỏ qua có lý do.
 
-Để chạy đầy đủ trên PostgreSQL 16, tạo hai cơ sở dữ liệu **kiểm thử mới**, áp dụng `database/schema.sql` và `database/seed.sql` cho cả hai. Đặt `COMMERCE_TEST_DATABASE_URL` tới DB thứ nhất, `SUPPORT_CHAT_TEST_DATABASE_URL` có thể dùng cùng DB đó, và `INTEGRITY_TEST_DATABASE_URL` tới DB thứ hai, rồi chạy cùng lệnh. Các bộ này tạo đơn, sử dụng ví mẫu và thay đổi cấu hình; dùng DB mới cho lần chạy tiếp theo để giữ số dư fixture ban đầu. URL kiểm thử được truyền thẳng vào tiến trình con, không thay đổi `DATABASE_URL` vận hành.
+CI tạo sáu DB kiểm thử PostgreSQL 16 riêng và áp dụng schema cùng seed cho từng DB. Dùng `COMMERCE_TEST_DATABASE_URL` và `SUPPORT_CHAT_TEST_DATABASE_URL` chung DB commerce. Đặt `INTEGRITY_TEST_DATABASE_URL`, `OPERATIONS_TEST_DATABASE_URL`, `BANNER_TEST_DATABASE_URL`, `PURCHASE_TEST_DATABASE_URL` và `MCP_TEST_DATABASE_URL` vào năm DB còn lại. Đặt `BROWSER_EXECUTABLE` trỏ đến Chromium. Dùng DB thử mới cho mỗi lần chạy. Xem [.github/workflows/ci.yml](.github/workflows/ci.yml) và [bộ kiểm thử mua hàng](backend/test/purchase.test.js).
+
+Có Chromium cài sẵn thì thêm `BROWSER_EXECUTABLE=/usr/bin/chromium` để chạy hai ca trình duyệt ở 1280px/390px. Hoặc chạy `cd backend` và `npx playwright-core install --with-deps chromium` trong môi trường cho phép cài browser; đường dẫn lấy bằng `node -e 'console.log(require("playwright-core").chromium.executablePath())'`. Đặt `BROWSER_ARTIFACT_DIR` để lưu ảnh kiểm tra ngoài thư mục frontend. Nếu thiếu browser/DB, các bộ tương ứng được bỏ qua có lý do. Workflow `.github/workflows/ci.yml` chuẩn bị đủ PostgreSQL 16 và Chromium trên GitHub Actions.
 
 `commerce.test.js` kiểm tra danh mục, link riêng, chốt đơn và đua thanh toán/hoàn tiền. `supportChat.test.js` kiểm tra gửi/nhận, hạn cố định 1 giờ, quyền Admin, phân trang và gộp lịch sử. `integrity.test.js` bổ sung điểm ghép giữa các service, hoàn tác liên kết tài khoản, khóa chốt đơn trực tiếp với gộp tài khoản, snapshot người nhận/giá, ràng buộc SQL và đối chiếu sổ tiền. `financialIntegrity.test.js` đối chiếu phép làm tròn bằng số nguyên chính xác; hai bộ deadline kiểm tra sát mốc 12 giờ và 360 giờ.
 
-Kết quả rà soát và bản đồ đầy đủ: [docs/backend-audit-2026-12-11.md](docs/backend-audit-2026-12-11.md).
+`operations.test.js` kiểm tra tài khoản, rollback, báo phí/thu tiền đồng thời, đối chiếu, readiness và bootstrap Admin. `storefront.test.js` chạy toàn luồng qua UI; `deployment.test.js` kiểm tra điều kiện production. `structure.test.js` kiểm tra import ứng dụng không tự mở server/chạy cleanup và đối chiếu 85 cặp endpoint/phương thức HTTP từ cấu hình trong file HTML duy nhất. `systemUpdate.test.js` kiểm tra Git tăng dần, tiến trình HTTP thật, npm offline/ignore-scripts, lỗi và phục hồi, migration PostgreSQL, quyền Admin và listener bảo trì. `banners.test.js`/`bannerUi.test.js` kiểm tra Banner/AI, duyệt/auto-update, queue/lease/giới hạn, ảnh lỗi và responsive. Kết quả mới nhất: [Banner & Chủ đề AI — 118/118 đạt](docs/banner-management.md). Báo cáo nền: [MooZ/updater](docs/mooz-system-updates.md), [cấu trúc và luồng](docs/structure-flow-review.md), [phát triển ngày 15/12](docs/development-report-2026-12-15.md), [điểm nối vận hành](docs/operational-integration-review.md) và [backend audit ngày 11/12](docs/backend-audit-2026-12-11.md).
+
+API Admin cập nhật liên hệ/danh mục từ chối đối tượng rỗng, mảng và khóa không hợp lệ để tránh mất cấu hình khi gửi nhầm payload. `PUT /api/admin/shop-info` nhận `name`, `phone`, `zalo`, `email`; muốn xóa thông tin thì gửi rõ các trường chuỗi rỗng. `PATCH /api/admin/categories/:slug` chỉ nhận `name` và/hoặc `is_active` kiểu boolean, không đổi slug. Chat giữ tính chống trùng khi gửi lại cùng `client_message_id` và nội dung sau khi gộp tài khoản hợp lệ; tin mới từ form thuộc hội thoại cũ vẫn bị chặn. Hạn chat khách vẫn cố định từ tin đầu tiên.
 
 ### Đối chiếu tiền và tính toàn vẹn
 
@@ -324,6 +411,9 @@ Việc tạo đơn trực tiếp và gộp tài khoản dùng chung khóa phiên
 | Luồng | Route, service và dữ liệu |
 | --- | --- |
 | Phiên và giỏ | `routes/commerce.js` → `middleware/session.js` → `controllers/commerceController.js` → `services/cartService.js` → `carts`, `cart_items`, `users`. |
+| Xác minh link | Trong `backend/public/index.html`, `linksPage`, `reviewQueue` và `adminProducts` gọi `routes/products.js` → `productController.js` → `productService.js` → `catalogStore.js` và `store.js`. Hàng chờ lấy từ `products.crawl_info_json`, lịch sử riêng theo `customer_link_access`. `productData.js` cung cấp cùng quy tắc chặn cho xem trước và đặt hàng. |
+| Chốt giỏ trên web | `cartPage` và form checkout → `routes/commerce.js` → `commerceController.js` → `cartService.js`, `recipientService.js`, `orderService.js` → `commerceStore.js` và `checkoutStore.js`. Giá đọc dưới khóa, lưu `carts`, `cart_items`, `recipient_profiles`, `orders`, `order_items` và `order_events`. |
+| Đơn và kiểm hàng | `ordersPage`, `adminOrders`, `orderLine`, `adminClaims` → `routes/shop.js` và `routes/afterSales.js` → `orderTrackingService.js` và `afterSalesStore.js`. Tên hàng ở từng dòng đơn, checklist QR và `order_inspection_reports.checklist_items_json`. |
 | Danh mục và link khách | `routes/products.js` → `productController.js` → `productService.js`, `catalogStore.js` và `store.js` → `products`, `customer_link_access`, `payment_config`. `cartService.js` và `orderService.js` kiểm tra quyền mua trước khi lưu giá và nguồn trên `order_items`. |
 | Người nhận và cấu hình | `routes/checkoutPayment.js` → `controllers/transferController.js` → `recipientService.js` / `paymentConfigService.js` → `recipient_profiles`, `payment_config`, `users`. |
 | Chốt đơn | `/api/checkout` hoặc `POST /api/orders` → `orderService.js` lấy mã từ cấu hình và `order_code_seq`, đọc giá `products` rồi ghi `orders` và `order_items`. |
@@ -335,8 +425,11 @@ Việc tạo đơn trực tiếp và gộp tài khoản dùng chung khóa phiên
 | Danh mục, liên hệ | `routes/shop.js` → `catalogStore.js` / `checkoutStore.js` → `catalog_categories`, `payment_config.shop_contact`. `pagination.js` dùng chung cho danh mục, danh sách đơn Admin và chat. |
 | Chat và liên kết tài khoản | `routes/supportChat.js` → `supportChatController.js` → `supportChatService.js` / `supportChatStore.js` → `support_conversations`, `support_messages`. `cartService.js` gộp lịch sử, quyền link và giỏ cùng giao dịch. Cookie mua hàng 30 ngày, chat khách 1 giờ từ tin đầu tiên. |
 | Thu thập và Việt hóa | `crawler-tool/` tiếp tục cấp dữ liệu cho `/api/products/crawl`. Vòng lặp `localization_drafts` tiếp tục xuất bản vào `products` qua store sản phẩm hiện có. |
+| Tài khoản và thu hồi phiên | `routes/accounts.js` → `accountController.js` → `accountService.js`, `accountStore.js`, `cartService.js` → `users.password_hash`, `revoked_sessions`, `auth_attempts`, dữ liệu khách được gộp trong cùng `withCommerce`. |
+| Báo phí / lịch sử / việc Admin | `routes/operations.js` → `operationsController.js` → `operationsService.js`, `operationsStore.js` → `order_charge_quotes`, `order_events`, `orders.additional_fee_vnd`, các hàng việc từ bảng nghiệp vụ hiện có. |
+| Schema / vận hành / CI | `database/schema.sql` → `app_schema_versions`; `app.js` → readiness và graceful shutdown; `scripts/set-password.js` → đặt mật khẩu tài khoản đã có; workflow CI → toàn bộ test. |
 
-Đợt rà soát backend không sửa `backend/public/index.html`, `crawler-tool/`, hay vòng lặp trong `localizationDraftService.js` / `localizationDraftStore.js`. Các cấu trúc phản hồi API đang dùng bởi giao diện được giữ nguyên; API đối chiếu được thêm riêng cho Admin.
+Đợt phát triển ngày 15/12 nâng cấp trực tiếp **duy nhất** `backend/public/index.html`; không tạo file frontend khác. Giữ nguyên `crawler-tool/`, các service vòng lặp Việt hóa, giới hạn retry và các mốc 12h / 360h / chat 1h / cookie 30 ngày. Các API cũ vẫn hoạt động; bổ sung trường và endpoint phục vụ tài khoản/phí/lịch sử. Bản đồ chi tiết và giới hạn vận hành nằm trong báo cáo mới nhất.
 
 ## Việt hóa bản nháp hàng loạt
 

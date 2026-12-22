@@ -12,7 +12,9 @@ export function postgresAfterSales(client) {
       );
     },
     getOrderItems(id) {
-      return many('SELECT id, product_id, sku_name, quantity, unit_price_cny, note, source_type FROM order_items WHERE order_id = $1 ORDER BY id', [id]);
+      return many(`SELECT i.id, i.product_id, i.sku_name, i.quantity, i.unit_price_cny, i.note, i.source_type,
+        COALESCE(i.product_title,p.title_vi,p.title_cn) AS product_title, COALESCE(i.source_url,p.source_url) AS source_url
+        FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id = $1 ORDER BY i.id`, [id]);
     },
     setFulfillment(id, status, deliveredAt) {
       return one(

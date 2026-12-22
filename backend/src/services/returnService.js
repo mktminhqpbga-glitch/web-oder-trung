@@ -75,6 +75,7 @@ export function requestReturn(session, orderId, input) {
       order_id: id, order_item_id: itemId, cookie_session_id: session.cookieSessionId, user_id: session.userId,
       quantity, reason, inspection_report_id: reportId, inspection_item_index: index,
     });
+    await db.addOrderEvent(id,'return:'+row.id,'return_requested','Đã nhận yêu cầu trả hàng của bạn, shop sẽ kiểm tra và phản hồi.');
     return { return_request: publicReturn(row), replayed: false };
   });
 }
@@ -98,14 +99,57 @@ export function reviewReturn(session, orderId, returnId, input) {
     const row = await getReturn(db, id, requestId);
     if (row.status === status) return { return_request: publicReturn(row) };
     if (row.status !== 'requested') throw new HttpError(409, 'Yêu cầu đã được xử lý.');
-    return { return_request: publicReturn(await db.setReturnStatus(row.id, status, note)) };
+    const updated=await db.setReturnStatus(row.id, status, note);
+    await db.addOrderEvent(id,'return-'+status+':'+row.id,'return_'+status,
+      status==='approved' ? 'Shop đã duyệt yêu cầu trả hàng.' : 'Shop đã phản hồi từ chối yêu cầu trả hàng.' + (note ? ' '+note : ''));
+    return { return_request: publicReturn(updated) };
   });
 }
 
 function refundLimit(order, item, quantity) {
   if (Number(order.total_cny) === 0) return 0;
-  return new Money(item.unit_price_cny).times(quantity).times(order.total_vnd)
+  return new Money(item.unit_price_cny).times(quantity).times(new Money(order.total_vnd).minus(order.additional_fee_vnd??0))
     .div(order.total_cny).floor().toNumber();
+}
+
+// A read-only snapshot for the Admin form. POST still rechecks every limit under the order lock.
+export function refundOptions(session, orderId, returnId) {
+  const id = requireUuid(orderId, 'order_id');
+  const requestId = requireUuid(returnId, 'return_id');
+  return withCommerce(async (db) => {
+    await requireAdmin(db, session);
+    const order = await requireOrder(db, session, id, true);
+    const request = await getReturn(db, id, requestId);
+    const refunds = await db.listOrderRefunds(id);
+    const blocked = (code, reason) => ({ return_request_id: requestId, maximum_amount_vnd: 0,
+      options: [], blocked_code: code, blocked_reason: reason });
+    if (request.status === 'refunded' || refunds.some((row) => row.return_request_id === requestId)) {
+      return blocked('RETURN_ALREADY_REFUNDED', 'Yêu cầu này đã được hoàn tiền.');
+    }
+    if (request.status !== 'approved') return blocked('RETURN_NOT_APPROVED', 'Cần duyệt yêu cầu trả hàng trước.');
+    const active = await db.activeIntent(id);
+    if (active && (active.status === 'pending_verification' || await db.now() < active.expires_at)) {
+      return blocked('TRANSFER_OPEN', 'Cần hủy hoặc đối soát lượt chuyển khoản đang mở trước khi hoàn tiền.');
+    }
+    const item = (await db.getOrderItems(id)).find((row) => row.id === request.order_item_id);
+    const limit = item ? Math.min(refundLimit(order, item, request.quantity),
+      Number(order.paid_amount_vnd) - Number(order.refunded_amount_vnd)) : 0;
+    const options = [];
+    for (const payment of await db.listOrderPayments(id)) {
+      if (payment.status !== 'completed') continue;
+      const paidBack = refunds.filter((row) => row.payment_id === payment.id)
+        .reduce((sum, row) => sum + Number(row.amount_vnd), 0);
+      const wallet = payment.method === 'wallet' ? await db.getUser(payment.user_id) : null;
+      const walletRoom = payment.method === 'wallet'
+        ? (wallet ? 999999999999999 - Number(wallet.wallet_balance) : 0) : 999999999999999;
+      const maximum = Math.max(0, Math.min(limit, Number(payment.amount_vnd) - paidBack, walletRoom));
+      if (maximum) options.push({ payment_id: payment.id, method: payment.method,
+        reference_code: payment.reference_code, refundable_amount_vnd: maximum });
+    }
+    if (!options.length) return blocked('NO_REFUNDABLE_BALANCE', 'Không còn số tiền hợp lệ có thể hoàn cho yêu cầu này.');
+    return { return_request_id: requestId, maximum_amount_vnd: Math.max(...options.map((row) => row.refundable_amount_vnd)),
+      options, blocked_code: null, blocked_reason: null };
+  });
 }
 
 export function refundReturn(session, orderId, returnId, input) {
@@ -157,6 +201,7 @@ export function refundReturn(session, orderId, returnId, input) {
     }
     await db.setReturnStatus(requestId, 'refunded');
     const updated = await db.setOrderRefunded(id, refunded + amount);
+    await db.addOrderEvent(id,'refund:'+refund.id,'refund_completed',`Đã ghi nhận hoàn ${amount.toLocaleString('vi-VN')} VND qua kênh thanh toán gốc.`);
     return { refund: publicRefund({
       ...refund, inspection_report_id: request.inspection_report_id, inspection_item_index: request.inspection_item_index,
     }), order: orderResponse(updated), replayed: false };

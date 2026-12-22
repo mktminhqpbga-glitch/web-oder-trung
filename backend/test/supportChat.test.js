@@ -130,6 +130,19 @@ for (const [mode, database] of [['memory', ''], ['PostgreSQL', databaseUrl]]) {
     assert.ok(claimed.messages.some((message) => message.id === sent.client_message_id));
     assert.ok(claimed.messages.some((message) => message.id === reply.client_message_id));
     assert.ok((await account.request('/api/chat')).messages.some((message) => message.body === sent.body));
+    // Retrying an accepted guest send after the transaction merged its conversation is read-only.
+    const migratedReplay = await guest.request('/api/chat/messages', 200, {
+      ...sent, conversation_id: first.conversation.id,
+    });
+    assert.equal(migratedReplay.replayed, true);
+    assert.equal(migratedReplay.message.id, sent.client_message_id);
+    assert.equal(migratedReplay.conversation.id, permanent.conversation.id);
+    assert.equal(migratedReplay.messages.length, claimed.messages.length);
+    await guest.request('/api/chat/messages', 409, { ...sent, body: 'Nội dung đã đổi sau khi gộp' });
+    await guest.request('/api/chat/messages', 409, {
+      client_message_id: randomUUID(), conversation_id: first.conversation.id, body: 'Tin mới từ form cũ',
+    });
+    await other.request('/api/chat/messages', 409, sent);
     await admin.request(prefix, 404);
     for (let number = 0; number < 52; number += 1) {
       await account.request('/api/chat/messages', 201, {

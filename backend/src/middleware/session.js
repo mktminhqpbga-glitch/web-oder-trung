@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { config } from '../config/env.js';
 import { HttpError } from '../services/httpError.js';
+import { withCommerce } from '../services/commerceStore.js';
 
 const cookieName = 'cookie_session_id';
 const maxAge = 30 * 24 * 60 * 60;
@@ -42,11 +43,18 @@ export function setSessionCookie(res, session) {
     (config.sessionCookieSecure ? '; Secure' : ''));
 }
 
-export function sessionMiddleware(req, res, next) {
+export function freshGuestSession() {
+  return { cookieSessionId: randomBytes(32).toString('hex'), userId: null };
+}
+
+export async function sessionMiddleware(req, res, next) {
   res.set('Cache-Control', 'no-store');
+  // Several mounted routers share this middleware; validate/issue one session per request.
+  if (req.shopSession) return next();
   req.shopSession = readSession(req.get('Cookie'));
+  if (req.shopSession?.userId && await withCommerce((db) => db.sessionRevoked(req.shopSession))) req.shopSession = null;
   if (!req.shopSession) {
-    req.shopSession = { cookieSessionId: randomBytes(32).toString('hex'), userId: null };
+    req.shopSession = freshGuestSession();
     setSessionCookie(res, req.shopSession);
   }
   next();

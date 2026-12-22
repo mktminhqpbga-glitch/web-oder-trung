@@ -29,6 +29,9 @@ export async function showSession(req, res) {
   res.json({
     user_id: id,
     role: user?.role ?? null,
+    name: user?.name ?? null,
+    email: user?.email ?? null,
+    wallet_balance_vnd: user ? Number(user.wallet_balance) : null,
     link_challenge: accountLinkChallenge(req.shopSession),
   });
 }

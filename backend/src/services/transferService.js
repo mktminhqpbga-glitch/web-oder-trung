@@ -121,6 +121,7 @@ export async function reportTransfer(session, orderId, intentId) {
     checkPayable(order, Number(intent.amount_vnd));
     const updated = await db.setIntentStatus(transferId, 'pending_verification', { reportedAt: now });
     await db.setOrderTransferStatus(id, updated.status);
+    await db.addOrderEvent(id,'transfer-reported:'+transferId,'transfer_reported','Bạn đã báo chuyển khoản. Đơn đang chờ shop đối soát tiền thực nhận.');
     return { intent: intentResponse(updated), replayed: false };
   });
   if (!result) throw new HttpError(409, 'Lượt chuyển khoản đã hết hạn. Hãy tạo lượt mới.');

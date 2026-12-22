@@ -6,6 +6,9 @@ import { memoryCheckout, postgresCheckout } from './checkoutStore.js';
 import { defaultCategories, memoryCatalog, postgresCatalog } from './catalogStore.js';
 import { store } from './store.js';
 import { memoryChat, postgresChat } from './supportChatStore.js';
+import { memoryAccounts, postgresAccounts } from './accountStore.js';
+import { memoryOperations, postgresOperations } from './operationsStore.js';
+import { memoryBanners, postgresBanners } from './bannerStore.js';
 
 const orderOwner = `(
   o.user_id = $1 OR (o.user_id IS NULL AND o.cookie_session_id = $2)
@@ -23,6 +26,9 @@ function postgresCommerce(client) {
     ...postgresAfterSales(client),
     ...postgresCatalog(client),
     ...postgresChat(client),
+    ...postgresAccounts(client),
+    ...postgresOperations(client),
+    ...postgresBanners(client),
     findProducts: (ids) => store.findProducts(ids, client),
 
     async lockCarts(sessions) {
@@ -71,7 +77,7 @@ function postgresCommerce(client) {
     },
 
     getUser(id) {
-      return one('SELECT id, role, wallet_balance FROM users WHERE id = $1', [id]);
+      return one('SELECT id, name, email, role, wallet_balance FROM users WHERE id = $1', [id]);
     },
 
     debitWallet(id, amount) {
@@ -97,10 +103,11 @@ function postgresCommerce(client) {
         [session.userId, session.cookieSessionId],
       );
     },
-    listAdminOrders(limit, offset) {
+    listAdminOrders(limit, offset, query) {
       return many(
-        'SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2',
-        [limit, offset],
+        `SELECT * FROM orders WHERE strpos(lower(concat_ws(' ',order_code,customer_name,phone)), lower($3::text)) > 0
+         ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2`,
+        [limit, offset, query],
       );
     },
 
@@ -131,11 +138,11 @@ function postgresCommerce(client) {
         ],
       );
       const lines = await many(
-        `INSERT INTO order_items (order_id, product_id, sku_name, quantity, unit_price_cny, note, source_type)
-         SELECT $1, i.product_id, i.sku_name, i.quantity, i.unit_price_cny, i.note, i.source_type
+        `INSERT INTO order_items (order_id, product_id, sku_name, quantity, unit_price_cny, note, source_type, product_title, source_url)
+         SELECT $1, i.product_id, i.sku_name, i.quantity, i.unit_price_cny, i.note, i.source_type, i.product_title, i.source_url
          FROM jsonb_to_recordset($2::jsonb)
-           AS i(product_id uuid, sku_name text, quantity integer, unit_price_cny numeric, note text, source_type text)
-         RETURNING id, product_id, sku_name, quantity, unit_price_cny, note, source_type`,
+           AS i(product_id uuid, sku_name text, quantity integer, unit_price_cny numeric, note text, source_type text, product_title text, source_url text)
+         RETURNING id, product_id, sku_name, quantity, unit_price_cny, note, source_type, product_title, source_url`,
         [row.id, JSON.stringify(items)],
       );
       return { ...row, items: lines };
@@ -194,6 +201,14 @@ const demoUser = '00000000-0000-4000-8000-000000000001';
 const demoAdmin = '00000000-0000-4000-8000-000000000002';
 let memoryState = {
   wallets: new Map([[demoUser, 500000], [demoAdmin, 0]]),
+  accounts: new Map([
+    [demoUser, {id:demoUser,name:'Khách mẫu',email:'customer@example.test',role:'customer',password_hash:null}],
+    [demoAdmin, {id:demoAdmin,name:'Quản trị mẫu',email:'admin@example.test',role:'admin',password_hash:null}],
+  ]),
+  revokedSessions: new Map(),
+  authAttempts: new Map(),
+  chargeQuotes: new Map(),
+  orderEvents: new Map(),
   carts: new Map(),
   cartItems: new Map(),
   orders: new Map(),
@@ -209,6 +224,8 @@ let memoryState = {
   chatConversations: new Map(),
   chatMessages: new Map(),
   chatMeta: new Map(),
+  banners: new Map(),
+  bannerTopics: new Map(),
 };
 
 function memoryCommerce(state) {
@@ -221,6 +238,9 @@ function memoryCommerce(state) {
     ...memoryAfterSales(state),
     ...memoryCatalog(state),
     ...memoryChat(state),
+    ...memoryAccounts(state),
+    ...memoryOperations(state),
+    ...memoryBanners(state),
     findProducts: (ids) => store.findProducts(ids),
     lockCarts() {
       // runMemory serializes all commerce operations.
@@ -264,7 +284,8 @@ function memoryCommerce(state) {
     },
     getUser(id) {
       return wallets.has(id) ? {
-        id, role: id === demoAdmin ? 'admin' : 'customer', wallet_balance: wallets.get(id),
+        id, name: state.accounts.get(id)?.name, email: state.accounts.get(id)?.email,
+        role: state.accounts.get(id)?.role ?? 'customer', wallet_balance: wallets.get(id),
       } : undefined;
     },
     debitWallet(id, amount) {
@@ -281,8 +302,9 @@ function memoryCommerce(state) {
       return [...orders.values()].filter((order) => ownsOrder(order, session))
         .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
     },
-    listAdminOrders(limit, offset) {
-      return [...orders.values()].sort((a, b) => b.created_at.localeCompare(a.created_at) ||
+    listAdminOrders(limit, offset, query) {
+      return [...orders.values()].filter(row => [row.order_code,row.customer_name,row.phone].filter(Boolean)
+        .join(' ').toLowerCase().includes(query.toLowerCase())).sort((a, b) => b.created_at.localeCompare(a.created_at) ||
         b.id.localeCompare(a.id)).slice(offset, offset + limit);
     },
     ordersWithExpiredTransfers(session) {
@@ -298,13 +320,14 @@ function memoryCommerce(state) {
       const row = {
         customer_name: null, phone: null, shipping_address: null, zalo_phone: null,
         payment_method_selected: null, transfer_status: null,
-        qr_check_token: randomUUID(), delivered_at: null, refunded_amount_vnd: 0,
+        qr_check_token: randomUUID(), delivered_at: null, refunded_amount_vnd: 0, additional_fee_vnd: 0,
         warranty_status: 'not_started', warranty_started_at: null, warranty_expires_at: null,
         ...order, id: randomUUID(), status: 'pending', paid_amount_vnd: 0, created_at: date(),
         items: items.map((item) => ({
           id: randomUUID(), product_id: item.product_id, quantity: item.quantity,
           sku_name: item.sku_name, unit_price_cny: item.unit_price_cny,
           note: item.note,
+          product_title: item.product_title, source_url: item.source_url,
           source_type: item.source_type,
         })),
       };

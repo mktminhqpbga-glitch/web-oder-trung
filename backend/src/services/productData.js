@@ -1,4 +1,14 @@
 import { HttpError } from './httpError.js';
+import { config } from '../config/env.js';
+
+export function needsProductReview(product) {
+  const crawl = product.crawl_info_json;
+  return Boolean((crawl?.fallback_used || crawl?.blocked_or_unfetchable) && !crawl.reviewed_at);
+}
+
+export function purchaseBlocked(product) {
+  return config.requireProductReview && needsProductReview(product);
+}
 
 export const categories = new Set(['fashion', 'home_living', 'accessories', 'electronics', 'mother_baby', 'general']);
 

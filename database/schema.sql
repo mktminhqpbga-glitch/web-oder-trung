@@ -9,6 +9,21 @@ CREATE TABLE IF NOT EXISTS users (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_normalized_idx ON users(lower(email));
+CREATE TABLE IF NOT EXISTS revoked_sessions (
+    cookie_session_id text NOT NULL,
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL,
+    PRIMARY KEY (cookie_session_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS revoked_sessions_expiry_idx ON revoked_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    key_hash text PRIMARY KEY,
+    started_at timestamptz NOT NULL,
+    attempts integer NOT NULL CHECK (attempts > 0)
+);
+
 CREATE TABLE IF NOT EXISTS support_conversations (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_key text NOT NULL UNIQUE,
@@ -261,6 +276,8 @@ CREATE TABLE IF NOT EXISTS carts (
 
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS cart_id uuid REFERENCES carts(id);
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS note text;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS product_title text;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS source_url text;
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS source_type text NOT NULL DEFAULT 'admin_catalog'
     CHECK (source_type IN ('admin_catalog', 'customer_link'));
 
@@ -436,6 +453,43 @@ CREATE INDEX IF NOT EXISTS orders_user_id_idx ON orders(user_id);
 CREATE INDEX IF NOT EXISTS order_items_order_id_idx ON order_items(order_id);
 CREATE INDEX IF NOT EXISTS order_items_product_id_idx ON order_items(product_id);
 
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS additional_fee_vnd numeric(15,0) NOT NULL DEFAULT 0
+    CHECK (additional_fee_vnd >= 0 AND additional_fee_vnd <> 'NaN'::numeric);
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_price_snapshot_check;
+
+CREATE TABLE IF NOT EXISTS order_charge_quotes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id uuid NOT NULL REFERENCES orders(id),
+    reference_code text NOT NULL CHECK (length(reference_code) BETWEEN 1 AND 128),
+    weight_kg numeric(12,3) NOT NULL CHECK (weight_kg >= 0 AND weight_kg <> 'NaN'::numeric),
+    domestic_shipping_cny numeric(15,2) NOT NULL CHECK (domestic_shipping_cny >= 0 AND domestic_shipping_cny <> 'NaN'::numeric),
+    rate_per_kg_vnd numeric(15,0) NOT NULL CHECK (rate_per_kg_vnd >= 0 AND rate_per_kg_vnd <> 'NaN'::numeric),
+    other_fee_vnd numeric(15,0) NOT NULL CHECK (other_fee_vnd >= 0 AND other_fee_vnd <> 'NaN'::numeric),
+    exchange_rate numeric(12,4) NOT NULL CHECK (exchange_rate > 0 AND exchange_rate <> 'NaN'::numeric),
+    amount_vnd numeric(15,0) NOT NULL CHECK (amount_vnd > 0 AND amount_vnd <> 'NaN'::numeric),
+    reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 1000),
+    status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','accepted','cancelled')),
+    admin_user_id uuid NOT NULL REFERENCES users(id),
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    accepted_at timestamptz,
+    UNIQUE (order_id, reference_code),
+    CHECK ((status = 'accepted') = (accepted_at IS NOT NULL)),
+    CHECK (amount_vnd = round(domestic_shipping_cny * exchange_rate) + round(weight_kg * rate_per_kg_vnd) + other_fee_vnd)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS quotes_one_proposed_idx ON order_charge_quotes(order_id) WHERE status = 'proposed';
+CREATE INDEX IF NOT EXISTS quotes_order_idx ON order_charge_quotes(order_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS order_events (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id uuid NOT NULL REFERENCES orders(id),
+    event_key text NOT NULL,
+    type text NOT NULL,
+    message text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (order_id, event_key)
+);
+CREATE INDEX IF NOT EXISTS order_events_order_idx ON order_events(order_id, created_at DESC, id);
+
 -- PostgreSQL considers numeric NaN greater than ordinary numbers: >= 0 alone
 -- does not reject it. Apply these guards to existing installations as well.
 DO $money_guards$
@@ -453,7 +507,7 @@ BEGIN
         ('payments', 'payments_finite_money_check', $$amount_vnd <> 'NaN'::numeric$$),
         ('transfer_intents', 'transfer_intents_finite_money_check', $$amount_vnd <> 'NaN'::numeric$$),
         ('refunds', 'refunds_finite_money_check', $$amount_vnd <> 'NaN'::numeric$$),
-        ('orders', 'orders_price_snapshot_check', $$total_vnd = round(total_cny * exchange_rate) + service_fee$$),
+        ('orders', 'orders_price_snapshot_check', $$total_vnd = round(total_cny * exchange_rate) + service_fee + additional_fee_vnd$$),
         ('orders', 'orders_refund_status_check', $$(payment_status = 'refunded') =
             (refunded_amount_vnd > 0 AND refunded_amount_vnd = paid_amount_vnd)$$),
         ('customer_link_access', 'customer_link_owner_check', $$owner_key = CASE WHEN user_id IS NULL
@@ -492,5 +546,85 @@ BEGIN
     END IF;
 END;
 $$;
+
+CREATE TABLE IF NOT EXISTS banner_topics (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  request_id uuid NOT NULL UNIQUE,
+  name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+  style text NOT NULL DEFAULT '' CHECK (char_length(style) <= 240),
+  placement text NOT NULL CHECK (placement IN ('hero','promo_strip')),
+  aspect_ratio text NOT NULL CHECK ((placement='hero' AND aspect_ratio='3:2') OR (placement='promo_strip' AND aspect_ratio='4:1')),
+  image_count integer NOT NULL DEFAULT 1 CHECK (image_count BETWEEN 1 AND 4),
+  status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','processing','retry_queued','ready','failed','applied')),
+  attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 2),
+  max_attempts integer NOT NULL DEFAULT 2 CHECK (max_attempts=2),
+  target_banner_id uuid,
+  target_banner_version integer,
+  auto_apply boolean NOT NULL DEFAULT false,
+  images_json jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(images_json)='array'),
+  applications_json jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(applications_json)='array'),
+  fallback_used boolean NOT NULL DEFAULT false,
+  last_error text,
+  last_error_code text,
+  lease_token uuid,
+  lease_expires_at timestamptz,
+  next_attempt_at timestamptz NOT NULL DEFAULT now(),
+  created_by uuid REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (NOT auto_apply OR (target_banner_id IS NOT NULL AND target_banner_version IS NOT NULL)),
+  CHECK (jsonb_array_length(images_json)<=image_count)
+);
+
+CREATE TABLE IF NOT EXISTS banners (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic_id uuid REFERENCES banner_topics(id),
+  title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 60),
+  label text NOT NULL DEFAULT '' CHECK (char_length(label)<=40),
+  description text NOT NULL DEFAULT '' CHECK (char_length(description)<=160),
+  cta_text text NOT NULL DEFAULT 'Khám phá ngay' CHECK (char_length(cta_text) BETWEEN 1 AND 32),
+  placement text NOT NULL CHECK (placement IN ('hero','promo_strip')),
+  sort_order integer NOT NULL DEFAULT 0 CHECK (sort_order BETWEEN 0 AND 9999),
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','inactive')),
+  action_type text NOT NULL DEFAULT 'catalog' CHECK (action_type IN ('catalog','category','custom_link','guide','internal')),
+  action_value text NOT NULL DEFAULT '',
+  starts_at timestamptz,
+  ends_at timestamptz,
+  allow_auto_update boolean NOT NULL DEFAULT false,
+  image_url text,
+  source_image_url text,
+  image_width integer,
+  image_height integer,
+  image_text_status text NOT NULL DEFAULT 'needs_review' CHECK (image_text_status IN ('clear','contains_text','needs_review')),
+  image_fit text NOT NULL DEFAULT 'cover' CHECK (image_fit IN ('cover','contain')),
+  image_focus text NOT NULL DEFAULT 'center' CHECK (image_focus IN ('center','left','right','top','bottom')),
+  theme text NOT NULL DEFAULT 'cream' CHECK (theme IN ('cream','wine','dark')),
+  reviewed_at timestamptz,
+  version integer NOT NULL DEFAULT 1 CHECK (version>=1),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at>starts_at),
+  CHECK (status<>'active' OR (
+    image_url IS NOT NULL AND image_url ~ '^/media/banners/[0-9a-f]{64}\.webp$' AND
+    reviewed_at IS NOT NULL AND image_width IS NOT NULL AND image_height IS NOT NULL AND
+    image_width>=600 AND image_height>=200 AND image_width<=4096 AND image_height<=4096 AND
+    ((placement='hero' AND image_width*2=image_height*3) OR (placement='promo_strip' AND image_width=image_height*4))
+  ))
+);
+
+CREATE INDEX IF NOT EXISTS banners_display_idx ON banners(status,placement,sort_order,id);
+CREATE INDEX IF NOT EXISTS banner_topics_queue_idx ON banner_topics(status,next_attempt_at,created_at);
+
+CREATE TABLE IF NOT EXISTS system_update_migrations (
+  id text PRIMARY KEY,
+  checksum text NOT NULL,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS app_schema_versions (
+    version integer PRIMARY KEY,
+    applied_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO app_schema_versions (version) VALUES (20261215) ON CONFLICT DO NOTHING;
 
 COMMIT;

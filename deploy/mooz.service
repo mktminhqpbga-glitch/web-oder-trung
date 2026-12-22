@@ -1,0 +1,26 @@
+[Unit]
+Description=MooZ shop and incremental update supervisor
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=mooz
+Group=mooz
+WorkingDirectory=/srv/mooz/backend
+EnvironmentFile=/etc/mooz.env
+Environment=MOOZ_ENV_FILE=/etc/mooz.env
+Environment=MOOZ_UPDATE_RESTART_SUPERVISOR=true
+ExecStart=/usr/bin/node /srv/mooz/backend/scripts/serve-managed.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

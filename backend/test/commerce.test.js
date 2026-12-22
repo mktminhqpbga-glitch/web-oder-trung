@@ -9,7 +9,8 @@ const postgresUrl = process.env.COMMERCE_TEST_DATABASE_URL;
 for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]]) {
   test(`catalog, commerce isolation, inspection returns and payment races (${mode})`, {
     skip: databaseUrl === undefined ? 'Set COMMERCE_TEST_DATABASE_URL to a seeded test database' : false,
-    timeout: 30000,
+    // This end-to-end scenario also checks DB constraints, races and backdated deadlines.
+    timeout: databaseUrl ? 90000 : 30000,
   }, async (t) => {
     const { base, previewStarted, releasePreview } = await startApp(t, databaseUrl);
     const owner = browser(base);
@@ -475,6 +476,9 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     const walletAdmin = `/api/admin/orders/${left.id}/returns/${walletReturn.id}`;
     await admin.patch(walletAdmin, { status: 'approved' });
     const walletPayment = (await member.get(leftPath + '/payments')).payments.find((row) => row.reference_code === wallet.reference_code);
+    const walletOption=(await admin.get(walletAdmin+'/refund-options')).options.find((row) => row.payment_id===walletPayment.id);
+    assert.equal(walletOption.method,'wallet');
+    assert.ok(walletOption.refundable_amount_vnd>=20000);
     const refundInput = {
       payment_id: walletPayment.id, amount_vnd: 20000, reference_code: `${run}-wallet-refund`,
     };
@@ -489,6 +493,7 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     assert.equal(walletRefund.refund.method, 'wallet');
     assert.equal(walletRefund.refund.amount_vnd, 20000);
     assert.equal(walletRefund.refund.inspection_report_id, walletInspection.id);
+    assert.equal((await admin.get(walletAdmin+'/refund-options')).blocked_code,'RETURN_ALREADY_REFUNDED');
     await admin.post(walletAdmin + '/refunds', { ...refundInput, reference_code: `${run}-refund-again` }, 409);
     await member.post(leftPath + '/payments', {
       method: 'wallet', amount_vnd: 1, reference_code: `${run}-after-refund`,

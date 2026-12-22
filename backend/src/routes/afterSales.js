@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import {
-  confirmPayment, getAdminReturns, patchFulfillment, patchInspectionReview, patchReturn, postRefund, showAdminInspections,
+  confirmPayment, getAdminReturns, getRefundOptions, patchFulfillment, patchInspectionReview, patchReturn, postRefund, showAdminInspections,
 } from '../controllers/afterSalesController.js';
 import { sessionMiddleware } from '../middleware/session.js';
 
@@ -13,3 +13,4 @@ adminAfterSalesRoutes.post('/orders/:id/payments/:paymentId/confirm', sessionMid
 adminAfterSalesRoutes.get('/returns', sessionMiddleware, getAdminReturns);
 adminAfterSalesRoutes.patch('/orders/:id/returns/:returnId', sessionMiddleware, patchReturn);
 adminAfterSalesRoutes.post('/orders/:id/returns/:returnId/refunds', sessionMiddleware, postRefund);
+adminAfterSalesRoutes.get('/orders/:id/returns/:returnId/refund-options', sessionMiddleware, getRefundOptions);

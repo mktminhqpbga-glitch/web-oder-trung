@@ -8,6 +8,7 @@ import { nextOrderCode } from './paymentConfigService.js';
 import { expireAwaitingTransfer } from './paymentLedger.js';
 import { warrantySnapshot } from './warranty.js';
 import { calculatePricing } from './pricingService.js';
+import { purchaseBlocked } from './productData.js';
 
 const Money = Decimal.clone({ precision: 40 });
 export const maxOrderItems = 100;
@@ -56,7 +57,15 @@ export async function snapshotPrices(db, items, session) {
     if (session && product.source_type === 'customer_link' && !enabled) {
       throw new HttpError(409, 'Tính năng đặt sản phẩm theo link khách hàng đang tắt.');
     }
-    return { ...item, unit_price_cny: Number(product.price_cny), source_type: product.source_type };
+    if (session && purchaseBlocked(product)) {
+      throw new HttpError(409, 'Shop cần xác minh sản phẩm và giá từ link gốc trước khi bạn đặt hàng.');
+    }
+    if (session && product.crawl_info_json?.reviewed_at && product.skus?.length &&
+        !product.skus.includes(item.sku_name)) {
+      throw new HttpError(409, 'Mẫu mã đã thay đổi. Vui lòng chọn lại từ sản phẩm.');
+    }
+    return { ...item, unit_price_cny: Number(product.price_cny), source_type: product.source_type,
+      product_title: product.title_vi || product.title_cn, source_url: product.source_url };
   });
 }
 
@@ -89,6 +98,7 @@ export function orderResponse(row) {
   const total = Number(row.total_vnd);
   const paid = Number(row.paid_amount_vnd);
   const refunded = Number(row.refunded_amount_vnd ?? 0);
+  const additional = Number(row.additional_fee_vnd ?? 0);
   const path = token ? `/api/orders/inspection-qr/${token}` : null;
   return {
     ...order,
@@ -96,6 +106,8 @@ export function orderResponse(row) {
     exchange_rate: Number(row.exchange_rate),
     service_fee_vnd: Number(service_fee),
     total_vnd: total,
+    base_total_vnd: total - additional,
+    additional_fee_vnd: additional,
     paid_amount_vnd: paid,
     refunded_amount_vnd: refunded,
     net_paid_amount_vnd: paid - refunded,
@@ -119,11 +131,12 @@ export function checkRequestedUser(session, userId) {
   }
 }
 
-export async function placeOrder(db, session, items, cartId = null) {
+export async function placeOrder(db, session, items, cartId = null, checkLines) {
   if (session.userId && !await db.getUser(session.userId)) {
     throw new HttpError(404, 'Không tìm thấy người dùng.');
   }
   const lines = await snapshotPrices(db, items, session);
+  checkLines?.(lines);
   const totals = priceItems(lines);
   const row = await db.insertOrder({
     user_id: session.userId,
@@ -136,6 +149,7 @@ export async function placeOrder(db, session, items, cartId = null) {
     total_vnd: totals.total_vnd,
     payment_status: totals.total_vnd === 0 ? 'paid' : 'unpaid',
   }, lines);
+  await db.addOrderEvent(row.id,'created','order_created','Đơn hàng đã được tạo. Bạn có thể chọn phương thức thanh toán và theo dõi tại đây.');
   return orderResponse(row);
 }
 

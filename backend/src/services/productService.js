@@ -6,7 +6,7 @@ import { scanImages, scanText } from './localizationAiService.js';
 import { optionalText, requireUuid } from './orderService.js';
 import { requireAdmin } from './paymentConfigService.js';
 import { pagination } from './pagination.js';
-import { categories, cdnImages, parseProductUrl, productPlatform } from './productData.js';
+import { categories, cdnImages, parseProductUrl, productPlatform, needsProductReview, purchaseBlocked } from './productData.js';
 
 async function requestProduct(url, category) {
   let response;
@@ -110,6 +110,8 @@ function productResponse(product) {
   const { crawl_info_json: crawl, ...row } = product;
   return {
     ...row,
+    purchase_blocked: purchaseBlocked(product),
+    reviewed_at: crawl?.reviewed_at ?? null,
     fallback_used: crawl?.fallback_used ?? false,
     blocked_or_unfetchable: crawl?.blocked_or_unfetchable ?? false,
     fallback_reason: crawl?.fallback_reason ?? null,
@@ -184,11 +186,15 @@ export async function adminImportProduct(session, input) {
   return withCommerce(async (db) => {
     await requireAdmin(db, session);
     const existing = await db.findCatalogProduct({ sourceUrl: url }, true);
+    if (existing && needsProductReview(data) && (!needsProductReview(existing) ||
+        (config.requireProductReview && existing.source_type === 'customer_link'))) {
+      throw new HttpError(409, 'Crawler chỉ trả dữ liệu mẫu. Đã giữ nguyên sản phẩm hiện có.');
+    }
     const previousWarnings = new Map((existing?.image_cn_warnings_json ?? [])
       .filter((warning) => warning.status === 'contains_chinese').map((warning) => [warning.url, warning]));
     const warnings = data.image_cn_warnings_json.map((warning) => warning.status === 'needs_review'
       ? previousWarnings.get(warning.url) ?? warning : warning);
-    const isActive = input.publish ?? (existing?.source_type === 'admin_catalog' && existing.is_active);
+    const isActive = !purchaseBlocked(data) && (input.publish ?? (existing?.source_type === 'admin_catalog' && existing.is_active));
     return productResponse(await db.saveCatalogProduct({
       ...data, source_type: 'admin_catalog', is_active: isActive, image_cn_warnings_json: warnings,
     }));
@@ -196,7 +202,8 @@ export async function adminImportProduct(session, input) {
 }
 
 export function catalogProducts(query, adminSession) {
-  const { category, q } = query;
+  const { category, q, sort = 'newest' } = query;
+  if (!['newest','price_asc','price_desc'].includes(sort)) throw new HttpError(400, 'Cách sắp xếp không hợp lệ.');
   const term = optionalText(q, 'q', 120) ?? '';
   const limit = pagination(query.limit, 'limit', 20, 1, 100);
   const offset = pagination(query.offset, 'offset', 0, 0, 2147483647);
@@ -204,9 +211,9 @@ export function catalogProducts(query, adminSession) {
     if (adminSession) await requireAdmin(db, adminSession);
     if (category !== undefined) await requireCategory(db, category);
     const products = await db.listCatalog({
-      category: category ?? null, term, limit, offset, includeInactive: Boolean(adminSession),
+      category: category ?? null, term, sort, limit: limit + 1, offset, includeInactive: Boolean(adminSession),
     });
-    return { products: products.map(productResponse), limit, offset };
+    return { products: products.slice(0, limit).map(productResponse), has_more: products.length > limit, limit, offset };
   });
 }
 
@@ -260,8 +267,70 @@ export function patchCatalogProduct(session, productId, input) {
     const product = await db.findCatalogProduct({ id }, true);
     if (product?.source_type !== 'admin_catalog') throw unavailable();
     const proposed = { ...product, ...patch };
+    if (patch.is_active && purchaseBlocked(product)) throw new HttpError(409, 'Cần xác minh sản phẩm trước khi hiển thị.');
     productPricing(proposed.price_cny);
     return productResponse(await db.updateCatalog(proposed));
+  });
+}
+
+export function listProductReviews(session, query) {
+  return withCommerce(async db => {
+    await requireAdmin(db, session);
+    const offset = pagination(query.offset, 'offset', 0);
+    const rows = await db.listProductReviews(offset);
+    return { products: rows.slice(0, 20).map(productResponse), has_more: rows.length > 20, offset };
+  });
+}
+
+export function customerLinks(session, query) {
+  const offset = pagination(query.offset, 'offset', 0);
+  return withCommerce(async db => {
+    await db.lockCarts([session]);
+    featureRequired(await db.getPaymentConfig('read'));
+    const rows = await db.customerLinks(session, offset);
+    const products = rows.slice(0,10).map(product => ({
+      id: product.id, platform: product.platform, source_url: product.source_url,
+      purchase_blocked: purchaseBlocked(product), reviewed_at: product.crawl_info_json?.reviewed_at ?? null,
+      ...(!purchaseBlocked(product) && {title_vi: product.title_vi, ...productPricing(product.price_cny)}),
+    }));
+    return { products, has_more: rows.length > 10, offset };
+  });
+}
+
+// Confirm the actual listing without granting public access to a customer's link.
+export async function reviewProduct(session, productId, input) {
+  const id = requireUuid(productId, 'product_id');
+  await withCommerce(db => requireAdmin(db, session));
+  const title = optionalText(input?.title_vi, 'Tên sản phẩm', 500);
+  if (!title || input.confirmed !== true || typeof input.price_cny !== 'number' || input.price_cny <= 0 ||
+      Object.keys(input).some(key => !['confirmed','title_vi','price_cny','images','skus'].includes(key))) {
+    throw new HttpError(400, 'Cần xác nhận đã kiểm tra link, tên sản phẩm và giá CNY lớn hơn 0.');
+  }
+  const price = productPricing(input.price_cny, 400).price_cny;
+  const images = input.images ?? [];
+  const skus = input.skus ?? [];
+  if (!Array.isArray(images) || images.length > 10 || images.some(url => typeof url !== 'string' || url.length > 2048)
+      || cdnImages(images).length !== images.length) {
+    throw new HttpError(400, 'Chỉ nhận tối đa 10 URL ảnh HTTPS alicdn.com khác nhau.');
+  }
+  if (!Array.isArray(skus) || skus.length > 100 || skus.some(name => !optionalText(name, 'Mẫu mã', 250))
+      || new Set(skus.map(name => name.trim())).size !== skus.length) {
+    throw new HttpError(400, 'Cần danh sách tối đa 100 mẫu mã khác nhau.');
+  }
+  const urls = cdnImages(images);
+  const warnings = await scanImages(urls, {});
+  return withCommerce(async db => {
+    await requireAdmin(db, session);
+    const product = await db.findCatalogProduct({ id }, true);
+    if (!product) throw unavailable();
+    if (!needsProductReview(product)) throw new HttpError(409, 'Sản phẩm đã được xử lý. Hãy tải lại danh sách.');
+    const names = skus.map(name => name.trim());
+    const row = await db.reviewProduct({
+      ...product, title_vi: title, price_cny: price, images: urls, skus: names, skus_vi_json: names,
+      image_cn_warnings_json: warnings,
+      crawl_info_json: { ...product.crawl_info_json, reviewed_at: (await db.now()).toISOString(), reviewed_by: session.userId },
+    });
+    return productResponse(row);
   });
 }
 

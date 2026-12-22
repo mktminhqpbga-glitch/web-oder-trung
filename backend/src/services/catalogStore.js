@@ -27,6 +27,15 @@ export function postgresCatalog(client) {
     saveCatalogProduct: (product, insertOnly) => store.saveProduct(product, client, insertOnly),
     listCatalog: (query) => store.listCatalog(query, client),
     updateCatalog: (product) => store.updateCatalog(product, client),
+    listProductReviews: (offset) => store.listProductReviews(offset, client),
+    async customerLinks(session, offset) {
+      return (await client.query(
+        `SELECT p.id,p.source_url,p.platform,p.title_vi,p.price_cny,p.crawl_info_json
+         FROM customer_link_access a JOIN products p ON a.product_id=p.id
+         WHERE a.owner_key=$1 AND p.source_type='customer_link' AND p.is_active
+         ORDER BY p.created_at DESC, p.id DESC LIMIT 11 OFFSET $2`, [ownerKey(session), offset])).rows;
+    },
+    reviewProduct: (product) => store.reviewProduct(product, client),
     async grantedProducts(session, ids) {
       const { rows } = await client.query(
         'SELECT product_id FROM customer_link_access WHERE owner_key = $1 AND product_id = ANY($2::uuid[])',
@@ -66,6 +75,13 @@ export function memoryCatalog({ productGrants, categories }) {
     saveCatalogProduct: (product, insertOnly) => store.saveProduct(product, undefined, insertOnly),
     listCatalog: (query) => store.listCatalog(query),
     updateCatalog: (product) => store.updateCatalog(product),
+    listProductReviews: (offset) => store.listProductReviews(offset),
+    customerLinks(session, offset) {
+      const ids = productGrants.get(ownerKey(session)) ?? new Set();
+      return [...ids].map(id => store.findProduct({id})).filter(p => p?.is_active && p.source_type === 'customer_link')
+        .sort((a,b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)).slice(offset, offset + 11);
+    },
+    reviewProduct: (product) => store.reviewProduct(product),
     grantedProducts(session, ids) {
       const grants = productGrants.get(ownerKey(session));
       return new Set(ids.filter((id) => grants?.has(id)));

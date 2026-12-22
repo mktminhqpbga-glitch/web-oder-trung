@@ -142,4 +142,26 @@ VALUES (
 )
 ON CONFLICT DO NOTHING;
 
+-- A quote is visible to the customer but does not change the order until accepted.
+INSERT INTO order_charge_quotes (id,order_id,reference_code,weight_kg,domestic_shipping_cny,
+    rate_per_kg_vnd,other_fee_vnd,exchange_rate,amount_vnd,reason,admin_user_id)
+SELECT '00000000-0000-4000-8000-000000000014',o.id,'seed-shipping-quote',1.2,10,30000,5000,
+    o.exchange_rate,round(10*o.exchange_rate)+36000+5000,'Báo phí vận chuyển mẫu, cần khách xác nhận',u.id
+FROM orders o CROSS JOIN users u
+WHERE o.id='00000000-0000-4000-8000-000000000003' AND u.email='admin@example.test'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO order_events (order_id,event_key,type,message,created_at)
+SELECT id,'created','order_created','Đơn mẫu đã được tạo để kiểm tra quy trình.',created_at
+FROM orders WHERE id IN ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000010')
+ON CONFLICT DO NOTHING;
+
+
+-- Banner examples stay draft; never publish an unvalidated image or start billable AI work on seed.
+INSERT INTO banners (id,title,label,description,placement,sort_order,status,action_type)
+VALUES
+  ('00000000-0000-4000-8000-000000009001','Khám phá cùng MooZ','Bộ sưu tập mới','Chọn nền ảnh, duyệt nội dung rồi bật banner.','hero',10,'draft','catalog'),
+  ('00000000-0000-4000-8000-000000009002','Mua sắm thuận tiện','Cách thức & Cam kết','Xem hướng dẫn và quyền lợi khi nhận hàng.','promo_strip',20,'draft','guide')
+ON CONFLICT (id) DO NOTHING;
+
 COMMIT;

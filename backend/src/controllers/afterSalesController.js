@@ -2,7 +2,7 @@ import {
   adminInspections, orderDetail, readInspection, readWarranty, submitInspection, updateFulfillment,
 } from '../services/orderTrackingService.js';
 import { adminConfirmPayment, listPayments } from '../services/paymentService.js';
-import { adminReturnList, listReturns, refundReturn, requestReturn, reviewReturn } from '../services/returnService.js';
+import { adminReturnList, listReturns, refundOptions, refundReturn, requestReturn, reviewReturn } from '../services/returnService.js';
 
 export async function showOrder(req, res) {
   res.json(await orderDetail(req.shopSession, req.params.id));
@@ -68,4 +68,8 @@ export async function patchReturn(req, res) {
 export async function postRefund(req, res) {
   const result = await refundReturn(req.shopSession, req.params.id, req.params.returnId, req.body);
   res.status(result.replayed ? 200 : 201).json(result);
+}
+
+export async function getRefundOptions(req, res) {
+  res.json(await refundOptions(req.shopSession, req.params.id, req.params.returnId));
 }

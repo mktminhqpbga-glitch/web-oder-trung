@@ -49,6 +49,8 @@ export async function completePending(db, order, payment) {
   const status = amount === remainingBalance(order) ? 'paid' : 'partial';
   const completed = await db.completePayment(payment.id);
   const updated = await db.setOrderPaid(order.id, totalPaid, status);
+  await db.addOrderEvent(order.id,'payment:'+payment.id,'payment_completed',
+    `Đã xác nhận thực thu ${amount.toLocaleString('vi-VN')} VND. ${status==='paid' ? 'Đơn đã thanh toán đủ.' : 'Đơn đã thanh toán một phần.'}`);
   return { payment: completed, order: updated };
 }
 

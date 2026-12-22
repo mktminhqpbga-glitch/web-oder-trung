@@ -32,7 +32,9 @@ async function activate(db, order) {
   requireDelivery(order);
   if (order.warranty_started_at) return refreshWarranty(db, order);
   const now = await db.now();
-  return db.startWarranty(order.id, now, new Date(now.getTime() + warrantyDurationMs));
+  const updated=await db.startWarranty(order.id, now, new Date(now.getTime() + warrantyDurationMs));
+  await db.addOrderEvent(order.id,'warranty','warranty_started','Bảo hành 15 ngày đã được kích hoạt, mốc hết hạn được giữ cố định.');
+  return updated;
 }
 
 export function orderDetail(session, orderId) {
@@ -58,7 +60,10 @@ export function updateFulfillment(session, orderId, status) {
     if (status === 'cancelled' && (Number(order.paid_amount_vnd) > 0 || await expireAwaitingTransfer(db, order))) {
       throw new HttpError(409, 'Cần xử lý giao dịch trước khi hủy đơn.');
     }
-    return orderResponse(await db.setFulfillment(id, status, status === 'delivered' ? await db.now() : null));
+    const updated=await db.setFulfillment(id, status, status === 'delivered' ? await db.now() : null);
+    const names={ordered:'Đã đặt hàng với nhà cung cấp',shipping:'Hàng đang vận chuyển',delivered:'Đã giao hàng',completed:'Đơn đã hoàn tất',cancelled:'Đơn đã hủy'};
+    await db.addOrderEvent(id,'fulfillment:'+status,'fulfillment_updated',names[status]);
+    return orderResponse(updated);
   });
 }
 
@@ -97,7 +102,7 @@ function inspectionFields(input, lines) {
     if (item.status === 'issue' && !issue) throw new HttpError(400, 'Cần loại lỗi cho phần có vấn đề.');
     counts.set(id, sum);
     return {
-      order_item_id: id, product_id: line.product_id, sku_name: line.sku_name, quantity,
+      order_item_id: id, product_id: line.product_id, product_title: line.product_title, sku_name: line.sku_name, quantity,
       status: item.status, issue_type: item.status === 'issue' ? issue : null,
       note: optionalText(item.note, 'note', 1000),
     };
@@ -114,7 +119,8 @@ export function readInspection(session, { orderId, qrToken }) {
     return {
       order_id: order.id, order_code: order.order_code, fulfillment_status: checkout.fulfillment_status,
       inspection_qr: checkout.inspection_qr,
-      checklist: lines.map(({ id, product_id, sku_name, quantity }) => ({ order_item_id: id, product_id, sku_name, quantity })),
+      checklist: lines.map(({ id, product_id, product_title, sku_name, quantity }) =>
+        ({ order_item_id: id, product_id, product_title, sku_name, quantity })),
       reports: (await db.listInspections(order.id)).map(publicReport),
       warranty: warrantySnapshot(order, await db.now()),
     };
@@ -134,6 +140,8 @@ export function submitInspection(session, orderId, input) {
       order_id: id, cookie_session_id: session.cookieSessionId, user_id: session.userId,
       checklist_items_json: checklist, has_issue: checklist.some((item) => item.status === 'issue'),
     });
+    await db.addOrderEvent(id,'inspection:'+report.id,'inspection_submitted',report.has_issue
+      ? 'Báo cáo kiểm hàng có mục lỗi đã được gửi tới shop.' : 'Đã gửi kết quả kiểm hàng đạt cho shop.');
     const updated = await (input.activate_warranty === false ? refreshWarranty(db, order) : activate(db, order));
     return { report: publicReport(report), warranty: warrantySnapshot(updated, await db.now()) };
   });

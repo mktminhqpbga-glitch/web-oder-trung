@@ -12,6 +12,13 @@ import { pagination } from '../services/pagination.js';
 
 const contactDefaults = { name: '', phone: '', zalo: '', email: '' };
 
+function validateUpdate(body, fields) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length ||
+      Object.keys(body).some((field) => !fields.includes(field))) {
+    throw new HttpError(400, 'Cần gửi đối tượng có trường cập nhật hợp lệ, không được để rỗng.');
+  }
+}
+
 function adminRoute(handler) {
   return async (req, res) => {
     const result = await withCommerce(async (db) => {
@@ -37,6 +44,7 @@ shopRoutes.get('/admin/shop-info', sessionMiddleware, adminRoute(async (db) => (
 })));
 
 shopRoutes.put('/admin/shop-info', sessionMiddleware, adminRoute(async (db, req) => {
+  validateUpdate(req.body, Object.keys(contactDefaults));
   const contact = Object.fromEntries(Object.keys(contactDefaults).map((field) => [
     field, optionalText(req.body?.[field], field, 120) ?? '',
   ]));
@@ -53,6 +61,10 @@ shopRoutes.put('/admin/shop-info', sessionMiddleware, adminRoute(async (db, req)
 
 function saveCategory(create) {
   return adminRoute(async (db, req) => {
+    validateUpdate(req.body, create ? ['slug', 'name', 'is_active'] : ['name', 'is_active']);
+    if (Object.hasOwn(req.body, 'is_active') && typeof req.body.is_active !== 'boolean') {
+      throw new HttpError(400, 'Trạng thái danh mục phải là true hoặc false.');
+    }
     const slug = create ? req.body?.slug : req.params.slug;
     if (typeof slug !== 'string' || !/^[a-z][a-z0-9_]{1,39}$/.test(slug)) {
       throw new HttpError(400, 'Mã danh mục dùng chữ thường, số và dấu gạch dưới.');
@@ -75,7 +87,8 @@ shopRoutes.patch('/admin/categories/:slug', sessionMiddleware, saveCategory(fals
 
 shopRoutes.get('/admin/orders', sessionMiddleware, adminRoute(async (db, req) => {
   const offset = pagination(req.query.offset, 'offset', 0);
-  const rows = await db.listAdminOrders(51, offset);
+  const query = optionalText(req.query.q, 'q', 120) ?? '';
+  const rows = await db.listAdminOrders(51, offset, query);
   return { orders: rows.slice(0, 50).map(orderResponse), has_more: rows.length > 50 };
 }));
 

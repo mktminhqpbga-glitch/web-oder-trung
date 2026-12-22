@@ -79,8 +79,11 @@ export function readCustomerChat(session, query) {
 async function sendMessage(db, chat, session, input, role, now) {
   const existing = await db.findChatMessage(input.id);
   if (existing) {
+    // Guest messages retain their original sender marker after an authenticated claim.
+    const sameSender = existing.sender_user_id === session.userId ||
+      (role === 'customer' && existing.sender_user_id === null && session.userId && chat?.user_id === session.userId);
     if (existing.conversation_id !== chat?.id || existing.sender_role !== role ||
-        existing.sender_user_id !== session.userId || existing.body !== input.body) {
+        !sameSender || existing.body !== input.body) {
       throw new HttpError(409, 'Mã gửi tin đã được dùng cho tin nhắn khác.');
     }
     return { message: publicMessage(existing), replayed: true };
@@ -96,13 +99,15 @@ export function sendCustomerMessage(session, body) {
   const input = normalizedMessage(body);
   return withChat(session, false, async (db, now) => {
     let chat = await db.findChatByOwner(chatOwner(session));
-    // A send from an old form must not silently enter a new conversation.
-    if (input.conversationId && input.conversationId !== chat?.id) {
-      throw new HttpError(409, 'Hội thoại đã hết hạn hoặc phiên đã thay đổi. Hãy tải lại chat trước khi gửi.');
-    }
-    if (!chat) {
-      if (await db.findChatMessage(input.id)) throw new HttpError(409, 'Mã gửi tin đã được sử dụng.');
-      chat = await db.createChat(session, now, session.userId ? null : new Date(now.getTime() + guestChatLifetimeMs));
+    const existing = await db.findChatMessage(input.id);
+    // An accepted message can be replayed after migration; a new send from an old form cannot.
+    if (!existing) {
+      if (input.conversationId && input.conversationId !== chat?.id) {
+        throw new HttpError(409, 'Hội thoại đã hết hạn hoặc phiên đã thay đổi. Hãy tải lại chat trước khi gửi.');
+      }
+      if (!chat) {
+        chat = await db.createChat(session, now, session.userId ? null : new Date(now.getTime() + guestChatLifetimeMs));
+      }
     }
     const sent = await sendMessage(db, chat, session, input, 'customer', now);
     return {

@@ -61,7 +61,7 @@ export function linkProof(challenge, expiry = Math.floor(Date.now() / 1000) + 12
   return { user_id: userId, token: `${expiry}.${mac}` };
 }
 
-export async function startApp(t, databaseUrl) {
+export async function startApp(t, databaseUrl, options = {}) {
   const previewStarted = Promise.withResolvers();
   const releasePreview = Promise.withResolvers();
   const crawler = createServer(async (req, res) => {
@@ -106,12 +106,16 @@ export async function startApp(t, databaseUrl) {
   const port = await listen(placeholder);
   await new Promise((resolve) => placeholder.close(resolve));
   const profile = {
+    NODE_ENV: 'test',
+    REQUIRE_PRODUCT_REVIEW: 'false',
     DATABASE_URL: databaseUrl,
     BACKEND_PORT: String(port),
     CRAWLER_URL: `http://127.0.0.1:${crawlerPort}`,
     AI_API_URL: `http://127.0.0.1:${crawlerPort}/chat`,
     AI_API_KEY: 'local-fixture-ai',
     AI_MODEL: 'fixture',
+    AI_IMAGE_API_URL: '',
+    AI_IMAGE_API_KEY: '',
     EXCHANGE_RATE_CNY_VND: '3500',
     SERVICE_FEE_PERCENT: '5',
     SESSION_COOKIE_SECRET: 'local-test-session-cookie',
@@ -120,20 +124,22 @@ export async function startApp(t, databaseUrl) {
     ACCOUNT_LINK_SECRET: linkSecret,
     PAYMENT_CONFIRMATION_SECRET: confirmationSecret,
   };
-  const child = spawn(process.execPath, [app], { env: { ...process.env, ...profile }, stdio: 'inherit' });
-  t.after(async () => {
+  const child = spawn(process.execPath, [options.entry ?? app], { env: { ...process.env, ...profile, ...options.env }, stdio: 'inherit' });
+  const stop = async () => {
     if (child.exitCode !== null || child.signalCode !== null) return;
     const exited = once(child, 'exit');
     child.kill();
     await exited;
-  });
+  };
+  t.after(stop);
 
   const base = `http://127.0.0.1:${port}`;
   for (let attempt = 0; attempt < 50; attempt += 1) {
     const response = await fetch(base + '/health', { signal: AbortSignal.timeout(1000) }).catch(() => null);
     if (response?.ok) {
-      assert.equal((await response.json()).database, databaseUrl ? 'connected' : 'memory');
-      return { base, previewStarted: previewStarted.promise, releasePreview: releasePreview.resolve };
+      const health = await response.json();
+      assert.equal(health.database, databaseUrl ? 'connected' : 'memory');
+      if (!health.maintenance) return { base, stop, previewStarted: previewStarted.promise, releasePreview: releasePreview.resolve };
     }
     if (child.exitCode !== null) break;
     await delay(100);
