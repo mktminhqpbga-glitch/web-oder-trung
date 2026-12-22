@@ -1,4 +1,4 @@
-# Web Oder Trung
+# MooZ
 
 Backend Express nhận yêu cầu tạo đơn và gọi crawler FastAPI ở `crawler-tool/main.py` để lấy thông tin sản phẩm mẫu. Backend lưu sản phẩm và đơn hàng vào PostgreSQL theo `database/schema.sql`. Có thể chạy thử toàn bộ API với dữ liệu lưu trong bộ nhớ.
 
@@ -39,6 +39,15 @@ npm start
 ```
 
 Nếu cổng `8001` đang được dùng, đổi `--port` của crawler và cập nhật `CRAWLER_URL` trong `.env`. Backend mặc định dùng cổng `4000`. `GET /health` báo chế độ lưu trữ và trả HTTP 503 khi PostgreSQL đã được cấu hình nhưng chưa kết nối được.
+
+### Kiểm tra MooZ với dữ liệu mẫu
+
+Sau khi khởi động crawler và chạy `npm ci` trong thư mục backend, dùng `node src/demo.js` thay cho `npm start` để thử VietQR trong bộ nhớ. Nếu 127.0.0.1:8001 bận, khởi động uvicorn với `--host 127.0.0.2 --port 8001` và chạy `CRAWLER_URL=http://127.0.0.2:8001 node src/demo.js`. Không chuyển tiền vào QR mẫu.
+
+- Tại `/#links`, dán `https://detail.1688.com/offer/88888888.html`. 1688 chặn đọc trực tiếp. Nếu link không nằm trong danh mục, trang báo chưa đọc được. Nhập tay tên và giá 29,90 CNY hoặc dán JSON từ extension rồi chọn tính giá dự kiến. Tổng 109.883 ₫ gồm phí 5% trên 104.650 ₫. Hai chặng ship đều 0 ₫.
+- Dùng nút +, chọn màu rồi thêm vào giỏ. Chọn cọc 50% hoặc trả đủ, chốt đơn rồi tạo QR hoặc chọn trả sau. POST `/api/orders/:id/transfer-intents` nhận `plan` là `deposit` hoặc `full`. Máy chủ làm tròn cọc lên 54.942 ₫ và tính số dư 54.941 ₫ sau đối soát. API cũ vẫn nhận `amount_vnd` riêng.
+- QR kiểm hàng cần `SHOP_PUBLIC_ORIGIN` công khai và phiên có quyền xem đơn. Khi chạy local có thể kiểm hàng ngay trên đơn đã giao.
+- Tại `/#admin` dùng phiên admin đã liên kết. Hộp nháp nhận JSON thủ công như `[{"source_url":"https://detail.1688.com/offer/123000.html","title_cn":"帆布购物袋","price_cny":29.9}]`. Chưa kết nối extension trực tiếp. Xử lý loạt rồi lọc Chờ duyệt và kiểm tra nội dung trước khi duyệt. Ví hiển thị số dư và 50 giao dịch gần nhất. Hoàn tiền từ yêu cầu trả hàng đã duyệt.
 
 ### Mở giao diện mua sắm và quản trị
 
@@ -98,7 +107,9 @@ Các ngành hàng hợp lệ gồm `fashion`, `home_living`, `accessories`, `ele
 
 Sản phẩm mới có nguồn `customer_link` và chỉ phiên đã dán link hoặc tài khoản đã liên kết được xem qua `GET /api/products/:id` và đặt mua. Dùng cùng tệp cookie khi thêm vào giỏ hoặc chốt đơn. Khi gắn tài khoản, quyền truy cập link đi cùng giỏ. API dùng lại dữ liệu đã lưu cho cùng URL; Admin có thể nhập lại để cập nhật danh mục. Nếu URL đã có trong danh mục công khai thì phản hồi dùng sản phẩm đó. Endpoint cũ `POST /api/products/crawl` dùng cùng công tắc và quyền truy cập.
 
-Khi crawler trả dữ liệu mẫu, `fallback_used` và `fallback_reason` cho biết lý do, chẳng hạn `crawler_not_configured` hoặc `source_unavailable`. Giá VND của dữ liệu dự phòng được tính từ giá mẫu.
+Với 1688 chưa có dữ liệu đáng tin cậy, crawler chỉ báo tình trạng nguồn, backend trả 422 và không tạo sản phẩm giả. Có thể dán một mục JSON hoặc nhập tay ở `/#links`. `POST /api/products/estimate` nhận `url`, `title`, `price_cny`, `quantity` và trả `verified: false`. Nút gửi shop chuyển yêu cầu xác minh vào chat, không cho dùng giá khách nhập để chốt đơn.
+
+Khi crawler trả dữ liệu mẫu cho các nguồn khác, `fallback_used` và `fallback_reason` cho biết lý do, chẳng hạn `crawler_not_configured` hoặc `source_unavailable`. Giá VND của dữ liệu dự phòng được tính từ giá mẫu.
 
 ### Danh mục sản phẩm và cấu hình Admin
 
@@ -243,6 +254,8 @@ Sau khi lưu người nhận và chọn phương thức cho đơn, cookie đã l
 
 `inspection_qr.payload` là dữ liệu để dựng QR. Đặt `SHOP_PUBLIC_ORIGIN` thành origin HTTPS của API để payload là URL đầy đủ. Khi để trống, payload là đường dẫn API. Quét QR vẫn cần cookie đã đặt đơn hoặc phiên liên kết đúng tài khoản. Token QR không cấp quyền đọc đơn cho phiên khác.
 
+Để tải nhãn, đặt `SHOP_PUBLIC_ORIGIN` bằng tên miền HTTPS của shop, khởi động lại Express và mở Đơn hàng → Mã QR kiểm hàng → Tải nhãn PNG. Không có tên miền thì kiểm tra tại trang đơn sau khi giao. Chọn đủ, thiếu, lỗi hoặc cần đổi. Các vấn đề cần có lý do. Mỗi dòng nhận một ảnh tùy chọn, trình duyệt thu nhỏ và mã hóa lại thành JPEG. Giới hạn 300.000 ký tự cho mỗi ảnh và 1 MiB cho cả báo cáo. Có thể chia thành nhiều báo cáo.
+
 ```bash
 # Dùng ADMIN_JAR của tài khoản quản trị đã liên kết.
 for status in ordered shipping delivered; do
@@ -338,9 +351,15 @@ Việc tạo đơn trực tiếp và gộp tài khoản dùng chung khóa phiên
 
 Đợt rà soát backend không sửa `backend/public/index.html`, `crawler-tool/`, hay vòng lặp trong `localizationDraftService.js` / `localizationDraftStore.js`. Các cấu trúc phản hồi API đang dùng bởi giao diện được giữ nguyên; API đối chiếu được thêm riêng cho Admin.
 
+## Cài đặt AI
+
+Trong Admin → Cấu hình & AI, nhập URL Chat Completions đầy đủ, model và khóa rồi lưu trước khi thử kết nối. Máy chủ cho phép endpoint OpenAI mặc định, `AI_API_URL` và các URL trong `AI_ALLOWED_ENDPOINTS`. Không truyền khóa trong URL. Khóa nhập trên giao diện chỉ tồn tại trong bộ nhớ của một tiến trình. Sau khi khởi động lại, khóa môi trường chỉ được dùng cho đúng địa chỉ đã cấu hình. PostgreSQL lưu URL, model và công tắc, không lưu khóa.
+
+Công tắc Việt hóa điều khiển dịch bản nháp. Viết mô tả chỉ áp dụng khi bật dịch và mô tả đang trống. Dịch chữ ảnh trả chú thích tiếng Việt bên cạnh cảnh báo OCR, giữ nguyên ảnh gốc và vẫn chặn ảnh có chữ Hán. Nút thử gọi `POST /api/admin/ai/test` bằng một thông điệp JSON mẫu.
+
 ## Việt hóa bản nháp hàng loạt
 
-`scan-and-queue` quét tên, mô tả, SKU và ảnh trước khi đưa mục cần xử lý vào hàng đợi. Mỗi lượt `process-batch` thử một lần cho từng bản nháp được chọn, chuẩn hóa tiếng Việt, quét lại và ghi bản đạt vào `products`. Bản còn lỗi trở về `retry_queued`. Mặc định có tối đa hai lượt xử lý. Lần lấy tiếp theo của bản vẫn lỗi ghi `attempt_count: 3`, `failed` và `error_code: "MAX_RETRIES_EXCEEDED"`, kèm lý do và cảnh báo còn lại. API giữ một bản nháp đang hoạt động cho mỗi URL.
+`scan-and-queue` quét tên, mô tả, SKU và ảnh trước khi đưa mục cần xử lý vào hàng đợi. Mỗi lượt `process-batch` thử một lần cho từng bản nháp được chọn, chuẩn hóa tiếng Việt, quét lại và chuyển bản đạt sang `review`. Chỉ `POST /api/drafts/:id/approve` của Admin mới ghi vào `products`. Bản mới sẽ vào danh mục, bản đã có vẫn giữ phạm vi riêng tư và trạng thái ẩn trước đó. Bản còn lỗi trở về `retry_queued`. Mặc định có tối đa hai lượt xử lý. Lần lấy tiếp theo của bản vẫn lỗi ghi `attempt_count: 3`, `failed` và `error_code: "MAX_RETRIES_EXCEEDED"`, kèm lý do và cảnh báo còn lại. API giữ một bản nháp đang hoạt động cho mỗi URL.
 
 Các API bản nháp dùng cookie Admin để bảo vệ thao tác xuất bản và chỉnh dữ liệu sản phẩm. Admin dùng `POST /api/drafts/:id/retry` để đưa riêng một bản `failed` về `pending_draft` với 0 lần thử. Lượt xử lý mới dùng cùng quy trình tự động và số lần thử bình thường.
 
@@ -375,7 +394,7 @@ curl -fsS -b "$ADMIN_JAR" http://localhost:4000/api/drafts/scan-and-queue \
     ]
   }'
 
-# Gọi tổng cộng ba lần để quan sát cả xuất bản và vượt giới hạn thử.
+# Gọi tổng cộng ba lần để quan sát cả chờ duyệt và vượt giới hạn thử.
 curl -fsS -b "$ADMIN_JAR" http://localhost:4000/api/drafts/process-batch \
   -H 'Content-Type: application/json' -d '{"limit": 10}'
 

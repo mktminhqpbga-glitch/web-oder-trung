@@ -48,11 +48,21 @@ export function selectPayLater(session, orderId) {
 
 export function startTransfer(session, orderId, input) {
   const id = requireUuid(orderId, 'order_id');
-  const requestedAmount = input?.amount_vnd == null ? null : paymentAmount(input.amount_vnd);
+  const plan = input?.plan;
+  if (plan !== undefined && (!['deposit', 'full'].includes(plan) || input.amount_vnd != null)) {
+    throw new HttpError(400, 'Chọn trả đủ hoặc cọc 50%, không gửi kèm số tiền.');
+  }
+  const customAmount = input?.amount_vnd == null ? null : paymentAmount(input.amount_vnd);
   return withCommerce(async (db) => {
     let order = await ownedOrder(db, session, id);
     const settings = await db.getPaymentConfig('read');
     requireMethod(settings, 'bank_transfer');
+    if (plan === 'deposit' && Number(order.paid_amount_vnd) !== 0) {
+      throw new HttpError(409, 'Đơn đã trả một phần, hãy thanh toán số dư còn lại.');
+    }
+    const requestedAmount = plan === 'deposit' ? Math.ceil(Number(order.total_vnd) / 2)
+      : plan === 'full' ? remainingBalance(order) : customAmount;
+    if (plan && requestedAmount <= 0) throw new HttpError(409, 'Đơn không còn số dư cần trả.');
     const current = await expireAwaitingTransfer(db, order);
     if (current) {
       if (requestedAmount == null || Number(current.amount_vnd) === requestedAmount) {

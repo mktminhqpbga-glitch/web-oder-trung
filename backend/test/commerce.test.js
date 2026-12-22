@@ -381,7 +381,11 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     }] }, 201)).drafts[0];
     const published = (await admin.post('/api/drafts/process-batch', { limit: 20 })).results
       .find(({ id }) => id === localized.id);
-    assert.equal(published.draft_status, 'published');
+    assert.equal(published.draft_status, 'review');
+    const approval = '/api/drafts/' + localized.id + '/approve';
+    await outsider.post(approval, {}, 403);
+    assert.equal((await admin.post(approval, {})).draft_status, 'published');
+    await admin.post(approval, {}, 409);
     const translated = await member.get('/api/products/' + retained.id);
     assert.equal(translated.title_vi, 'Bản dịch tự động');
     assert.equal(translated.source_type, 'customer_link');
@@ -488,6 +492,8 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     const walletRefund = refundCalls[0].body;
     assert.equal(walletRefund.refund.method, 'wallet');
     assert.equal(walletRefund.refund.amount_vnd, 20000);
+    const ledger = await admin.get('/api/admin/wallets/' + accountId);
+    assert.ok(ledger.history.some(row => row.order_id === left.id && Number(row.amount) === 20000));
     assert.equal(walletRefund.refund.inspection_report_id, walletInspection.id);
     await admin.post(walletAdmin + '/refunds', { ...refundInput, reference_code: `${run}-refund-again` }, 409);
     await member.post(leftPath + '/payments', {

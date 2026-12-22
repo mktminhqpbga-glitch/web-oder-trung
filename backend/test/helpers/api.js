@@ -79,6 +79,8 @@ export async function startApp(t, databaseUrl) {
       const response = Array.isArray(content)
         ? { readable: !content[0].image_url.url.includes('unreadable'), text: '测试文字' }
         : JSON.parse(content);
+      if (request.messages[0].content.includes('Thêm trường translation')) response.translation = 'Chữ mẫu';
+      if (request.messages[0].content.includes('Viết mô tả ngắn')) response.description = 'Mô tả mẫu';
       if (response.title === '自动发布测试') response.title = 'Bản dịch tự động';
       res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(response) } }] }));
       return;
@@ -89,9 +91,9 @@ export async function startApp(t, databaseUrl) {
       await releasePreview.promise;
     }
     res.end(JSON.stringify({
-      source_url: url, platform: 'taobao', category, title_cn: '帆布购物袋', title_vi: 'Túi mẫu',
+      source_url: url, platform: new URL(url).hostname === 'detail.1688.com' ? '1688' : 'taobao', category, title_cn: '帆布购物袋', title_vi: 'Túi mẫu',
       price_cny: 29.9, skus: [], images: ['https://img.alicdn.com/test.jpg', 'https://example.com/other.jpg',
-        ...(url.endsWith('-unreadable-image') ? ['https://cbu01.alicdn.com/unreadable.jpg'] : [])], fallback_used: true,
+        ...(url.endsWith('-unreadable-image') ? ['https://cbu01.alicdn.com/unreadable.jpg'] : [])], fallback_used: !url.includes('detail.1688.com') || url.endsWith('blocked.html'),
       blocked_or_unfetchable: false, fallback_reason: 'crawler_not_configured',
     }));
   });

@@ -136,8 +136,7 @@ CREATE TABLE IF NOT EXISTS localization_drafts (
     image_ocr_json jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(image_ocr_json) = 'object'),
     image_cn_warnings_json jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(image_cn_warnings_json) = 'array'),
     remaining_fields_json jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(remaining_fields_json) = 'array'),
-    draft_status text NOT NULL DEFAULT 'pending_draft'
-        CHECK (draft_status IN ('pending_draft', 'processing', 'rescanning', 'published', 'retry_queued', 'failed')),
+    draft_status text NOT NULL DEFAULT 'pending_draft',
     attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
     max_attempts integer NOT NULL DEFAULT 2 CHECK (max_attempts > 0),
     has_remaining_chinese boolean NOT NULL DEFAULT true,
@@ -146,8 +145,12 @@ CREATE TABLE IF NOT EXISTS localization_drafts (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS localization_drafts_active_source_idx ON localization_drafts(source_url)
-    WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'retry_queued');
+ALTER TABLE localization_drafts DROP CONSTRAINT IF EXISTS localization_drafts_draft_status_check;
+ALTER TABLE localization_drafts ADD CONSTRAINT localization_drafts_draft_status_check
+    CHECK (draft_status IN ('pending_draft','processing','rescanning','review','published','retry_queued','failed'));
+DROP INDEX IF EXISTS localization_drafts_active_source_idx;
+CREATE UNIQUE INDEX localization_drafts_active_source_idx ON localization_drafts(source_url)
+    WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'review', 'retry_queued');
 CREATE INDEX IF NOT EXISTS localization_drafts_status_idx ON localization_drafts(draft_status, updated_at, id);
 ALTER TABLE localization_drafts ADD COLUMN IF NOT EXISTS retry_generation integer NOT NULL DEFAULT 0;
 

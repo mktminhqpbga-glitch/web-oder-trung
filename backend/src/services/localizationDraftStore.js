@@ -5,7 +5,7 @@ import { HttpError } from './httpError.js';
 import { store } from './store.js';
 
 export const draftStatuses = new Set([
-  'pending_draft', 'processing', 'rescanning', 'published', 'retry_queued', 'failed',
+  'pending_draft', 'processing', 'rescanning', 'review', 'published', 'retry_queued', 'failed',
 ]);
 
 const waitingStatuses = new Set(['pending_draft', 'retry_queued']);
@@ -46,7 +46,7 @@ const postgresDrafts = {
          image_cn_warnings_json jsonb, remaining_fields_json jsonb, has_remaining_chinese boolean
        )
        ON CONFLICT (source_url)
-         WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'retry_queued')
+         WHERE draft_status IN ('pending_draft', 'processing', 'rescanning', 'review', 'retry_queued')
        DO NOTHING
        RETURNING *`,
       [JSON.stringify(drafts)],
@@ -92,6 +92,24 @@ const postgresDrafts = {
     return rowCount === 1;
   },
 
+  async approve(id) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows: [draft] } = await client.query(
+        "SELECT * FROM localization_drafts WHERE id=$1 AND draft_status='review' AND NOT has_remaining_chinese FOR UPDATE", [id]);
+      if (!draft) throw new HttpError(409, 'Bản nháp chưa sẵn sàng hoặc đã duyệt.');
+      const productId = await store.publishLocalizedProduct(draft, client);
+      await client.query("UPDATE localization_drafts SET product_id=$2, draft_status='published', updated_at=now() WHERE id=$1", [id, productId]);
+      await client.query('COMMIT');
+      return { product_id: productId, draft_status: 'published' };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
   async finish(draft, result) {
     const client = await pool.connect();
     let releaseError;
@@ -106,9 +124,6 @@ const postgresDrafts = {
       let row;
       if (current) {
         const updated = { ...current, ...result };
-        const productId = updated.draft_status === 'published'
-          ? await store.publishLocalizedProduct(updated, client)
-          : updated.product_id;
         ({ rows: [row] } = await client.query(
           `UPDATE localization_drafts SET
              product_id = $2, draft_status = $3, title_vi = $4, description_vi = $5, skus_vi_json = $6,
@@ -116,7 +131,7 @@ const postgresDrafts = {
              last_error = $10, updated_at = now()
            WHERE id = $1 RETURNING *`,
           [
-            updated.id, productId, updated.draft_status, updated.title_vi, updated.description_vi,
+            updated.id, updated.product_id, updated.draft_status, updated.title_vi, updated.description_vi,
             updated.skus_vi_json === null ? null : JSON.stringify(updated.skus_vi_json),
             JSON.stringify(updated.image_cn_warnings_json), JSON.stringify(updated.remaining_fields_json),
             updated.has_remaining_chinese, updated.last_error,
@@ -141,7 +156,7 @@ const postgresDrafts = {
 const records = new Map();
 
 function isActive(draft) {
-  return waitingStatuses.has(draft.draft_status) || runningStatuses.has(draft.draft_status);
+  return draft.draft_status === 'review' || waitingStatuses.has(draft.draft_status) || runningStatuses.has(draft.draft_status);
 }
 
 function isEligible(draft) {
@@ -227,13 +242,22 @@ const memoryDrafts = {
     return true;
   },
 
+  approve(id) {
+    const draft = records.get(id);
+    if (draft?.draft_status !== 'review' || draft.has_remaining_chinese) {
+      throw new HttpError(409, 'Bản nháp chưa sẵn sàng hoặc đã duyệt.');
+    }
+    const result = { product_id: store.publishLocalizedProduct(draft), draft_status: 'published' };
+    records.set(id, { ...draft, ...result, updated_at: new Date().toISOString() });
+    return result;
+  },
   finish(draft, result) {
     const current = records.get(draft.id);
     if (!sameAttempt(current, draft) || !runningStatuses.has(current.draft_status)) {
       return undefined;
     }
     const row = { ...current, ...result, updated_at: new Date().toISOString() };
-    if (row.draft_status === 'published') row.product_id = store.publishLocalizedProduct(row);
+
     records.set(row.id, row);
     return row;
   },
