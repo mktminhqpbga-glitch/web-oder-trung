@@ -488,6 +488,8 @@ for (const [mode, databaseUrl] of [['memory', ''], ['PostgreSQL', postgresUrl]])
     const walletRefund = refundCalls[0].body;
     assert.equal(walletRefund.refund.method, 'wallet');
     assert.equal(walletRefund.refund.amount_vnd, 20000);
+    const ledger = await admin.get('/api/admin/wallets/' + accountId);
+    assert.ok(ledger.history.some(row => row.order_id === left.id && Number(row.amount) === 20000));
     assert.equal(walletRefund.refund.inspection_report_id, walletInspection.id);
     await admin.post(walletAdmin + '/refunds', { ...refundInput, reference_code: `${run}-refund-again` }, 409);
     await member.post(leftPath + '/payments', {

@@ -89,7 +89,7 @@ export async function startApp(t, databaseUrl) {
       await releasePreview.promise;
     }
     res.end(JSON.stringify({
-      source_url: url, platform: 'taobao', category, title_cn: '帆布购物袋', title_vi: 'Túi mẫu',
+      source_url: url, platform: new URL(url).hostname === 'detail.1688.com' ? '1688' : 'taobao', category, title_cn: '帆布购物袋', title_vi: 'Túi mẫu',
       price_cny: 29.9, skus: [], images: ['https://img.alicdn.com/test.jpg', 'https://example.com/other.jpg',
         ...(url.endsWith('-unreadable-image') ? ['https://cbu01.alicdn.com/unreadable.jpg'] : [])], fallback_used: true,
       blocked_or_unfetchable: false, fallback_reason: 'crawler_not_configured',

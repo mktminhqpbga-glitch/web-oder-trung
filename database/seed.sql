@@ -29,11 +29,11 @@ ON CONFLICT (source_url) DO UPDATE SET
     images_json = EXCLUDED.images_json
 WHERE products.category = 'general' AND products.images_json = '[]'::jsonb;
 
-INSERT INTO products (source_url, platform, category, title_cn, title_vi, price_cny, created_at)
+INSERT INTO products (source_url, platform, category, title_cn, title_vi, price_cny, skus_json, created_at)
 VALUES
-    ('https://item.taobao.com/item.htm?id=74100002', 'taobao', 'home_living', '陶瓷杯', 'Cốc gốm men cát', 38, now() - interval '1 second'),
-    ('https://detail.tmall.com/item.htm?id=74100003', 'tmall', 'electronics', '无线耳机', 'Tai nghe không dây', 129, now() - interval '2 seconds'),
-    ('https://item.taobao.com/item.htm?id=74100004', 'taobao', 'fashion', '斜挎包', 'Túi đeo chéo màu rượu vang', 79, now() - interval '3 seconds')
+    ('https://item.taobao.com/item.htm?id=74100002', 'taobao', 'home_living', '陶瓷杯', 'Cốc gốm men cát', 38, '[{"name":"350 ml"},{"name":"500 ml"}]', now() - interval '1 second'),
+    ('https://detail.tmall.com/item.htm?id=74100003', 'tmall', 'electronics', '无线耳机', 'Tai nghe không dây', 129, '[{"name":"Trắng"},{"name":"Đen"}]', now() - interval '2 seconds'),
+    ('https://item.taobao.com/item.htm?id=74100004', 'taobao', 'fashion', '斜挎包', 'Túi đeo chéo màu rượu vang', 79, '[{"name":"Nhỏ"},{"name":"Lớn"}]', now() - interval '3 seconds')
 ON CONFLICT (source_url) DO NOTHING;
 
 INSERT INTO products (source_url, platform, category, title_cn, title_vi, price_cny, source_type)

@@ -189,7 +189,7 @@ if (!pool) {
   ];
   fixtures.forEach(([source_url, platform, category, title_cn, title_vi, price_cny], index) => {
     memoryStore.saveProduct({
-      source_url, platform, category, title_cn, title_vi, price_cny, images: [], skus: [],
+      source_url, platform, category, title_cn, title_vi, price_cny, images: [], skus: [['Kem','Đen'],['350 ml','500 ml'],['Trắng','Đen'],['Nhỏ','Lớn']][index].map(name => ({ name })),
       created_at: new Date(Date.now() - index).toISOString(),
     });
   });

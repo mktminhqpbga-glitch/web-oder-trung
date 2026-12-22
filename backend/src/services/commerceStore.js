@@ -74,6 +74,17 @@ function postgresCommerce(client) {
       return one('SELECT id, role, wallet_balance FROM users WHERE id = $1', [id]);
     },
 
+    walletHistory(id) {
+      return many(
+        `SELECT order_id, -amount_vnd AS amount, paid_at AS at FROM payments
+         WHERE user_id = $1 AND status = 'completed' AND method = 'wallet'
+         UNION ALL
+         SELECT r.order_id, r.amount_vnd, r.refunded_at FROM refunds r
+         JOIN payments p ON p.id = r.payment_id WHERE p.user_id = $1 AND r.method = 'wallet'
+         ORDER BY at DESC LIMIT 50`, [id],
+      );
+    },
+
     debitWallet(id, amount) {
       return one(
         `UPDATE users SET wallet_balance = wallet_balance - $2
@@ -266,6 +277,16 @@ function memoryCommerce(state) {
       return wallets.has(id) ? {
         id, role: id === demoAdmin ? 'admin' : 'customer', wallet_balance: wallets.get(id),
       } : undefined;
+    },
+    walletHistory(id) {
+      const paid = [...payments.values()].filter(row =>
+        row.user_id === id && row.status === 'completed' && row.method === 'wallet');
+      const ids = new Set(paid.map(row => row.id));
+      return [
+        ...paid.map(row => ({ order_id: row.order_id, amount: -row.amount_vnd, at: row.paid_at })),
+        ...[...state.refunds.values()].filter(row => ids.has(row.payment_id) && row.method === 'wallet')
+          .map(row => ({ order_id: row.order_id, amount: row.amount_vnd, at: row.refunded_at })),
+      ].sort((a,b) => new Date(b.at) - new Date(a.at)).slice(0,50);
     },
     debitWallet(id, amount) {
       const balance = wallets.get(id);

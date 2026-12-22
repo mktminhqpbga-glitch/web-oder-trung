@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#faf8f4">
-<title>Gom Hàng — Đặt hàng Trung Quốc</title>
+<title>MooZ — Đặt hàng Trung Quốc</title>
 <style>
 /* 01 · Nền tảng thiết kế, thanh điều hướng và nút */
 :root{--paper:#faf8f4;--white:#fff;--ink:#292321;--muted:#685e58;--line:#e8e0d8;--wine:#782d3e;--wine-dark:#571d2a;--soft:#f6e9e9;--cream:#f3eae0;--green:#315744;--radius:16px;--shadow:0 15px 45px #50332913}
@@ -29,15 +29,36 @@
 @media(max-width:540px){.wrap{width:calc(100% - 28px)}.brand-text strong{font-size:19px}.brand-text small{font-size:8px}.brand-mark{width:34px;height:34px}.session-tools .btn{font-size:11px;min-height:35px;padding:5px 8px}.hero{margin-top:15px;grid-template-columns:1fr}.hero-copy{padding:25px 19px}.hero h1{font-size:46px}.hero-img{min-height:0;height:186px;object-position:center 58%}.benefits{margin:11px 0 22px}.benefit{gap:4px;padding:7px 5px}.benefit .symbol{width:23px;height:23px;font-size:13px}.benefit strong{font-size:10px}.head{align-items:start;flex-direction:column;gap:9px}.catalog .head h2{font-size:32px}.search{width:100%}.product-grid{gap:9px}.product-body{padding:9px}.product-title{font-size:13px}.product-body .price{font-size:17px}.product-meta{font-size:10px}.add{width:29px;height:29px}.section{padding-top:22px}.panel{padding:14px}.info-grid,.cols{grid-template-columns:1fr}.span{grid-column:auto}.info-intro{padding:20px}.footer .wrap{align-items:start}.toast{right:12px;bottom:12px}}
 @media(max-width:790px){.chat-layout{grid-template-columns:1fr}}
 @media(max-width:540px){.chat-messages{height:260px}.chat-shortcut{right:12px;bottom:12px}.chat-message{max-width:94%}}
+
+:root{--paper:white;--ink:#111;--muted:#525256;--wine:#111;--wine-dark:#333;--soft:#f2f2f4;--cream:#fafafa;--line:#cacace;--shadow:none}
+body,.serif,.brand,.price,.product-title,h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.brand strong{font-size:29px;letter-spacing:-1.7px;color:#000}
+.top,.hero,.footer{background:white;border-color:var(--line)}
+.btn.primary,.btn.add{background:#000;color:white;border:1px solid #000}
+.btn.primary:hover,.btn.add:hover{background:#333}
+.product-card,.panel,.btn,input,select,textarea{border-color:var(--line)}
+.product-body .price{font-size:20px}
+.progress{display:flex;list-style:none;padding:0;gap:4px;font-size:13px;color:#606065}
+.progress li{flex:1;border-top:4px solid #ddd;padding-top:8px}
+.progress .done{border-color:#137250;color:#126344}
+.progress [aria-current]{font-weight:750}
+body.admin{background:#f5f5f6}
+.admin .menu,.admin .footer,.admin .chat-shortcut,.admin .session-tools a{display:none}
+.admin-nav .btn[aria-current]{background:#111;color:white}
+@media(min-width:980px){
+.admin .console{display:grid;grid-template-columns:215px minmax(0,1fr);gap:24px}
+.console .admin-nav{display:grid;align-self:start;white-space:normal}
+.console .admin-nav a{justify-content:start;white-space:normal}
+}
 </style>
 </head>
 <body>
 <!-- 04 · Khung điều hướng chung và vùng thông báo -->
 <header class="top">
  <div class="wrap">
-  <a class="brand" href="#shop"><span class="brand-mark" aria-hidden="true">G</span><span class="brand-text"><strong>Gom Hàng</strong><small>Đặt hàng Trung Quốc</small></span></a>
+  <a class="brand" href="#shop"><strong>MooZ</strong></a>
   <nav class="menu" aria-label="Menu khách hàng">
-   <a href="#shop" data-nav="shop">Sản phẩm</a><a href="#links" data-nav="links">Tự dán link order</a>
+   <a href="#shop" data-nav="shop">Sản phẩm</a><a href="#links" data-nav="links">Đặt hộ 1688</a>
    <a href="#cart" data-nav="cart">Giỏ hàng</a><a href="#orders" data-nav="orders">Đơn hàng của bạn</a>
    <a href="#guide" data-nav="guide">Cách thức &amp; Cam kết</a><a href="#info" data-nav="info">Thông tin</a>
   </nav>
@@ -45,7 +66,7 @@
  </div>
 </header>
 <main id="app" tabindex="-1"><div class="wrap"><p class="loading">Đang tải cửa hàng…</p></div></main>
-<footer class="footer"><div class="wrap"><strong>Gom Hàng</strong><div class="row"><a href="#guide">Cách thức đặt hàng</a><a href="#info?topic=contact">Hỗ trợ</a></div></div></footer>
+<footer class="footer"><div class="wrap"><strong>MooZ</strong><div class="row"><a href="#guide">Cách thức đặt hàng</a><a href="#info?topic=contact">Hỗ trợ</a></div></div></footer>
 <!-- Chat Khách/Admin dùng cùng file, mở độc lập với giỏ hàng và thanh toán. -->
 <a class="btn primary chat-shortcut" href="#chat" aria-label="Mở chat hỗ trợ trực tiếp">Chat hỗ trợ</a>
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
@@ -92,7 +113,7 @@ const endpoints = {
   reconcile:'/admin/orders/:id/transfer-intents/:sub/reconcile', confirmPayment:'/admin/orders/:id/payments/:sub/confirm',
   inspections:'/admin/inspections', inspectionReview:'/admin/inspections/:id', adminReturns:'/admin/returns',
   reviewReturn:'/admin/orders/:id/returns/:sub', refund:'/admin/orders/:id/returns/:sub/refunds',
-  paymentConfig:'/admin/payment-config',
+  paymentConfig:'/admin/payment-config', ai:'/admin/ai', walletInfo:'/admin/wallets/:id',
   chat:'/chat', chatSend:'/chat/messages', supportChats:'/admin/chats',
   supportMessages:'/admin/chats/:id/messages',
 };
@@ -147,7 +168,7 @@ const safePic = (value) => {
 const fields = (object, items) => items.map(([key, title, type = 'text']) =>
   '<label class="field">' + enc(title) + '<input name="' + enc(key) + '" type="' + enc(type) + '" value="' + enc(object?.[key]) + '"></label>').join('');
 const check = (key, title, selected) => '<label class="row"><input type="checkbox" name="' + key + '"' + (selected ? ' checked' : '') + '>' + enc(title) + '</label>';
-const select = (key, title, options, selected) => '<label class="field">' + enc(title) + '<select name="' + key + '">' +
+const select = (key, title, options, selected) => '<label class="field">' + enc(title) + '<select name="' + key + '"' + (key === 'sku_name' ? ' required' : '') + '>' +
   options.map(([value,text]) => '<option value="' + enc(value) + '"' + (value === selected ? ' selected' : '') + '>' + enc(text) + '</option>').join('') + '</select></label>';
 const categorySelect = (selected, list = state.info.categories) => select('category','Ngành hàng',list.map((row) => [row.slug,row.name]),selected ?? 'general');
 const button = (action, title, id = '', sub = '', primary = false) => '<button type="button" class="btn' + (primary ? ' primary' : '') +
@@ -197,6 +218,7 @@ function applyCart(cart) {
 function photoUrls(product) {
   const urls = (product.images ?? []).map(safePic).filter(Boolean);
   const catalogFixture = urls.length === 1 && urls[0].includes('/tfs/TB1UDHOcwoQMeJjy0FpXXcTxpXa-286-118.png');
+  if (catalogFixture && product.fallback_used) return [assets['https://detail.1688.com/offer/123456789.html']];
   return assets[product.source_url] && (!urls.length || catalogFixture) ? [assets[product.source_url]] : urls;
 }
 function imageMarkup(product, url = product.images?.[0]) {
@@ -245,7 +267,7 @@ function productCard(product) {
     '" aria-label="Xem ' + enc(productLabel(product)) + '">' + imageMarkup(product) + badge(product.platform.toUpperCase()) +
     '</button><div class="product-body"><button class="product-title" type="button" data-action="product" data-id="' + enc(product.id) +
     '">' + enc(productLabel(product)) + '</button><div class="product-meta">' + enc(catName(product.category)) +
-    ' · ' + enc(cny(product.price_cny)) + '</div><div class="row between"><span class="price">' + money(product.price_vnd) +
+    ' · ' + enc(cny(product.price_cny)) + '</div><div class="row between"><span class="price">' + money(product.total_vnd) +
     '</span><button class="btn add" type="button" data-action="product" data-id="' + enc(product.id) +
     '" aria-label="Chọn mua ' + enc(productLabel(product)) + '">+</button></div>' +
     (warning ? badge(warning,'warn') : '') + '</div></article>';
@@ -255,7 +277,7 @@ function hero() {
     '<h1 class="serif">Đặt hàng dễ dàng <span>từ Trung Quốc.</span></h1>' +
     '<p>Chọn món bạn thích, xem giá bằng VND và theo dõi đơn từ lúc đặt đến khi nhận hàng.</p>' +
     '<div class="row"><button class="btn primary" data-action="catalog">Mua sắm ngay <span aria-hidden="true">→</span></button>' +
-    '<a href="#guide" class="btn quiet">Cách thức &amp; Cam kết</a></div></div>' +
+    '<a href="#links" class="btn quiet">Dán link 1688</a></div></div>' +
     '<img class="hero-img" src="' + assets.hero + '" alt="Hộp hàng kraft cùng túi canvas và phụ kiện"></div>' +
     '<div class="benefits"><a class="benefit" href="#info?topic=payment"><span class="symbol" aria-hidden="true">₫</span><span><strong>Giá rõ bằng VND</strong><small>Xem giá và phí trước khi chốt</small></span></a>' +
     '<a class="benefit" href="#info?topic=warranty"><span class="symbol" aria-hidden="true">▦</span><span><strong>Kiểm hàng bằng QR</strong><small>Báo lỗi theo từng phần</small></span></a>' +
@@ -283,11 +305,12 @@ async function linksPage(sequence) {
   const flags = await api('options');
   state.customEnabled = flags.customer_custom_link_enabled;
   const preview = state.preview;
-  const inputs = '<label class="field">Link sản phẩm<input name="url" type="url" required placeholder="https://item.taobao.com/…"></label>' +
+  const inputs = '<label class="field">Link sản phẩm<input name="url" type="url" required placeholder="https://detail.1688.com/offer/…"></label>' +
     categorySelect('general') + '<div class="row">' + submit('Xem trước sản phẩm') + '<a href="#guide">Xem cách đặt hàng</a></div>';
-  paint(sequence,section('Tự dán link order','Dùng link sản phẩm từ 1688, Taobao hoặc Tmall.',
+  paint(sequence,section('Đặt hộ 1688','1688 chặn đọc trực tiếp. Bản thử dùng dữ liệu mẫu, chưa xác nhận giá tại nguồn.',
     state.customEnabled ? '<div class="split"><div class="panel">' + form('preview',inputs) + '</div>' +
-      (preview ? productCard(preview) : '') + '</div>' :
+      (preview ? '<div>' + productCard(preview) + '<p>' + cny(preview.price_cny) + ' × ' + money(preview.exchange_rate) +
+        ' + phí ' + money(preview.service_fee_vnd) + ' = <b>' + money(preview.total_vnd) + '</b></p></div>' : '') + '</div>' :
       '<p class="notice" role="status">Tính năng tự dán link hiện đang tắt.</p><a class="btn primary" href="#shop">Xem sản phẩm trong danh mục</a>'));
 }
 function productDialog(product) {
@@ -305,7 +328,7 @@ function productDialog(product) {
     (images.length ? '<div class="detail-images">' + images.join('') + '</div>' : '') +
     '<div class="row">' + badge(product.platform?.toUpperCase() || '') +
     badge(product.source_type === 'customer_link' ? 'Tự dán link' : 'Danh mục cửa hàng','wine') +
-    '<strong class="price" style="font-size:28px">' + money(product.price_vnd) + '</strong><small>' + cny(product.price_cny) + '</small></div>' +
+    '<strong class="price" style="font-size:28px">' + money(product.total_vnd) + '</strong><small>' + cny(product.price_cny) + '</small></div>' +
     listWarnings(product) + (imageDetails ? '<ul class="muted">' + imageDetails + '</ul>' : '') +
     (product.description_vi ? '<p>' + enc(product.description_vi) + '</p>' : '') +
     form('add-cart', '<div class="cols">' + sku +
@@ -321,8 +344,21 @@ function recipientFields(recipient = {}) {
     '<label class="field span">Địa chỉ nhận hàng<textarea name="shipping_address" required>' +
     enc(recipient.shipping_address) + '</textarea></label></div>';
 }
+const shippingRows = ['Nội địa Trung Quốc','Trung Quốc → Việt Nam'].map((leg) =>
+  '<div class="list-row"><span>Ship ' + leg + '</span><b>' + money(0) + '</b></div>').join('');
+function paymentPlan(total, selected = 'full') {
+  return select('plan','Số tiền chuyển khoản',[
+    ['full','Trả đủ · ' + money(total)], ['deposit','Cọc 50% · ' + money(Math.ceil(total / 2))],
+  ], selected);
+}
+function timeline(status) {
+  const steps = status === 'cancelled' ? ['pending','cancelled'] : ['pending','ordered','shipping','delivered','completed'];
+  return '<ol class="progress" aria-label="Tiến độ đơn hàng">' + steps.map((step,i) =>
+    '<li class="' + (i <= steps.indexOf(status) ? 'done' : '') + '"' +
+    (step === status ? ' aria-current="step"' : '') + '>' + label(step) + '</li>').join('') + '</ol>';
+}
 async function cartPage(sequence) {
-  const [cart, profile] = await Promise.all([api('cart'), api('recipient')]);
+  const [cart, profile, options] = await Promise.all([api('cart'), api('recipient'), api('paymentOptions')]);
   applyCart(cart);
   const items = await Promise.all(cart.items.map(async (item) => {
     const product = state.products.get(item.product_id) || await api('product',{id:item.product_id}).catch(() => null);
@@ -338,13 +374,13 @@ async function cartPage(sequence) {
   const summary = '<aside class="panel sticky"><h3>Tóm tắt đơn hàng</h3><div class="list">' +
     '<div class="list-row"><span>Tạm tính</span><b>' + cny(cart.total_cny) + '</b></div>' +
     '<div class="list-row"><span>Quy đổi</span><b>' + money(cart.subtotal_vnd) + '</b></div>' +
-    '<div class="list-row"><span>Phí dịch vụ</span><b>' + money(cart.service_fee_vnd) + '</b></div>' +
+    '<div class="list-row"><span>Phí dịch vụ</span><b>' + money(cart.service_fee_vnd) + '</b></div>' + shippingRows +
     '<div class="list-row"><b>Tổng dự kiến</b><b class="price">' + money(cart.total_vnd) + '</b></div>' +
     '<a href="#guide">Xem cách thức đặt hàng</a></div></aside>';
   paint(sequence,section('Giỏ hàng',cart.items.length + ' dòng sản phẩm',
     '<div class="steps"><span class="step current">1 · Giỏ &amp; nhận hàng</span><span class="step">2 · Thanh toán</span><span class="step">3 · Theo dõi đơn</span></div>' +
     (items.length ? '<div class="split"><div class="stack">' + items.join('') + '<div class="panel"><h3>Thông tin nhận hàng</h3>' +
-      form('checkout',recipientFields(recipient) + '<div class="row">' + submit('Chốt đơn và chọn thanh toán') + '</div>',cart.id) +
+      form('checkout',recipientFields(recipient) + (options.bank_transfer && cart.total_vnd ? paymentPlan(cart.total_vnd) : '') + '<div class="row">' + submit('Chốt đơn và chọn thanh toán') + '</div>',cart.id) +
       '</div></div>' + summary + '</div>' : voidState('Giỏ hàng đang trống.') + '<p style="margin-top:14px"><a class="btn primary" href="#shop">Tiếp tục mua sắm</a></p>')));
 }
 
@@ -364,7 +400,7 @@ function transferCard(intent, orderId) {
   const bank = intent.bank_info ?? {};
   return '<div class="panel stack"><div class="row between"><h3 style="margin:0">Chuyển khoản ' +
     money(intent.amount_vnd) + '</h3>' + badge(intent.status,awaiting ? 'warn' : 'ok') + '</div>' +
-    (awaiting ? '<div class="split">' + qBox('Quét VietQR để thanh toán',intent.qr_payload) +
+    (awaiting ? '<div class="split">' + qBox(bank.account_number === '0000000000' ? 'QR mẫu · Không chuyển tiền' : 'Quét VietQR để thanh toán',intent.qr_payload) +
       '<div class="stack"><span>' + enc(bank.bank_name) + ' · ' + enc(bank.account_name) + '</span>' +
       '<b>' + enc(bank.account_number) + '</b><span>Nội dung: <b>' + enc(intent.transfer_content) + '</b></span>' +
       '<span>Còn ' + countdown(intent.expires_at) + '</span>' +
@@ -402,7 +438,7 @@ async function orderDetails(order, inspection, transfers, returns, options) {
   const open = transfers.some((row) => ['awaiting_transfer','pending_verification'].includes(row.status));
   const canPay = order.remaining_amount_vnd > 0 && order.fulfillment_status !== 'cancelled';
   const source = order.inspection_qr?.payload;
-  const qrUrl = source && new URL(source, location.origin).href;
+  const qrUrl = source && /^https?:/.test(source) && new URL('/' + route('orders',{qr:order.inspection_qr.token}),source).href;
   const lines = await Promise.all((order.items ?? []).map(async (item) => {
     const product = state.products.get(item.product_id) || await api('product',{id:item.product_id}).catch(() => null);
     return '<div class="list-row"><span>' + enc(product?.title_vi || item.sku_name || 'Sản phẩm') +
@@ -418,14 +454,16 @@ async function orderDetails(order, inspection, transfers, returns, options) {
     '<label class="field">Ghi chú<input name="note_' + index + '"></label></div>').join('');
   return '<div class="stack"><div class="panel"><div class="row between"><h3>' + enc(order.order_code) +
     '</h3><div class="row">' + badge(order.fulfillment_status) + badge(order.payment_status,'wine') +
-    (order.payment_method_selected ? badge(order.payment_method_selected) : '') + '</div></div>' + lines.join('') +
+    (order.payment_method_selected ? badge(order.payment_method_selected) : '') + '</div></div>' + timeline(order.fulfillment_status) + lines.join('') + shippingRows +
     '<div class="list-row"><b>Tổng đơn</b><strong class="price">' + money(order.total_vnd) + '</strong></div>' +
     '<div class="list-row"><span>Còn phải trả</span><b>' + money(order.remaining_amount_vnd) + '</b></div>' + recipientForm(order) + '</div>' +
     (canPay ? '<div class="steps"><span class="step current">2 · Thanh toán</span><span class="step">3 · Nhận hàng &amp; kiểm tra</span></div>' +
       (!open && options.pay_later ? '<div class="row">' + button('pay-later','Thanh toán sau',order.id) + '</div>' : '') +
-      (!open && options.bank_transfer ? '<div class="panel"><h3>Chuyển khoản toàn phần hoặc một phần</h3>' +
-        form('transfer','<label class="field">Số tiền (VND)<input name="amount_vnd" type="number" required min="1" max="' +
-          order.remaining_amount_vnd + '" value="' + order.remaining_amount_vnd + '"></label><div>' + submit('Tạo mã VietQR') + '</div>',order.id) + '</div>' : '') +
+      (!open && options.bank_transfer ? '<div class="panel"><h3>Chuyển khoản</h3>' +
+        form('transfer',(order.remaining_amount_vnd === order.total_vnd ?
+          paymentPlan(order.total_vnd,state.plan?.id === order.id ? state.plan.value : 'full') :
+          '<p>Trả phần còn lại · ' + money(order.remaining_amount_vnd) + '</p>') +
+          '<div>' + submit('Tạo mã VietQR') + '</div>',order.id) + '</div>' : '') +
       (!open && state.session.user_id && order.payment_method_selected ? '<div class="panel"><details><summary>Trả bằng số dư ví</summary>' +
         form('wallet','<label class="field">Số tiền (VND)<input name="amount_vnd" type="number" required min="1" max="' +
           order.remaining_amount_vnd + '" value="' + order.remaining_amount_vnd + '"></label><input type="hidden" name="reference_code" value="' +
@@ -436,7 +474,8 @@ async function orderDetails(order, inspection, transfers, returns, options) {
       badge(order.warranty_status,order.warranty_status === 'active' ? 'ok' : '') + '</div>' +
       (order.warranty_expires_at ? '<div>Còn ' + countdown(order.warranty_expires_at) + ' <small>· Hạn ' + date(order.warranty_expires_at) + '</small></div>' :
         delivered ? '<div>' + button('warranty','Kích hoạt bảo hành 15 ngày',order.id) + '</div>' : '<p class="muted">Kiểm hàng và kích hoạt bảo hành sau khi đơn được giao.</p>') +
-      (qrUrl ? '<div class="row">' + button('inspection-qr','Mã QR kiểm hàng',order.id,qrUrl) +
+      (source ? '<div class="row">' + (qrUrl ? button('inspection-qr','Mã QR kiểm hàng',order.id,qrUrl) :
+          '<small>QR kiểm hàng và bảo hành cần tên miền công khai.</small>') +
         (delivered && order.inspection_qr.token ? '<a href="' + route('orders',{qr:order.inspection_qr.token}) + '">Mở từ QR</a>' : '') + '</div>' : '') +
       (delivered && formRows ? '<details' + (state.query.has('qr') ? ' open' : '') + '><summary>Gửi báo cáo từng phần</summary>' +
         form('inspection',formRows + '<div>' + submit('Gửi báo cáo cho Admin') + '</div>',order.id) + '</details>' : '') + '</div>' +
@@ -473,7 +512,7 @@ async function ordersPage(sequence) {
 const guideSteps = [
   ['Chọn sản phẩm hoặc dán link','Tìm món trong danh mục, chọn mẫu mã và số lượng. Khi tính năng bật, bạn cũng có thể dán link 1688, Taobao hoặc Tmall để xem trước ảnh, giá VND và cảnh báo chữ Hán.'],
   ['Điền thông tin nhận hàng','Trong giỏ, nhập họ tên, số điện thoại và địa chỉ. Dùng nút Dùng SĐT cho Zalo để sao chép số điện thoại vào ô Zalo. Xem tổng dự kiến rồi chốt đơn.'],
-  ['Chọn cách thanh toán','Chọn Thanh toán sau hoặc Chuyển khoản toàn phần hoặc một phần theo cấu hình shop. Lượt chuyển khoản có hạn 12 tiếng, điền sẵn số tiền và nội dung chứa mã đơn theo định dạng shop. Quét VietQR hoặc sao chép thông tin. Bấm Đã chuyển khoản để chuyển ngay sang Chờ xác nhận.'],
+  ['Chọn cách thanh toán','Chọn Thanh toán sau hoặc Chuyển khoản trả đủ hoặc cọc 50% theo cấu hình shop. Lượt chuyển khoản có hạn 12 tiếng, điền sẵn số tiền và nội dung chứa mã đơn theo định dạng shop. Quét VietQR hoặc sao chép thông tin. Bấm Đã chuyển khoản để chuyển ngay sang Chờ xác nhận.'],
   ['Nhận hàng và kiểm tra','Mở Đơn hàng của bạn, quét hoặc mở mã QR kiểm hàng. Tích kết quả theo phần và gửi lỗi cho Admin. Kích hoạt bảo hành 15 ngày để theo dõi hạn, rồi gửi yêu cầu trả hàng từ mục lỗi nếu cần.'],
 ];
 const commitments = [
@@ -503,7 +542,7 @@ function infoPage(sequence) {
     (id === topic ? 'aria-current="page" ' : '') + 'href="' + route('info',{topic:id}) + '">' + enc(text) + '</a>').join('') + '</div>';
   let detail;
   if (topic === 'payment') {
-    detail = '<article class="panel stack"><h3>Thanh toán &amp; hạn 12 tiếng</h3><p>Thanh toán sau giữ đơn mà chưa cần chuyển tiền. Với chuyển khoản, bạn được chọn trả đủ hoặc một phần theo cấu hình shop.</p>' +
+    detail = '<article class="panel stack"><h3>Thanh toán &amp; hạn 12 tiếng</h3><p>Thanh toán sau giữ đơn mà chưa cần chuyển tiền. Với chuyển khoản, bạn được chọn trả đủ hoặc cọc 50% theo cấu hình shop.</p>' +
       '<p>Mỗi lượt chuyển khoản mới có hạn 12 tiếng. Kiểm tra số tiền điền sẵn, mã đơn và nội dung trước khi quét VietQR. Bạn cũng có thể sao chép số tài khoản, nội dung và số tiền.</p>' +
       '<p>Bấm <strong>Đã chuyển khoản</strong> để đơn chuyển sang <strong>Chờ xác nhận</strong>. Nếu lượt hết hạn khi chưa báo chuyển tiền, tạo lượt mới. Shop ghi nhận đã trả khi đối soát thành công.</p></article>';
   } else if (topic === 'warranty') {
@@ -514,7 +553,7 @@ function infoPage(sequence) {
     const tel = (contact.phone || '').replace(/[^+\d]/g,'');
     const zalo = (contact.zalo || '').replace(/\D/g,'');
     const displayContact = tel || zalo || contact.email;
-    detail = '<article class="panel stack"><h3>' + enc(contact.name || 'Hỗ trợ Gom Hàng') + '</h3>' +
+    detail = '<article class="panel stack"><h3>' + enc(contact.name || 'Hỗ trợ MooZ') + '</h3>' +
       (displayContact ? '<div class="row">' +
         (tel ? '<a class="btn" href="tel:' + enc(tel) + '">Điện thoại: ' + enc(contact.phone) + '</a>' : '') +
         (zalo ? '<a class="btn" href="https://zalo.me/' + enc(zalo) + '" target="_blank" rel="noopener noreferrer">Zalo: ' + enc(contact.zalo) + '</a>' : '') +
@@ -529,7 +568,7 @@ function infoPage(sequence) {
 /* 11 · Admin: nhập link, bản nháp, danh mục, đơn, kiểm hàng và cấu hình */
 const adminTabs = [
   ['import','Nhập link & Bản nháp'],['products','Sản phẩm & Danh mục'],['orders','Đơn hàng & Đối soát'],
-  ['claims','Kiểm hàng QR, Bảo hành 15d & Trả/Hoàn tiền'],['chat','Chat hỗ trợ'],['config','Cấu hình'],
+  ['claims','Kiểm hàng QR, Bảo hành 15d & Trả/Hoàn tiền'],['chat','Chat hỗ trợ'],['wallet','Ví khách hàng'],['config','Cấu hình & AI'],
 ];
 const paymentFields = [
   ['order_prefix','Tiền tố mã đơn'],['order_padding','Độ dài số thứ tự','number'],['bank_name','Tên ngân hàng'],
@@ -564,7 +603,8 @@ async function adminImport() {
       '<p class="muted">' + enc(imported.is_active ? 'Đang hiển thị' : 'Đang ẩn để kiểm tra') + '</p>' +
       '<div class="row">' + button('admin-queue','Đưa vào bản nháp',imported.id) +
       '<a class="btn" href="#admin?tab=products">Mở danh mục</a></div></article>' : '') +
-    '</div><div class="stack"><div class="panel stack"><h3>Bản nháp Việt hóa</h3>' +
+    '</div><div class="stack"><div class="panel stack"><h3>Hộp nháp từ extension</h3>' +
+    form('extension','<label class="field">Dán JSON xuất từ extension (chưa kết nối trực tiếp)<textarea required name="items" placeholder="[{&quot;source_url&quot;: …, &quot;title_cn&quot;: …, &quot;price_cny&quot;: …}]"></textarea></label>' + submit('Nhập bản nháp')) + '' +
     form('draft-filter',select('status','Trạng thái',[['','Tất cả'],['pending_draft','Chờ xử lý'],
       ['retry_queued','Chờ thử lại'],['failed','Thất bại'],['published','Đã xuất bản']],status) +
       '<div class="row">' + submit('Lọc bản nháp') + button('batch','Chạy xử lý hàng loạt') + '</div>') +
@@ -578,7 +618,7 @@ async function adminProducts() {
   state.adminCategories = info.categories;
   const productList = result.products.map((product) => '<article class="panel"><div class="row between"><b>' +
     enc(productLabel(product)) + '</b>' + badge(product.is_active ? 'Đang hiện' : 'Đang ẩn') + '</div>' +
-    '<p class="muted">' + money(product.price_vnd) + ' · ' + enc(catName(product.category)) + '</p>' + listWarnings(product) +
+    '<p class="muted">' + money(product.total_vnd) + ' · ' + enc(catName(product.category)) + '</p>' + listWarnings(product) +
     '<details><summary>Chỉnh sửa sản phẩm</summary>' + form('edit-product','<div class="cols">' +
       fields(product,[['title_vi','Tên hiển thị'],['price_cny','Giá CNY','number']]).replace('type="number"', 'type="number" step="0.01" min="0" required') +
       categorySelect(product.category,info.categories) + '</div><label class="field">Mô tả<textarea name="description_vi">' +
@@ -615,6 +655,7 @@ async function adminOrders() {
     detail = '<div class="stack"><article class="panel stack"><div class="row between"><h3 style="margin:0">' +
       enc(order.order_code) + '</h3><div class="row">' + badge(order.fulfillment_status) + badge(order.payment_status,'wine') +
       '</div></div><small>' + enc([order.customer_name,order.phone,order.shipping_address].filter(Boolean).join(' · ')) + '</small>' +
+      (order.user_id ? '<a href="' + route('admin',{tab:'wallet',user:order.user_id}) + '">Xem ví khách hàng</a>' : '') +
       '<p><b class="price">' + money(order.total_vnd) + '</b> · Còn phải trả ' + money(order.remaining_amount_vnd) + '</p>' +
       '<div class="row"><span>Bảo hành</span>' + badge(order.warranty_status) +
       (order.warranty_expires_at ? '<small>Hạn ' + date(order.warranty_expires_at) + '</small>' : '') + '</div>' +
@@ -653,14 +694,27 @@ async function adminClaims() {
     (reports || voidState('Chưa có báo cáo.')) + '</div><div class="stack"><h3>Yêu cầu trả hàng</h3>' +
     (requests || voidState('Chưa có yêu cầu.')) + '</div></div>';
 }
+async function adminWallet() {
+  const id = state.query.get('user');
+  const wallet = id ? await api('walletInfo',{id}) : null;
+  return '<div class="panel">' + form('wallet-search',fields({id},[['id','ID khách hàng']]) + submit('Tra cứu ví')) +
+    (wallet ? '<h3>Số dư ' + money(wallet.balance) + '</h3><small>50 giao dịch gần nhất</small>' +
+      wallet.history.map(row => '<a class="list-row" href="' + route('admin',{tab:'orders',id:row.order_id}) +
+        '"><span>' + date(row.at) + ' · ' + (row.amount > 0 ? 'Hoàn tiền' : 'Thanh toán') +
+        '</span><b>' + money(row.amount) + '</b></a>').join('') : '') + '</div>';
+}
 async function adminConfig() {
+  const ai = await api('ai');
   const [payment, flags, info] = await Promise.all([api('paymentConfig'),api('productConfig'),api('adminInfo')]);
   return '<div class="admin-layout"><div class="panel"><h3>Thanh toán và VietQR</h3>' +
     form('payment-config','<div class="row">' + check('pay_later','Thanh toán sau',payment.pay_later) +
-      check('bank_transfer','Chuyển khoản hoặc một phần',payment.bank_transfer) + '</div>' +
+      check('bank_transfer','Chuyển khoản trả đủ hoặc cọc 50%',payment.bank_transfer) + '</div>' +
       '<div class="cols">' + fields(payment,paymentFields) +
       select('order_format','Định dạng mã đơn',[['{prefix}-{seq}','Tiền tố – số thứ tự'],['{seq}-{prefix}','Số thứ tự – tiền tố']],payment.order_format) +
       '</div><div>' + submit('Lưu cấu hình thanh toán') + '</div>') + '</div><div class="stack">' +
+    '<div class="panel"><h3>AI dịch sản phẩm</h3>' +
+      form('ai',check('enabled','Cho phép dịch bằng AI',ai.enabled) +
+      '<small>' + enc(ai.model || 'Chưa kết nối AI · dùng bộ dịch mẫu') + '</small>' + submit('Lưu cài đặt AI')) + '</div>' +
     '<div class="panel"><h3>Khách tự dán link</h3>' + form('product-config',
       check('customer_custom_link_enabled','Cho phép khách tự dán link đặt hàng',flags.customer_custom_link_enabled) +
       '<div>' + submit('Lưu công tắc') + '</div>') + '</div>' +
@@ -675,10 +729,10 @@ async function adminPage(sequence) {
     return;
   }
   const tab = state.query.get('tab') ?? 'import';
-  const pages = { import:adminImport, products:adminProducts, orders:adminOrders, claims:adminClaims, chat:adminSupportChat, config:adminConfig };
+  const pages = { wallet:adminWallet, import:adminImport, products:adminProducts, orders:adminOrders, claims:adminClaims, chat:adminSupportChat, config:adminConfig };
   const selected = Object.hasOwn(pages,tab) ? tab : 'import';
   const content = await pages[selected]();
-  paint(sequence,section('Quản trị cửa hàng','',adminNav(selected) + content));
+  paint(sequence,section('Quản trị cửa hàng','','<div class="console">' + adminNav(selected) + '<div>' + content + '</div></div>'));
 }
 
 /* Chat hỗ trợ trực tiếp · trạng thái phiên, banner khách, đọc/gửi và nhận trả lời */
@@ -1054,6 +1108,17 @@ const actions = {
 };
 
 const forms = {
+  'wallet-search': async ({id}) => routeTo('admin',{tab:'wallet',user:id.trim()}),
+  ai: async (values) => {
+    await api('ai',{method:'PUT',data:{enabled:!!values.enabled}});
+    await render(); notify('Đã lưu cấu hình dịch.');
+  },
+  extension: async ({items}) => {
+    const input = JSON.parse(items);
+    const result = await api('queue',{method:'POST',data:Array.isArray(input) ? {items:input} : input});
+    state.draftOffset = 0; state.draftStatus = '';
+    await render(); notify('Đã xử lý dữ liệu nhập. Bỏ qua ' + result.skipped.length + ' mục.');
+  },
   'chat-send': sendChat,
   search: (values) => { state.q = values.q.trim(); state.offset = 0; return render(); },
   preview: async (values) => {
@@ -1081,6 +1146,7 @@ const forms = {
     await api('recipient',{method:'PUT',data:recipientData(values,node)});
     const order = await api('checkout',{method:'POST',data:{cart_id:id}});
     applyCart(await api('cart'));
+    state.plan = {id:order.id, value:values.plan};
     routeTo('orders',{id:order.id}); notify('Đã chốt đơn. Bạn có thể chọn phương thức thanh toán.');
   },
   recipient: async (values,_ids,node) => {
@@ -1088,7 +1154,7 @@ const forms = {
     await render(); notify('Đã lưu thông tin người nhận.');
   },
   transfer: async (values,{id}) => {
-    await api('transfers',{id,method:'POST',data:{amount_vnd:Number(values.amount_vnd)}});
+    await api('transfers',{id,method:'POST',data:{plan:values.plan || 'full'}});
     await render(); notify('Đã tạo hoặc mở lại lượt chuyển khoản.');
   },
   wallet: async (values,{id}) => {
@@ -1229,6 +1295,7 @@ async function render() {
   const [requested,query] = location.hash.slice(1).split('?',2);
   const previous = state.page;
   state.page = Object.hasOwn(pages,requested) ? requested : 'shop';
+  document.body.classList.toggle('admin',state.page === 'admin');
   state.query = new URLSearchParams(query);
   for (const link of document.querySelectorAll('[data-nav]')) {
     if (link.dataset.nav === state.page) link.setAttribute('aria-current','page');

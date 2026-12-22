@@ -172,7 +172,8 @@ async function processDraft(draft) {
   let translated;
   let error;
   try {
-    translated = await normalizeVietnamese(source, draft.last_error);
+    const settings = await withCommerce((db) => db.getPaymentConfig());
+    translated = await normalizeVietnamese(source, draft.last_error, settings.ai_translation !== false);
   } catch (failure) {
     error = failure.message;
   }

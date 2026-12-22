@@ -1,4 +1,4 @@
-# Web Oder Trung
+# MooZ
 
 Backend Express nhận yêu cầu tạo đơn và gọi crawler FastAPI ở `crawler-tool/main.py` để lấy thông tin sản phẩm mẫu. Backend lưu sản phẩm và đơn hàng vào PostgreSQL theo `database/schema.sql`. Có thể chạy thử toàn bộ API với dữ liệu lưu trong bộ nhớ.
 
@@ -39,6 +39,15 @@ npm start
 ```
 
 Nếu cổng `8001` đang được dùng, đổi `--port` của crawler và cập nhật `CRAWLER_URL` trong `.env`. Backend mặc định dùng cổng `4000`. `GET /health` báo chế độ lưu trữ và trả HTTP 503 khi PostgreSQL đã được cấu hình nhưng chưa kết nối được.
+
+### Kiểm tra MooZ với dữ liệu mẫu
+
+Sau khi khởi động crawler và chạy `npm ci` trong thư mục backend, dùng `node src/demo.js` thay cho `npm start` để thử VietQR trong bộ nhớ. Nếu 127.0.0.1:8001 bận, khởi động uvicorn với `--host 127.0.0.2 --port 8001` và chạy `CRAWLER_URL=http://127.0.0.2:8001 node src/demo.js`. Không chuyển tiền vào QR mẫu.
+
+- Tại `/#links`, dán `https://detail.1688.com/offer/88888888.html`. 1688 chặn đọc trực tiếp. Crawler hiện dùng mẫu 29,90 CNY, chưa lấy giá thật. Tổng 109.883 ₫ gồm phí 5% trên 104.650 ₫. Hai chặng ship đều 0 ₫.
+- Dùng nút +, chọn màu rồi thêm vào giỏ. Chọn cọc 50% hoặc trả đủ, chốt đơn rồi tạo QR hoặc chọn trả sau. POST `/api/orders/:id/transfer-intents` nhận `plan` là `deposit` hoặc `full`. Máy chủ làm tròn cọc lên 54.942 ₫ và tính số dư 54.941 ₫ sau đối soát. API cũ vẫn nhận `amount_vnd` riêng.
+- QR kiểm hàng cần `SHOP_PUBLIC_ORIGIN` công khai và phiên có quyền xem đơn. Khi chạy local có thể kiểm hàng ngay trên đơn đã giao.
+- Tại `/#admin` dùng phiên admin đã liên kết. Hộp nháp nhận JSON thủ công như `[{"source_url":"https://detail.1688.com/offer/123000.html","title_cn":"帆布购物袋","price_cny":29.9}]`. Chưa kết nối extension trực tiếp. Công tắc AI chỉ điều khiển dịch văn bản bản nháp. OCR và khóa API do máy chủ quản lý. Ví hiển thị số dư và 50 giao dịch gần nhất. Hoàn tiền từ yêu cầu trả hàng đã duyệt.
 
 ### Mở giao diện mua sắm và quản trị
 

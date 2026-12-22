@@ -1,3 +1,4 @@
+import { config } from '../config/env.js';
 import { Router } from 'express';
 
 import { sessionMiddleware } from '../middleware/session.js';
@@ -101,3 +102,22 @@ shopRoutes.post('/admin/orders/:id/transfer-intents/:intentId/reconcile', sessio
 shopRoutes.get('/admin/orders/:id/reconciliation', sessionMiddleware, async (req, res) => {
   res.json(await reconcileOrder(req.shopSession, req.params.id));
 });
+
+shopRoutes.get('/admin/wallets/:id', sessionMiddleware, adminRoute(async (db, req) => {
+  const user = await db.getUser(requireUuid(req.params.id, 'user_id'));
+  if (user?.role !== 'customer') throw new HttpError(404, 'Không tìm thấy ví khách hàng.');
+  return { balance: Number(user.wallet_balance), history: await db.walletHistory(user.id) };
+}));
+
+shopRoutes.get('/admin/ai', sessionMiddleware, adminRoute(async (db) => ({
+  enabled: (await db.getPaymentConfig()).ai_translation !== false,
+  model: config.aiApiKey ? config.aiModel : null,
+})));
+
+shopRoutes.put('/admin/ai', sessionMiddleware, adminRoute(async (db, req) => {
+  const enabled = req.body?.enabled;
+  if (typeof enabled !== 'boolean') throw new HttpError(400, 'Cần chọn bật hoặc tắt dịch AI.');
+  const settings = await db.getPaymentConfig('write');
+  await db.savePaymentConfig({ ...settings, ai_translation: enabled });
+  return { enabled };
+}));
