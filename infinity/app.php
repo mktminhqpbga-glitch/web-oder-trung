@@ -48,24 +48,39 @@ function connectDB($cfg){
     if(($cfg['engine']??'')==='json')return jsonDB($cfg);
     if(($cfg['engine']??'')==='sqlite')return sqliteDB(false,$cfg['guard']??null);
     [$host,$name,$user,$pass]=$cfg;
-    return new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4",$user,$pass,
+    $mysql=new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4",$user,$pass,
       [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+    $mysql->exec("SET time_zone = '+00:00'");
+    return $mysql;
 }
-function money($n){return number_format($n,0,',','.').' ₫';}
+function moneyText($n){return number_format($n,0,',','.').' ₫';}
+function money($n){
+    return '<span class="money">'.number_format($n,0,',','.').' <span>₫</span></span>';
+}
 function price($p,$s){return intdiv($p['fen']*$s['rate']*(100+$s['fee'])+5000,10000);}
 function page($title){
     echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body class="'.($title==='Quản trị'?'seller':'store').'"><header><a class="logo" href="/">MooZ</a>';
 }
-function finish(){echo '</main></body></html>';exit;}
+function finish(){
+    global $admin,$install;
+    echo '</main>';
+    if(!$admin&&!$install)echo '<footer><a class="logo" href="/">MooZ</a><nav aria-label="Cuối trang"><a href="/?p=links">Đặt theo link</a><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Chat hỗ trợ</a></nav></footer>';
+    echo '</body></html>';exit;
+}
 function notice($message){if($message)echo '<p role="status">'.h($message).'</p>';}
 function authInput(){
+    global $admin;
+    if($admin&&is_string($_POST['login']??null)&&str_contains($_POST['login'],'@'))
+        check(false,'Tên đăng nhập admin không phải email. Hãy nhập tên đã tạo khi cài đặt.');
     $login=strtolower(val('login',32));
     $pass=$_POST['password']??'';
     check(preg_match('/^[a-z0-9._-]{4,32}$/D',$login)&&is_string($pass)&&strlen($pass)>=12&&strlen($pass)<=72,'Tên 4–32 ký tự không dấu, mật khẩu 12–72 byte.');
     return [$login,$pass];
 }
 function authFields(){
-    field('login','Tên đăng nhập');
+    global $admin;
+    if($admin)echo '<label>Tên đăng nhập<input name="login" autocomplete="username" aria-describedby="login-help" required><small id="login-help">Tên đăng nhập admin không phải email.</small></label>';
+    else field('login','Tên đăng nhập');
     field('password','Mật khẩu (12–72 byte)','','password');
 }
 $config=MOOZ_ROOT.'/config.php';
@@ -183,9 +198,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.6.3</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.6.4</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.6.3</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.6.4</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -220,6 +235,15 @@ require __DIR__."/helpers.php";
 $settings=sql('SELECT * FROM mz_settings WHERE id=1')->fetch();
 $stages=['Đã đặt','Xác nhận đơn hoặc cọc','Shop đã đặt','Hàng về kho','Đang giao','Đã giao'];
 $tab=$updates?'updates':(is_string($_GET['p']??null)?$_GET['p']:'shop');
+$routes=$admin?['orders','links','chat','products','settings','banners']:['shop','detail','cart','orders','login','chat','links'];
+$validPaths=['/','/index.php','/admin','/admin/','/admin/index.php','/admin/updates','/admin/updates/','/admin/updates/index.php'];
+if(!in_array($path,$validPaths,true)||isset($_GET['p'])&&!in_array($_GET['p'],$routes,true)){
+    http_response_code(404);
+    page('Không tìm thấy trang');
+    echo '</header><main class="small"><article><small>404</small><h1>Không tìm thấy trang</h1><p>Đường dẫn không tồn tại hoặc đã thay đổi.</p>';
+    echo $admin&&$manager?'<a class="btn" href="/admin/?p=links">Mở link khách gửi</a>':'<a class="btn" href="/">Về trang chủ</a>';
+    echo '</article>';finish();
+}
 if($post)try{
     if($admin&&$updates&&$manager&&val('action')==='release'){
         // Don't hold the JSON order lock during outbound HTTPS.

@@ -6,7 +6,7 @@ import json, hashlib, base64
 root=Path(__file__).resolve().parents[1]
 src=root/'infinity'
 payload=['app.php','updater.php','actions.php','helpers.php','json-store.php','schema.php','sqlite-schema.php','storage.php','views.php','verify.js','shop.css','hero.webp','version.txt']
-bootstrap=['.htaccess','index.php','admin/index.php','admin/updates/index.php','install/index.php']
+bootstrap=['.htaccess','index.php','admin/index.php','admin/updates/index.php','admin/links/index.php','install/index.php']
 with ZipFile(root/'MooZ-InfinityFree.zip','w',ZIP_DEFLATED) as z:
     for name in bootstrap+payload:
         z.write(src/name,name)

@@ -31,7 +31,7 @@ function listing($p){
     global $settings,$admin;
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].'">';
     if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
-    else echo '<div class="placeholder">MooZ</div>';
+    else productPlaceholder();
     echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b></a>';
     if(!$admin){
         echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'">+</button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
@@ -98,4 +98,8 @@ function linkGroup():string {
 }
 function submitted(string $field,string $fallback=''):string {
     return is_string($_POST[$field]??null)?$_POST[$field]:$fallback;
+}
+
+function productPlaceholder():void {
+    echo '<div class="placeholder pending-photo"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8 16h32l2 23a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M17 21V13a7 7 0 0 1 14 0v8"/><path d="M19 29c2 5 8 5 10 0"/></svg><span>Đang cập nhật ảnh</span></div>';
 }

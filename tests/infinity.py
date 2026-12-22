@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.6.3')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.6.4')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -115,7 +115,17 @@ def test(d):
         user.goto(url+'admin/updates/')
         expect(user.locator('body')).not_to_contain_text('Tải gói PHP')
         assert user.request.post(url+'admin/',form={'action':'save'}).status==403
+        if not upgrade:
+            expect(admin.locator('#login-help')).to_contain_text('không phải email')
+            fill(admin,login='test@example.invalid',password=credentials['password'])
+            click(admin,'Đăng nhập')
+            expect(admin.locator('[role=status]')).to_contain_text('không phải email')
         fill(admin,**credentials);click(admin,'Đăng nhập')
+        if not upgrade:
+            for who,route in [(admin,'admin/links/'),(user,'?p=support'),(user,'?p=register')]:
+                assert who.goto(url+route).status==404
+                expect(who.locator('h1')).to_have_text('Không tìm thấy trang')
+            print('Admin login email guidance, HTTP 404 for /admin/links/, register, support OK')
         admin.goto(url+'admin/updates/')
         expect(admin.locator('body')).to_contain_text('Tải gói PHP')
         print('Admin login, protected updates, CSRF 403 OK')
@@ -179,6 +189,10 @@ def test(d):
         admin.goto(url+'admin/')
         expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
         if not upgrade:expect(admin.locator('.metrics strong').first).to_contain_text('147.000')
+        if not upgrade:
+            expect(admin.locator('.order small')).to_contain_text('giờ Việt Nam')
+            assert admin.locator('.order small').inner_text()==user.locator('.order small').inner_text()
+            print('Customer and admin order VN timestamps match OK')
         if not upgrade:admin.screenshot(path=root/'docs/evidence/php-admin.png',full_page=True)
         click(admin,'Xác nhận đơn hoặc cọc')
         user.reload()
@@ -287,8 +301,8 @@ def test(d):
                 release.extractall(d)
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
-            expect(admin.locator('body')).to_contain_text('1.6.3')
-            print(f'Upgrade {old_version} -> 1.6.3: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.6.4')
+            print(f'Upgrade {old_version} -> 1.6.4: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         fill(admin,headline='TEST MooZ 1.4')
         admin.locator('[name=enabled]').first.check()
