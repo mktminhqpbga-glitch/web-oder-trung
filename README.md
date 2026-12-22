@@ -1,4 +1,6 @@
 # MooZ — Clothing & More
+**[MooZ PHP 1.4.0 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+
 
 Hệ thống order hàng Trung Quốc gồm backend Express, PostgreSQL và crawler FastAPI. Giao diện cửa hàng/khách/Admin nằm duy nhất trong `backend/public/index.html`, được backend phục vụ trực tiếp. Có thể thử bằng bộ nhớ tạm hoặc dùng PostgreSQL để giữ dữ liệu. [Kế hoạch và đánh giá hiện trạng](docs/development-plan-2026-12-15.md) · [Báo cáo phát triển](docs/development-report-2026-12-15.md) · [Rà soát điểm nối API/giao diện mới nhất](docs/operational-integration-review.md).
 

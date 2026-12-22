@@ -1,0 +1,64 @@
+# MooZ PHP 1.4.0 · JSON, SQLite hoặc MySQL
+
+Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Nâng cấp 1.3.0 lên 1.4.0
+
+Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://github.com/mktminhqpbga-glitch/web-oder-trung/commit/5f1348be22c35ee14ebca5aa8fce3e319ec0a1eb). Có ba vị trí banner nhập thủ công, kiểm tra nguồn và giá trước khi đăng sản phẩm có link, đếm và lọc đơn theo trạng thái, sửa số lượng giỏ. Chưa chuyển MCP, tạo banner bằng AI, tự cài cập nhật, báo phí theo cân nặng hoặc toàn bộ luồng vận hành Node. Các sản phẩm cũ vẫn giữ trạng thái đăng bán.
+
+1. Tạm ngừng nhận đơn, sao lưu riêng toàn bộ mã, config.php và dữ liệu. Nếu dùng JSON, giữ cả bộ mz-json-*.php.
+2. Chỉ tải MooZ-InfinityFree.zip. Giải nén đè mã vào htdocs. Giữ quy tắc hosting tùy chỉnh trong .htaccess nếu có. Không xóa file cũ và không cài lại.
+3. Kiểm tra /admin/updates/ hiển thị 1.4.0, đối chiếu đơn cũ và tài khoản. Nếu thấy trang cài đặt, dừng lại, kiểm tra đúng thư mục và config.php. Vào /admin/?p=banners để đổi ảnh bìa. Tải lại trang chủ để kiểm tra. Nếu cần quay lại, dùng bản sao đồng bộ cả mã và dữ liệu trước khi nhận đơn trở lại.
+
+[Log thử nâng cấp](evidence/php-140.txt). Dùng python tests/infinity.py upgrade php /đường/dẫn/gói-1.3.0.zip với gói cũ lấy từ commit ed53058.
+
+## Cài mới bằng JSON (mặc định)
+
+Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
+
+1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.4.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
+4. Đăng nhập /admin/ và tạo sản phẩm thử.
+
+Chỉ dùng cho cửa hàng thử ít dữ liệu. PHP dùng PDO SQLite trong RAM để chạy truy vấn và OpenSSL AES-256-GCM để lưu bản JSON mã hóa. Cần flock, quyền tạo file và đổi tên trong htdocs. Có giới hạn file 950.000 byte kể cả mã hóa. Mỗi lượt đọc nạp toàn bộ dữ liệu, các lượt ghi thực hiện tuần tự. Không dùng cho lưu lượng lớn. Khi sao lưu, tạm dừng ghi và sao chép riêng **config.php cùng tất cả mz-json-*.php**. Mất khóa trong config.php sẽ không đọc được dữ liệu. Không đưa các file này vào GitHub hoặc thư mục tải xuống. Máy chủ phải thực thi PHP an toàn. Không đổi sang hosting tĩnh.
+
+[Kiểm thử JSON và hồi quy](evidence/json.txt). Chạy python tests/infinity.py json php với PHP 8.4, Playwright và Chromium.
+
+## Hosting chặn ghi ngoài htdocs
+
+Với cài mới, giải nén toàn bộ MooZ-InfinityFree.zip trực tiếp vào htdocs. Không xóa config.php hay thư mục dữ liệu hiện có. Mở [SQLite cho hosting giới hạn](https://mooz.gt.tc/install/?db=guard). Giữ tab, tạo file xác minh trống đúng tên đang hiển thị nếu chưa có. Bấm **Kiểm tra bảo vệ thư mục**, chờ xác nhận rồi đặt tên quản trị và mật khẩu 12–72 byte. Bấm **Cài đặt MooZ**.
+
+Bản 1.2.2 cần Apache hỗ trợ Require và Files trong .htaccess. Nếu nâng từ 1.2.1 khi chưa cài xong, bấm lại Kiểm tra bảo vệ thư mục để tạo bộ thử mới. Sau xác minh chủ hosting, PHP tạo thư mục mz-store-… ngẫu nhiên và đặt quy tắc cấm truy cập. JavaScript kiểm tra control.txt phải đọc được đúng mã ngẫu nhiên do máy chủ kiểm lại khi gửi form. Ba file còn lại phải trả HTTP 403, không phụ thuộc nội dung trang lỗi. Nếu PHP thiếu PDO SQLite, hosting chặn cả file đối chứng, chặn JavaScript hoặc bỏ qua quy tắc, không tiếp tục. Không bỏ kiểm tra để ép cài.
+
+Dữ liệu chế độ này nằm bên trong htdocs, phụ thuộc vào máy chủ luôn thực thi .htaccess. Không đổi máy chủ hay cấu hình mà chưa kiểm tra lại bảo vệ. Không xóa, đổi tên, chia sẻ hay công khai thư mục mz-store-… và config.php. Không đăng ZIP sao lưu trong web. Sao lưu riêng cả thư mục gồm file ẩn .htaccess và config.php khi không có ghi. Không dùng trên máy chủ tĩnh. Ưu tiên thư mục ngoài web nếu có quyền. Không dùng để chứa dữ liệu thật trước khi xác nhận bảo vệ trên hosting.
+
+[Log Apache, PHP và Chromium](evidence/guard-122.txt). Chạy tests/infinity.py guard apache2 /đường/dẫn/modules với Apache 2.4, mod_php 8.4 và PDO SQLite. Chạy tests/infinity.py unsafe php với PHP server bỏ qua .htaccess để thử nhánh từ chối.
+
+## Cài SQLite không cần MySQL
+
+Sao lưu trước. Giải nén gói đầy đủ vào htdocs của tên miền, giữ nguyên config.php nếu có. Không để index.html cũ được ưu tiên hơn index.php. Mở [cài đặt SQLite](https://mooz.gt.tc/install/?db=sqlite). Nếu đã có config.php, hệ thống tiếp tục dùng cấu hình cũ. Bản này không tự chuyển dữ liệu.
+
+Đối với cài mới, tạo file xác minh trống đúng tên đang hiện trong htdocs nếu chưa có. Chỉ nhập tên quản trị, mật khẩu riêng 12–72 byte rồi bấm **Cài đặt MooZ**. Đăng nhập tại /admin/. Tài khoản quản trị không phải tài khoản khách.
+
+Chế độ lưu ngoài web yêu cầu PDO SQLite và quyền tạo thư mục riêng .mooz-private bên cạnh htdocs, ngoài vùng web công khai. Mỗi thư mục cha chỉ dùng cho một cửa hàng. Không đưa dữ liệu này vào htdocs. Khi sao lưu, tạm dừng ghi rồi sao lưu cả thư mục riêng và config.php. Không xóa hoặc ghi đè các file đó khi cập nhật. Nếu nhà cung cấp chặn, thử chế độ hosting giới hạn ở trên. Chưa kiểm chứng quyền trên InfinityFree thật.
+
+[Log thử nghiệm SQLite và MySQL](evidence/storage.txt). Chạy tests/infinity.py sqlite php và tests/sqlite_limits.py php bằng Python có Playwright.
+
+## Cài MySQL trong trình duyệt
+
+1. Trong bảng điều khiển hosting, chọn đúng tên miền, bật HTTPS. Tạo database trống ở **MySQL Databases**. Ghi lại MySQL Hostname, Database Name, Username và mật khẩu database trong nơi riêng tư. Không gửi vào chat.
+2. Sao lưu thư mục web và database trước khi đổi. Tốt nhất dùng thư mục gốc sạch. Chuyển mã nguồn cũ, các file ZIP, SQL, file cấu hình và bản sao ra ngoài vùng công khai. Đặc biệt tránh giữ index.html cũ. Nếu đã có .htaccess, sao lưu và gộp quy tắc DirectoryIndex thay vì ghi đè tùy tiện.
+3. Tải riêng **MooZ-InfinityFree.zip**. Dùng **Upload & Unzip** vào htdocs của đúng tên miền. Phải có htdocs/index.php, admin/index.php, install/index.php, hero.webp và shop.css. Không giải nén toàn bộ repo. Nếu hosting báo 500 do cấm DirectoryIndex, dùng cấu hình mặc định của host với index.php duy nhất ở gốc và kiểm tra log.
+4. Mở [trình cài MySQL](https://mooz.gt.tc/install/?db=mysql). Giữ nguyên cửa sổ. Dùng File Manager → htdocs → New File, tạo file **trống** đúng tên owner-…txt hiển thị. Tên gắn với phiên trình duyệt. Không tạo file theo tên người khác gửi. Trình cài kiểm tra quyền sở hữu, tạo bảng mz_ và ghi config.php, sau đó xóa file xác minh. Nếu còn file xác minh, bỏ file đó sau khi cài.
+5. Điền thông tin database và tự tạo tên quản trị 4–32 ký tự không dấu, mật khẩu riêng 12–72 byte. Bấm **Cài đặt MooZ**. Đăng nhập [quản trị](https://mooz.gt.tc/admin/) → **Sản phẩm** → nhập tên, giá CNY, mẫu cách nhau bằng dấu phẩy, URL ảnh HTTPS tùy chọn, chọn đăng bán và lưu. Shop mới không có sản phẩm giả.
+6. Ở cửa sổ riêng, mở [trang chủ](https://mooz.gt.tc/), chọn hàng và chốt thử. Đơn khách chưa đăng ký gắn với phiên trình duyệt. Đăng ký trong phiên đó để giữ lịch sử. Shop vào Đơn hàng để cập nhật trạng thái. Liên kết khách gửi được xử lý thủ công trong **Link khách → Nhập tay**, giữ nguyên URL để khách tra lại.
+7. [Cập nhật](https://mooz.gt.tc/admin/updates/) cung cấp link tải thủ công. Sao lưu MySQL và config.php riêng tư trước khi thay mã, giữ nguyên config.php, kiểm tra hướng dẫn nâng schema từng phiên bản. Không xóa config.php để cài lại, không gửi nội dung file này cho ai.
+
+## Phạm vi
+
+Bản này độc lập với bản Node/PostgreSQL. Không tự chuyển dữ liệu giữa hai bản. Có tài khoản, sản phẩm, phân loại cùng giá, giỏ theo phiên, đơn trả sau, tính mức cọc dự kiến, trạng thái giao hàng, tin nhắn tải lại thủ công và cấu hình giá. Mức cọc không chứng minh đã thu tiền. Tỷ giá 3.500, phí 5%, cọc 50%, phí hai chặng 0 là giá trị tạm. Chưa có thanh toán QR/ví, xác nhận thu, hoàn tiền, kiểm hàng QR, AI, trích xuất tự động, nhập JSON extension, bảng giá sỉ hay tự cài cập nhật. Chưa dùng để vận hành thật.
+
+## Kiểm thử
+
+Tạo gói bằng `python3 hosting/package_php.py`. Chạy `python3 tests/infinity.py /đường/dẫn/socket-mariadb-thử php` với Playwright và Chromium ở /usr/bin/chromium, MariaDB thử cục bộ hỗ trợ đăng nhập socket bằng user hệ điều hành, được tạo database. Test giải nén ZIP vào thư mục tạm, tạo và dọn database ngẫu nhiên riêng. [Log](evidence/php.txt) · [Trang chủ](evidence/php-mobile.png) · [Quản trị](evidence/php-admin.png).
