@@ -6,7 +6,8 @@ import getpass,secrets,subprocess,sys,time,socket
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 sock=sys.argv[1]
-sqlite=sock=='sqlite'
+guard=sock in ('guard','unsafe')
+sqlite=guard or sock=='sqlite'
 db='mztest_'+secrets.token_hex(6)
 def sql(query):
     subprocess.run(['mariadb','--no-defaults','-S',sock,'-e',query],check=True)
@@ -29,10 +30,20 @@ def test(d):
             if not sqlite:fill(admin,host='localhost',database=db,user=getpass.getuser())
             fill(admin,**credentials)
             click(admin,'Cài đặt MooZ')
-        install()
+        if guard:click(admin,'Kiểm tra bảo vệ thư mục')
+        else:install()
         expect(admin.locator('main')).to_contain_text('Chưa tìm thấy file')
         proof=Path(d)/admin.locator('code').inner_text()
         proof.touch()
+        if guard:
+            click(admin,'Kiểm tra bảo vệ thư mục')
+            if sock=='unsafe':
+                expect(admin.locator('#guard-status')).to_contain_text('Chưa tạo database')
+                expect(admin.locator('button')).to_be_disabled()
+                assert not list(d.rglob('data-*')) and not (d/'config.php').exists()
+                print('No .htaccess enforcement: installation blocked, no database created')
+                return
+            expect(admin.locator('#guard-status')).to_contain_text('Đã xác minh')
         if not sqlite:
             secret=secrets.token_hex(16)
             fill(admin,host='localhost',database=db+'_missing',user=getpass.getuser(),dbpass=secret)
@@ -53,7 +64,12 @@ def test(d):
             print('MySQL 1049, login rejection, preserved fields, redacted passwords, successful read-only probe without tables/config OK')
         install()
         assert admin.url==url+'admin/',admin.locator('main').inner_text()
-        if sqlite:
+        if guard:
+            file=next(d.rglob('data-*.sqlite'))
+            for name in (file.name,'check.txt','check.sqlite-journal'):
+                assert user.request.get(url+file.parent.name+'/'+name).status==403
+            print('Apache open_basedir=htdocs, actual SQLite database, text and journal probe all HTTP 403')
+        elif sqlite:
             assert (Path(d).parent/'.mooz-private/mooz.sqlite').is_file()
             assert not list(Path(d).rglob('*.sqlite*'))
             assert b'SQLite format' not in user.request.get(url+'.mooz-private/mooz.sqlite').body()
@@ -135,7 +151,37 @@ with TemporaryDirectory() as temp:
         s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
     url='http://'+addr+'/'
     if not sqlite:sql('CREATE DATABASE '+db)
-    p=subprocess.Popen([sys.argv[2],'-d','pdo_mysql.default_socket='+sock,'-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    if sock=='guard':
+        modules=Path(sys.argv[3])
+        conf=Path(temp)/'httpd.conf'
+        conf.write_text(f'''ServerRoot "{temp}"
+ErrorLog /dev/stderr
+PidFile "{temp}/pid"
+ServerName localhost
+KeepAlive Off
+Listen {addr}
+LoadModule mpm_prefork_module {modules}/mod_mpm_prefork.so
+LoadModule authz_core_module {modules}/mod_authz_core.so
+LoadModule dir_module {modules}/mod_dir.so
+LoadModule mime_module {modules}/mod_mime.so
+TypesConfig /etc/mime.types
+LoadModule php_module {modules}/libphp8.4.so
+AddType application/javascript .js
+AddType text/css .css
+AddType image/webp .webp
+DocumentRoot "{d}"
+<Directory "{d}">
+AllowOverride All
+Require all granted
+php_admin_value open_basedir "{d}"
+php_admin_value session.save_path "{temp}"
+<FilesMatch "[.]php$">
+SetHandler application/x-httpd-php
+</FilesMatch>
+</Directory>
+''')
+        p=subprocess.Popen([sys.argv[2],'-X','-f',str(conf)])
+    else:p=subprocess.Popen([sys.argv[2],*(['-d','open_basedir='+str(d)] if guard else []),'-d','pdo_mysql.default_socket='+sock,'-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
     try:test(d)
     finally:
         p.terminate();p.wait()

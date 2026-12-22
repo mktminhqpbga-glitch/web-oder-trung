@@ -1,6 +1,16 @@
-# MooZ PHP 1.1.0 · SQLite hoặc MySQL
+# MooZ PHP 1.2.0 · SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Hosting chặn ghi ngoài htdocs
+
+Với cài mới, giải nén toàn bộ MooZ-InfinityFree.zip trực tiếp vào htdocs. Không xóa config.php hay thư mục dữ liệu hiện có. Mở [SQLite cho hosting giới hạn](https://mooz.gt.tc/install/?db=guard). Giữ tab, tạo file xác minh trống đúng tên đang hiển thị nếu chưa có. Bấm **Kiểm tra bảo vệ thư mục**, chờ xác nhận rồi đặt tên quản trị và mật khẩu 12–72 byte. Bấm **Cài đặt MooZ**.
+
+Bản 1.2 yêu cầu Apache hỗ trợ Require all denied và ErrorDocument trong .htaccess. Sau xác minh chủ hosting, PHP tạo thư mục mz-store-… ngẫu nhiên và đặt quy tắc cấm truy cập. JavaScript kiểm tra ba file vô hại, cần HTTP 403 với dấu nhận biết riêng. Nếu PHP thiếu PDO SQLite, hosting sửa trang lỗi, chặn JavaScript hoặc bỏ qua quy tắc, không tiếp tục. Không bỏ kiểm tra để ép cài.
+
+Dữ liệu chế độ này nằm bên trong htdocs, phụ thuộc vào máy chủ luôn thực thi .htaccess. Không đổi máy chủ hay cấu hình mà chưa kiểm tra lại bảo vệ. Không xóa, đổi tên, chia sẻ hay công khai thư mục mz-store-… và config.php. Không đăng ZIP sao lưu trong web. Sao lưu riêng cả thư mục gồm file ẩn .htaccess và config.php khi không có ghi. Không dùng trên máy chủ tĩnh. Ưu tiên thư mục ngoài web nếu có quyền. Không dùng để chứa dữ liệu thật trước khi xác nhận bảo vệ trên hosting.
+
+[Log Apache, PHP và Chromium](evidence/guard.txt). Chạy tests/infinity.py guard apache2 /đường/dẫn/modules với Apache 2.4, mod_php 8.4 và PDO SQLite. Chạy tests/infinity.py unsafe php với PHP server bỏ qua .htaccess để thử nhánh từ chối.
 
 ## Cài SQLite không cần MySQL
 
@@ -8,7 +18,7 @@ Sao lưu trước. Giải nén gói đầy đủ vào htdocs của tên miền, 
 
 Đối với cài mới, tạo file xác minh trống đúng tên đang hiện trong htdocs nếu chưa có. Chỉ nhập tên quản trị, mật khẩu riêng 12–72 byte rồi bấm **Cài đặt MooZ**. Đăng nhập tại /admin/. Tài khoản quản trị không phải tài khoản khách.
 
-SQLite yêu cầu PDO SQLite và quyền tạo thư mục riêng .mooz-private bên cạnh htdocs, ngoài vùng web công khai. Mỗi thư mục cha chỉ dùng cho một cửa hàng. Không đưa dữ liệu này vào htdocs. Khi sao lưu, tạm dừng ghi rồi sao lưu cả thư mục riêng và config.php. Không xóa hoặc ghi đè các file đó khi cập nhật. Nếu nhà cung cấp chặn, dùng MySQL hoặc hosting hỗ trợ SQLite. Chưa kiểm chứng quyền trên InfinityFree thật.
+Chế độ lưu ngoài web yêu cầu PDO SQLite và quyền tạo thư mục riêng .mooz-private bên cạnh htdocs, ngoài vùng web công khai. Mỗi thư mục cha chỉ dùng cho một cửa hàng. Không đưa dữ liệu này vào htdocs. Khi sao lưu, tạm dừng ghi rồi sao lưu cả thư mục riêng và config.php. Không xóa hoặc ghi đè các file đó khi cập nhật. Nếu nhà cung cấp chặn, thử chế độ hosting giới hạn ở trên. Chưa kiểm chứng quyền trên InfinityFree thật.
 
 [Log thử nghiệm SQLite và MySQL](evidence/storage.txt). Chạy tests/infinity.py sqlite php và tests/sqlite_limits.py php bằng Python có Playwright.
 

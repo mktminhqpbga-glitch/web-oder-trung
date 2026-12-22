@@ -39,7 +39,7 @@ function sql($query,$args=[]){
 }
 require __DIR__.'/storage.php';
 function connectDB($cfg){
-    if(($cfg['engine']??'')==='sqlite')return sqliteDB();
+    if(($cfg['engine']??'')==='sqlite')return sqliteDB(false,$cfg['guard']??null);
     [$host,$name,$user,$pass]=$cfg;
     return new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4",$user,$pass,
       [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
@@ -78,6 +78,8 @@ if(!is_file($config)){
     $proof='owner-'.($_SESSION['proof']??=bin2hex(random_bytes(12))).'.txt';
     $sqlite=($_GET['db']??'sqlite')!=='mysql';
     $unsupported=$sqlite?sqliteSupport():(extension_loaded('pdo_mysql')?'':'Hosting chưa bật PDO MySQL.');
+    $guarded=$sqlite&&extension_loaded('pdo_sqlite')&&($unsupported!==''||($_GET['db']??'')==='guard');
+    if($guarded)$unsupported='';
     $step='Xác minh';
     $keep=static fn($key)=>is_string($_POST[$key]??null)?substr($_POST[$key],0,200):'';
     if($post)try{
@@ -86,11 +88,21 @@ if(!is_file($config)){
         check(!$unsupported,$unsupported);
         if($sqlite){
             check(!$probe);
+            if($guarded){
+                if(val('action')==='prepare'){
+                    $_SESSION['guard']??=prepareGuard();
+                    go('/install/?db=guard');
+                }
+                $guard=$_SESSION['guard']??null;
+                check($guard&&hash_equals('mooz-'.$guard['marker'],val('guard_token')),'Chưa xác minh được bảo vệ thư mục.');
+                verifyGuard($guard);
+            }
             $step='Thông tin quản trị';
             authInput();
             $step='Khởi tạo SQLite';
             $cfg=['engine'=>'sqlite'];
-            $db=sqliteDB(true);
+            if($guarded)$cfg['guard']=$guard;
+            $db=sqliteDB(true,$cfg['guard']??null);
         }else{
             $step='Thông tin MySQL';
             $cfg=[val('host'),val('database'),val('user'),$_POST['dbpass']??''];
@@ -151,10 +163,21 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    else echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
-    notice($error);form('install');
+    notice($error);
+    if($guarded&&!isset($_SESSION['guard'])){
+        form('prepare');
+        echo '<button>Kiểm tra bảo vệ thư mục</button></form>';
+        finish();
+    }
+    form('install');
+    if($guarded){
+        echo '<p id="guard-status" data-path="/mz-store-'.h($_SESSION['guard']['id']).'/">Đang kiểm tra… Hãy bật JavaScript.</p>
+              <input type="hidden" name="guard_token"><script defer src="/verify.js"></script><fieldset id="setup-fields" disabled>';
+    }
     if(!$sqlite){
         field('host','MySQL Hostname',$keep('host'));
         field('database','MySQL Database Name',$keep('database'));
@@ -163,7 +186,7 @@ if(!is_file($config)){
         echo '<button name="mode" value="probe" formnovalidate>Kiểm tra MySQL</button><p>Chỉ kiểm tra kết nối, không tạo bảng. Mật khẩu luôn được xóa khỏi biểu mẫu sau khi gửi.</p>';
     }
     echo '<h2>Quản trị viên đầu tiên</h2>';field('login','Tên đăng nhập',$keep('login'));field('password','Mật khẩu (12–72 byte)','','password');
-    echo '<button>Cài đặt MooZ</button></form>';finish();
+    echo '<button>Cài đặt MooZ</button>'.($guarded?'</fieldset>':'').'</form>';finish();
 }
 if($install)go('/admin/');
 define('MOOZ_CONFIG',true);

@@ -1,0 +1,51 @@
+Server version: Apache/2.4.71 (Debian)
+Server built:   2026-11-11T12:54:19
+PHP 8.4.27 (cli) (built: Oct 21 2026 07:53:46) (NTS)
+Archive:  MooZ-InfinityFree.zip
+    testing: .htaccess                OK
+    testing: index.php                OK
+    testing: actions.php              OK
+    testing: helpers.php              OK
+    testing: verify.js                OK
+    testing: storage.php              OK
+    testing: sqlite-schema.php        OK
+    testing: schema.php               OK
+    testing: views.php                OK
+    testing: shop.css                 OK
+    testing: hero.webp                OK
+    testing: admin/index.php          OK
+    testing: admin/updates/index.php   OK
+    testing: install/index.php        OK
+No errors detected in compressed data of MooZ-InfinityFree.zip.
+No syntax errors detected in infinity/actions.php
+No syntax errors detected in infinity/helpers.php
+No syntax errors detected in infinity/index.php
+No syntax errors detected in infinity/schema.php
+No syntax errors detected in infinity/sqlite-schema.php
+No syntax errors detected in infinity/storage.php
+No syntax errors detected in infinity/views.php
+Hosting chưa bật PDO SQLite -> blocked, no SQLite file created
+Không có quyền ghi -> blocked, no SQLite file created
+Mode: unsafe
+No .htaccess enforcement: installation blocked, no database created
+Mode: db.sock
+MySQL 1049, login rejection, preserved fields, redacted passwords, successful read-only probe without tables/config OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
+Mode: sqlite
+SQLite without MySQL fields, private database outside document root OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
+Apache with .htaccess and restricted PHP
+Apache open_basedir=htdocs, actual SQLite database, text and journal probe all HTTP 403
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, order transfer, role isolation, chat reply, logout OK
