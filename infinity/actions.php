@@ -73,12 +73,14 @@ check(!$admin);
 if($a==='link'){
     $url=source(val('url',600));
     check($url!=='');
-    $exact=usingSqlite()?'url':'BINARY url';
-    if(sql("SELECT id FROM mz_links WHERE owner=? AND $exact=? LIMIT 1",[$owner,$url])->fetchColumn()){
-        $_SESSION['message']='Bạn đã gửi link này. Xem tình trạng báo giá bên dưới.';
-    }else{
-        sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
-    }
+    $exact=linkGroup();
+    $db->beginTransaction();
+    // One writer per signed-in customer across device sessions.
+    if($user&&!usingSqlite())sql('SELECT id FROM mz_users WHERE id=? FOR UPDATE',[$user['id']])->fetch();
+    $exists=sql("SELECT id FROM mz_links WHERE owner=? AND $exact=? LIMIT 1",[$owner,$url])->fetchColumn();
+    if(!$exists)sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
+    commitShop();
+    if($exists)$_SESSION['message']='Bạn đã gửi link này. Xem tình trạng báo giá bên dưới.';
     go('/?p=links');
 }
 if($a==='add'){

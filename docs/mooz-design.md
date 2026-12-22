@@ -54,3 +54,7 @@ Các liên kết trên theo ảnh kiểm thử trong repo. [Ảnh cố định t
 ### Kiểm tra 1.6.2
 
 Nút tìm kiếm vẫn có đĩa tím 36px bên trong vùng bấm 44px. Các tab trạng thái tự xuống hàng trên điện thoại. Ảnh lỗi được thay bằng nhãn trung tính, banner dùng ảnh cục bộ. Kiểm tra lại bằng `python tests/php_visual.py MooZ-InfinityFree.zip /tmp/mooz-after` trên máy có Playwright, Chromium và PHP 8.4. Xem [kết quả 1.6.2](evidence/php-162.txt).
+
+### Báo giá 1.6.3
+
+Hiện số khách theo URL ở hàng chờ của shop. Cho khách kiểm tra lại báo giá mà không gửi lại yêu cầu. Giữ nhãn trạng thái và hành động kế tiếp bằng chữ. [Ảnh tiếp tục nháp](evidence/quote-draft-163.png) · [Nhật ký kiểm thử](evidence/php-163.txt).
