@@ -11,7 +11,7 @@ refs=[
 'app/order-workflow.php:workflow_history','admin/batch-print.php','app/postpurchase.php:postpurchase_exchange_request',
 'app/backup-automation.php:backup_schedule_config','app/github_updater.php:zungza_updater_root',
 'admin/login-2fa.php','app/analytics.php:analytics_daily_range','app/shipping-reconciliation.php:reconciliation_carrier',
-'app/product_importer.php:import_product_from_url','app/telegram.php:telegram_events']
+'app/product_importer.php:import_product_from_url','app/telegram.php:telegram_events','assets/storefront/mobile-shell.css']
 rows=[s.split('|')[1].strip() for s in Path('docs/mooz-test-compare.md').read_text().splitlines() if s.startswith('| P')]
 assert len(rows)==len(refs)
 print('Reference code locations only, not behavioral tests. mooz-test @',rev)

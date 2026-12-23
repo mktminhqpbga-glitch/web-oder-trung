@@ -77,16 +77,27 @@ function zaloForm($p){
     form('zalo');hidden('id',$p['id']);field('contact','Mã Zalo giả lập','ZALO-TEST');
     echo '<button>Gửi Zalo giả lập</button></form>';
 }
-function quoteFacts($p){
+function freightNote($info,$meta=[]){
+    global $settings;
+    $raw=trim($meta['freight_cny']??($info['freight']??''));
+    $text=h($raw?:'Chờ shop xác nhận');
+    if(preg_match('/^([0-9]{1,6}(?:[.,][0-9]{1,2})?)\s*(?:CNY|元|¥)?$/iuD',$raw,$matches)){
+        $fen=(int)round((float)str_replace(',','.',$matches[1])*100);
+        $text=number_format($fen/100,2,',','.').' CNY ≈ '.money(intdiv($fen*$settings['rate']+50,100));
+    }
+    echo '<p class="cn-freight">Ship nội địa Trung Quốc · <b>'.$text.'</b><small>Tham khảo, chưa cộng vào tổng đơn.</small></p>';
+}
+function quoteFacts($p,$meta=[],$showSource=true){
     $info=metaRow('product:'.$p['id']);
     $missing=[];$facts='';
-    foreach(['shop'=>'Shop nguồn','origin'=>'Nơi gửi','moq'=>'MOQ tối thiểu','freight'=>'Ship nội địa Trung Quốc'] as $key=>$label){
+    foreach(['shop'=>'Shop nguồn','origin'=>'Nơi gửi','moq'=>'MOQ tối thiểu'] as $key=>$label){
         if(($info[$key]??'')==='')$missing[]=$label;
         else $facts.='<div><dt>'.$label.'</dt><dd>'.h($info[$key]).'</dd></div>';
     }
+    freightNote($info,$meta);
     if($facts)echo '<dl class="supplier">'.$facts.'</dl>';
     if($missing)echo '<p class="pending-info">Shop cần xác minh thêm · '.h(implode(', ',$missing)).'</p>';
-    if($p['source'])echo '<a class="link-action" rel="noreferrer" target="_blank" href="'.h($p['source']).'">Xem nguồn sản phẩm ↗</a>';
+    if($showSource&&$p['source'])echo '<a class="link-action" rel="noreferrer" target="_blank" href="'.h($p['source']).'">Xem nguồn sản phẩm →</a>';
     if($p['description'])echo '<p>'.h($p['description']).'</p>';
 }
 function quoteSearch(){
@@ -132,7 +143,7 @@ function linkRows($admin,$owner,$pending,$q,$asc){
 }
 function requestInfo($r,$m,$admin){
     $id=$r['id'];
-    echo '<details><summary>BG-'.$id.' · '.h(vietnamTime($r['created'])).' · SL '.(int)($m['qty']??1).'</summary>';
+    echo '<details><summary>BG-'.$id.' · '.h(vietnamTime($r['created'])).' · SL&nbsp;'.(int)($m['qty']??1).'</summary>';
     echo '<p>'.h(implode(' · ',array_filter([$m['client']??'', $admin?($m['phone']??''):maskPhone($m['phone']??''),$m['zalo']??'',$m['model']??'',$m['note']??'']))).'</p>';
     echo '<p>Hạn xử lý: '.h(($m['deadline']??'')?:'Chờ shop xác nhận').'</p>';
     if($admin){

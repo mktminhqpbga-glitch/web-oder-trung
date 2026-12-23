@@ -1,6 +1,12 @@
-# MooZ PHP 1.7.5 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.7.6 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.7.6
+
+- Vào Nội dung → Thông báo để bật hoặc tắt và **Xuất bản**. Nếu chưa cấu hình, cửa hàng hiển thị cảnh báo thử nghiệm. Khi tắt, văn bản vẫn còn để bật lại. Logo dùng tên cửa hàng khi chưa chọn ảnh.
+- Vào Link khách → Bổ sung ảnh theo mã BG. Chọn file hoặc dán URL ảnh HTTPS đúng mẫu, nhập ship nội địa CNY nếu biết. Để trống ship để dùng thông tin sản phẩm. Chỉ nhập 0 nếu đã xác nhận miễn phí. Khoản này hiển thị tham khảo theo tỷ giá shop và chưa cộng vào tổng. Cập nhật không tự tạo số ship hoặc ảnh. Ưu tiên ảnh riêng của yêu cầu rồi đến bìa đã chọn trên thẻ, giữ ảnh gốc cho chi tiết.
+- Kiểm kê → P1 → Mobile 390px. Thử bằng Chromium mô phỏng cảm ứng, chưa xác nhận trên thiết bị vật lý. Xem [log thử](evidence/php-176.txt). Chạy `python tests/php_release176.py MooZ-InfinityFree.zip /tmp/check176 ../mooz-test --touch` sau khi cài môi trường thử như bản 1.7.5.
 
 ## Bản 1.7.5
 
@@ -18,7 +24,7 @@ Sao lưu mã, cấu hình và dữ liệu trước khi bấm Cập nhật từ G
 - Trong **Banner**, mã IMG là 12 ký tự đầu của SHA-256 ảnh lưu, mã URL là dấu vân tay của địa chỉ và MOOZ-DEFAULT là ảnh mặc định. Chọn Giữ ảnh gốc nếu muốn giữ từng byte của tệp.
 - Trong **Cấu hình**, nhập thông số và chọn Lưu nháp và xem trước. So sánh ví dụ ba món 1 CNY, chọn Xuất bản cấu hình khi đã kiểm tra. Quay lại bản trước chỉ đổi thông số của mục này. Lịch sử 20 lần gần nhất ghi người sửa, thời gian và các giá trị. Đơn đã tạo giữ bảng giá cũ. Giỏ cần xác nhận lại khi giá đã đổi.
 - Trang chủ đang mở kiểm tra phiên bản sau mỗi 2,5 giây khi hiển thị và chưa nhập liệu. Đây là chu kỳ kiểm tra, thời gian thực tế còn phụ thuộc vào mạng và máy chủ. Chủ động tải lại sau khi nhập liệu nếu cần. Theo dõi giới hạn yêu cầu của hosting.
-- **Kiểm kê** ở /admin/?p=inventory hiển thị 19 nhóm đối chiếu theo P0/P1/P2, đóng gói từ docs/mooz-test-compare.md và docs/evidence/mooz-173.txt. Xem [log thử](evidence/php-174.txt). Lệnh chạy cục bộ là `python tests/php_release174.py MooZ-InfinityFree.zip /tmp/mooz174 ../mooz-test`. Thêm `--touch` để kiểm tra thao tác chạm trong Chromium 390px. BG-16 và BG-17 trong phép thử được tạo ở dữ liệu tạm, không liên quan đến đơn hay yêu cầu trên hosting.
+- **Kiểm kê** ở /admin/?p=inventory hiển thị 20 nhóm đối chiếu theo P0/P1/P2, đóng gói từ docs/mooz-test-compare.md và docs/evidence/mooz-173.txt. Xem [log thử](evidence/php-174.txt). Lệnh chạy cục bộ là `python tests/php_release174.py MooZ-InfinityFree.zip /tmp/mooz174 ../mooz-test`. Thêm `--touch` để kiểm tra thao tác chạm trong Chromium 390px. BG-16 và BG-17 trong phép thử được tạo ở dữ liệu tạm, không liên quan đến đơn hay yêu cầu trên hosting.
 
 ## Bản 1.7.3
 
