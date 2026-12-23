@@ -30,9 +30,15 @@ function billView($b,$total){
 function planText($mode,$b){
     return match($mode){'later'=>'Trả sau · Thu khi nhận hàng','deposit'=>'Đặt cọc '.$b['deposit'].'% · Thu phần còn lại khi nhận hàng','full'=>'Trả đủ 100% · Khi chốt đơn'};
 }
+function marketLabel($source){
+    $host=strtolower(parse_url($source,PHP_URL_HOST)?:'');
+    foreach(['1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'] as $domain=>$label)
+        if(str_ends_with('.'.$host,'.'.$domain.'.com'))return $label;
+    return 'Tại shop';
+}
 function priceNote($p){
     global $settings;
-    $src=parse_url($p['source'],PHP_URL_HOST)?:'Tại shop';
+    $src=marketLabel($p['source']);
     $total=price($p,$settings);
     echo '<span class="price-note">'.h($src).' · '.number_format($p['fen']/100,2,',','.').' CNY · Đã gồm phí '.$settings['fee'].'% · Cọc dự kiến '.money(depositFor($total,$settings+['custom'=>$p['source']!==''])).'</span>';
 }

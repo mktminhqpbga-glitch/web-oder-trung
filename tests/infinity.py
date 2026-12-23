@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.7.4')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.7.5')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -306,8 +306,8 @@ def test(d):
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
             if admin.locator("[name=login]").count():fill(admin,**credentials);click(admin,"Đăng nhập");admin.goto(url+"admin/updates/")
-            expect(admin.locator('body')).to_contain_text('1.7.4')
-            print(f'Upgrade {old_version} -> 1.7.4: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.7.5')
+            print(f'Upgrade {old_version} -> 1.7.5: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         admin.locator('[name="slides[1][headline]"]').fill("TEST MooZ 1.4");click(admin,"Xuất bản")
         user.goto(url)

@@ -103,3 +103,7 @@ Thẻ báo giá giữ giá VND trên một dòng. Trên điện thoại, đưa d
 ## 1.7.4
 
 Ảnh riêng của yêu cầu có mã BG trên tiêu đề, nút lưu và thông báo kết quả. Giá là văn bản chỉ đọc. Thẻ Banner hiển thị mã ổn định, tách khỏi thông báo xem trước. Mục Cấu hình đặt thông số đang áp dụng phía trên, ví dụ tính tiền và nút xuất bản trong cùng thẻ. Màn hình nhỏ chia chín mục quản trị thành ba hàng.
+
+## 1.7.5
+
+Thẻ danh mục có ảnh bìa vuông, phủ kín khung và căn giữa mặc định. Nhãn sàn ở góc trái, nút chọn nhanh tròn 30px trong vùng chạm 44px ở góc phải. Chừa đều hai dòng tên, cỡ 16px trên desktop và 14px trên điện thoại. Giá VND đậm 22px và 18px tương ứng. Đưa thông tin CNY, phí và cọc vào chọn nhanh và chi tiết. Ưu tiên ảnh sạch đúng mẫu, dùng chú thích Việt đã duyệt nếu cần. Không dùng ảnh minh họa khác sản phẩm để lấp khoảng trống.

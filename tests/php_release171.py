@@ -41,6 +41,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             x.route('https://img.invalid/**',lambda r:r.fulfill(path=d/'hero.webp',content_type='image/webp') if r.request.url.endswith('mock.webp') else r.abort())
         go(a,'admin/?p=content')
         fill(a,address='TEST CONTACT',warehouse='TEST WAREHOUSE')
+        click(a,'Xuất bản');go(a,'admin/?p=logo')
         a.locator('#logo-file').set_input_files(d/'hero.webp')
         expect(a.locator('#logo-preview')).to_be_visible()
         click(a,'Xuất bản');go(u)
@@ -48,6 +49,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert u.locator('.brand-img').last.evaluate('i=>i.naturalWidth')>0
         snap(a,'logo')
         click(a,'Quay lại bản trước')
+        u.reload();expect(u.locator('.brand-img')).to_have_count(0);expect(u.locator('.contact')).to_contain_text('TEST WAREHOUSE')
+        go(a,'admin/?p=content');click(a,'Quay lại bản trước')
         u.reload();expect(u.locator('.contact')).not_to_contain_text('TEST WAREHOUSE')
         print('Logo upload, separate contact and warehouse, rollback OK')
         go(a,'admin/?p=banners')
