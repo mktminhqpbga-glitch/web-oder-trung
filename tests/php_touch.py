@@ -34,11 +34,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 expect(p.locator('.cover.loading')).to_be_visible()
                 p.screenshot(path='loading-390.png')
                 y=p.locator('.finder').bounding_box()['y']
-                expect(p.get_by_text('Đang tải ảnh…')).to_be_visible()
+                expect(p.get_by_text('Đang tải ảnh…')).to_be_hidden()
+                assert p.locator('.cover-frame').evaluate("e=>getComputedStyle(e).backgroundImage.includes('data:image')")
                 held.pop().continue_()
                 expect(p.locator('.cover.loading')).to_have_count(0)
                 assert p.locator('.finder').bounding_box()['y']==y
-                print('390 banner held, skeleton visible and removed on load OK')
+                print('390 banner held, inline image before load, no gray label OK')
             p.goto(url);check('home')
             p.locator('.toggle').tap();check('nav')
             p.locator('#navigation a[href="/?p=links"]').tap()

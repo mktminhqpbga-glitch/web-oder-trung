@@ -1,6 +1,17 @@
-# MooZ PHP 1.7.0 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.7.1 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Từ 1.7.0 lên 1.7.1
+
+Sao lưu trước khi vào /admin/updates/ và chọn Cập nhật từ GitHub. Không cài lại. Kiểm tra phiên bản sau khi tải lại.
+
+- /?p=quotes nhận từ khóa hoặc link. Tìm trong sản phẩm đã duyệt, có nút mở tìm kiếm 1688. Không tự lấy dữ liệu từ sàn. Link chưa khớp được điền sẵn vào form, khách cần bấm Gửi link. Thông tin shop, MOQ, nơi gửi và ship nội địa do shop xác nhận trong Sản phẩm. Ship nội địa là thông tin tham khảo, không tự cộng vào đơn.
+- Giỏ hiển thị số còn lại sau cọc cho cả ba lựa chọn. Đơn hàng có nhãn phương thức riêng với trạng thái thu tiền. Xem chi tiết đơn để mở một đơn theo mã và tài khoản.
+- /admin/?p=banners → Chọn ảnh tải lên → điều chỉnh cắt → Tải lên hosting và lưu nháp → Xuất bản. Ảnh WebP được lưu trong kho dữ liệu của shop. Không cần FTP. Ảnh bìa mặc định được nhúng vào CSS trong gói phát hành, dùng khi đợi tải banner.
+- /admin/?p=content → chọn logo từ máy hoặc nhập URL, chỉnh riêng địa chỉ liên hệ và địa chỉ kho. Bấm Xuất bản và kiểm tra lịch sử bên dưới. Quay lại bản trước cần xác nhận để tránh ghi đè bản nháp ngoài ý muốn.
+
+Kiểm tra bằng python tests/php_release171.py MooZ-InfinityFree.zip /tmp/mooz171 với Chromium, Playwright và PHP 8.4. [Kết quả thử cục bộ](evidence/php-171.txt).
 
 ## Nâng từ 1.6.7 lên 1.7.0
 
@@ -49,7 +60,7 @@ Vào /admin/ để xem tổng giá trị đơn đã đặt (chưa đối soát t
 
 **Phát hành cho người viết mã.** PHP hỏi GitHub API lấy commit main rồi đọc hosting/php-release.json theo commit đó qua HTTPS. Nếu chỉ đọc được nhánh dự phòng thì chưa thể xác nhận commit mới nhất. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-170.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.7.1 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-170.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.7.2 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 
@@ -66,7 +77,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.1. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

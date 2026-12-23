@@ -155,7 +155,7 @@ root.querySelectorAll('main img').forEach(image => {
     }
     const fallback = () => {
         if (!image.isConnected || image.closest(".studio")) return;
-        if (image.classList.contains('cover') && !image.dataset.retry) {
+        if (image.matches('.cover,.secondary-cover') && !image.dataset.retry) {
             image.dataset.retry = '1';
             image.src = new URL('hero.webp', document.querySelector('link[rel=stylesheet]').href).href;
             return;
@@ -307,12 +307,13 @@ document.querySelectorAll('.slide').forEach(slide=>{
         catch{link.href='#';}
     };
     field('photo').oninput=()=>{
-        file.value='';file.setCustomValidity('');field('keep').value='';field('upload').value='';get('.crop').hidden=true;
+        get('.upload-draft').hidden=true;file.value='';file.setCustomValidity('');field('keep').value='';field('upload').value='';get('.crop').hidden=true;
         const url=field('photo').value.trim();
         image.src=url.startsWith('https://')?url:image.dataset.default;
         note.textContent=url?'Ảnh từ URL':'Ảnh bìa MooZ mặc định';
     };
     get('.clear-image').onclick=()=>{field('photo').value='';field('photo').oninput();};
+    get('.pick-photo').onclick=()=>file.click();
     file.onchange=async()=>{
         if(!file.files.length)return;
         file.setCustomValidity('Chờ xử lý ảnh.');
@@ -327,7 +328,7 @@ document.querySelectorAll('.slide').forEach(slide=>{
                 const data=canvas.toDataURL('image/webp',.72);
                 if(data.length>86000||!data.startsWith('data:image/webp'))throw Error();
                 image.src=data;field('upload').value=data;field('photo').value='';
-                note.textContent='Ảnh đã cắt · 1000 × 500';file.setCustomValidity('');
+                get('.upload-draft').hidden=false;note.textContent='Ảnh đã cắt · 1000 × 500';file.setCustomValidity('');
             };
             get('.crop').hidden=false;zoom.value=1;
             zoom.oninput=()=>{try{crop();}catch{file.setCustomValidity('Chọn ảnh nhỏ hơn.');}};
@@ -335,3 +336,39 @@ document.querySelectorAll('.slide').forEach(slide=>{
         }catch{note.textContent='Chọn ảnh khác hoặc dùng URL HTTPS.';file.setCustomValidity(note.textContent);}
     };
 });
+const logoFile=document.querySelector('#logo-file');
+if(logoFile){
+    const form=logoFile.form, preview=document.querySelector('#logo-preview');
+    const show=src=>{
+        preview.hidden=!src;
+        if(src)preview.src=src;
+        else preview.removeAttribute('src');
+    };
+    form.elements.logo.oninput=e=>{
+        logoFile.value='';logoFile.setCustomValidity('');
+        form.elements.keep_logo.value=form.elements.logo_upload.value='';
+        show(e.target.value.startsWith('https://')?e.target.value:'');
+    };
+    document.querySelector('#reset-logo').onclick=()=>{
+        form.elements.logo.value='';form.elements.logo.dispatchEvent(new Event('input'));
+    };
+    logoFile.onchange=async()=>{
+        const file=logoFile.files[0];
+        if(!file)return;
+        logoFile.setCustomValidity('Chờ xử lý logo.');
+        try{
+            const bitmap=await createImageBitmap(file);
+            if(logoFile.files[0]!==file)return;
+            const canvas=document.createElement('canvas');
+            const scale=Math.min(1,480/bitmap.width,240/bitmap.height);
+            canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+            canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+            canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+            bitmap.close();
+            const data=canvas.toDataURL('image/webp',.85);
+            if(!data.startsWith('data:image/webp')||data.length>86000)throw Error();
+            form.elements.logo_upload.value=data;form.elements.logo.value='';
+            show(data);logoFile.setCustomValidity('');
+        }catch{logoFile.setCustomValidity('Chọn logo PNG, JPEG hoặc WebP nhỏ hơn.');logoFile.reportValidity();}
+    };
+}

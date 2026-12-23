@@ -87,3 +87,7 @@ Thông báo dùng thẻ trắng, không kẻ viền trái trên góc tròn. Toas
 ## Trình biên tập cửa hàng 1.7.0
 
 Hiển thị hình xem trước cạnh nội dung trên màn hình rộng và phía trên các trường ở điện thoại. Dùng nhãn chữ để phân biệt trạng thái đang chạy với công tắc của bản soạn. Chỉ dùng màu xanh cho trạng thái đã xuất bản. Cho phép sắp xếp bằng nút bên cạnh tay nắm kéo. Đặt thanh xuất bản ở cuối luồng trên điện thoại để tránh che ảnh. Không trộn nội dung công khai với nhật ký hoặc ghi chú xử lý đơn. Bảng tiền đặt nhãn và giá trị ở hai cột, có thời điểm thu riêng.
+
+## Báo giá và nội dung 1.7.1
+
+Thẻ báo giá giữ giá VND trên một dòng. Trên điện thoại, đưa dòng quy đổi và phí xuống dưới ảnh. Đặt thông tin nhà cung cấp thành hai cột có nhãn. Tránh dùng số 0 để thay thông tin chưa xác nhận. Phân biệt lựa chọn thanh toán và khoản thực thu. Hiển thị ảnh bìa mặc định trong lúc chờ ảnh mạng. Đặt nút chọn tệp ngay dưới ảnh xem trước.

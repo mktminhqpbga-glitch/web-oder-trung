@@ -47,7 +47,7 @@ if($admin){
         if($id)sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);
         else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
         if(!$id)$id=(int)$db->lastInsertId();
-        putMeta('product:'.$id,['shop'=>val('shop',180)]);
+        putMeta('product:'.$id,['shop'=>val('shop',180),'moq'=>val('moq',80),'freight'=>val('freight',80),'origin'=>val('origin',120)]);
         if($send)sendOffer(num('request',1),$id,$link);
         commitShop();
         if($send){$_SESSION['message']='Đã gửi báo giá cho đúng yêu cầu.';go('/admin/?p=links');}
