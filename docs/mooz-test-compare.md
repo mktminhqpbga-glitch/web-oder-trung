@@ -1,8 +1,8 @@
-# Kiểm kê MooZ PHP 1.7.3 và mooz-test
+# Kiểm kê MooZ PHP 1.7.4 và mooz-test
 
 Đối chiếu mã ở [mooz-test 0ce8aaa](https://github.com/mktminhqpbga-glitch/mooz-test/tree/0ce8aaa834116960b36262a34bf487dfbd2f4eac) với gói PHP InfinityFree trong infinity/. Cột kết quả áp dụng cho gói PHP. “Có” kèm tên kiểm thử là kết quả trên máy thử. Với phần chưa có, đây là rà soát mã nguồn theo nhóm nghiệp vụ, chưa chạy toàn bộ nút của mooz-test.
 
-| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.7.3 và bằng chứng |
+| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.7.4 và bằng chứng |
 |---|---|---|
 | P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php qAction | Có · tests/php_release170.py thử 2 tài khoản, mã đơn, chat, gửi lặp |
 | P0 · Tách phí, cọc và trả đủ | app/quotes.php qTotals, app/quote-ui.php qBill | Có · tests/php_release170.py, php_release171.py |
@@ -31,3 +31,7 @@ Chạy `python3 tests/compare_mooz.py ../mooz-test` để xác định vị trí
 - Nội dung và banner được thử trong hai ngữ cảnh trình duyệt. Sau khi shop xuất bản hoặc quay lại, trang chủ khách đang mở kiểm tra phiên bản 10 giây một lần khi rảnh. Có kiểm thử tách nháp giữa hai mục.
 - `tests/php_release173.py` so sánh từng byte ảnh gốc với ảnh khách nhận. Kiểm tra riêng cập nhật ảnh sau khi gửi báo giá, khách khác bị chặn, đổi giá làm mất hiệu lực báo cũ. Dữ liệu thử không xác thực nhà cung cấp thực tế.
 - Còn thiếu so với luồng báo giá mooz-test gồm tìm theo shop và tag, chuẩn hóa link mobile và kiểm tra MOQ theo phân loại. Các mục chưa đạt khác trong bảng vẫn mở.
+
+## Trang quản trị 1.7.4
+
+Vào /admin/?p=inventory để lọc theo mức ưu tiên và mở mã tham chiếu của từng nhóm. Tệp tests/php_release174.py kiểm tra số dòng, quyền truy cập, cấu hình và bổ sung ảnh riêng theo BG.

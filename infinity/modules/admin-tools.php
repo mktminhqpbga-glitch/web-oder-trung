@@ -1,0 +1,134 @@
+<?php
+if(!defined('MOOZ_ROOT'))exit;
+function photoRequest($id,$lock=false){
+    $r=sql('SELECT * FROM mz_links WHERE id=?'.($lock&&!usingSqlite()?' FOR UPDATE':''),[$id])->fetch();
+    if(!$r)return null;
+    $m=metaRow('link:'.$id,$lock);
+    $p=isset($m['product_id'])?sql('SELECT * FROM mz_products WHERE id=?',[$m['product_id']])->fetch():null;
+    if(!$p||$p['source']!==$r['url']||($m['expires']??0)<time()){
+        $p=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 1',[$r['url']])->fetch();
+    }
+    return [$r,$m,$p];
+}
+function photoRevision($state){
+    return hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
+}
+function saveRequestImage(){
+    global $db,$tab;
+    check($tab==='photo'&&!array_diff(array_keys($_POST),['action','csrf','request','revision']),'Chỉ được bổ sung ảnh, không được sửa giá.');
+    $id=num('request',1);
+    check(queryText('request')===(string)$id,'Mã yêu cầu không khớp.');
+    $db->beginTransaction();
+    $state=photoRequest($id,true);
+    check($state&&hash_equals(photoRevision($state),val('revision')),'Yêu cầu đã thay đổi. Vui lòng tải lại.');
+    [$r,$m,$p]=$state;
+    $image=mediaFile('product_file','pic:');
+    check($image,'Vui lòng chọn ảnh.');
+    $m['request_photo']=$image;
+    $m['photo_by']=auditStamp();
+    putMeta('link:'.$id,$m);
+    commitShop();
+    $_SESSION['message']='Đã lưu ảnh riêng cho BG-'.$id.'. Giá và trạng thái giữ nguyên.';
+    go('/admin/?p=photo&request='.$id);
+}
+function requestImagePage(){
+    global $settings;
+    $id=(int)queryText('request');
+    $state=photoRequest($id);
+    if(!$state){echo '<p>Không tìm thấy yêu cầu.</p>';return;}
+    [$r,$m,$p]=$state;
+    $image=$m['request_photo']??($p['photo']??'');
+    echo '<a class="link-action" href="/admin/?p=links&amp;q=BG-'.$id.'">← Link khách</a><h1>Bổ sung ảnh · BG-'.$id.'</h1>';
+    echo '<article class="photo-desk"><div><h2>'.h($p['title']??'Chờ báo giá').'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
+    echo '<p class="locked">Giá chỉ đọc · '.($p?money(price($p,$settings)):'Chưa có giá').'</p><p>Ảnh chỉ dùng cho BG-'.$id.'. Sản phẩm chung và yêu cầu khác không thay đổi.</p>';
+    form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
+    echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp" required></label><button>Lưu ảnh BG-'.$id.'</button></form></div>';
+    echo '<div><img id="item-preview" alt="Ảnh BG-'.$id.'" '.($image?'src="'.h(productImage($image)).'"':'hidden').'>';
+    if(!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(substr($image,4,12)).'</p><small>'.h($m['photo_by']).'</small>';
+    echo '</div></article>';
+}
+function configLabels(){
+    return ['rate'=>'Tỷ giá CNY / VND','fee'=>'Phí dịch vụ (%)','deposit'=>'Cọc (%)','minimum'=>'Cọc tối thiểu hàng có link (₫)','china'=>'Trung Quốc → Việt Nam (₫)','local_fee'=>'Kho → khách (₫)'];
+}
+function configValues($s){
+    return array_map('intval',array_intersect_key($s,configLabels()));
+}
+function changeConfig(){
+    global $db,$tab;
+    check($tab==='settings');
+    $mode=val('mode');
+    check(in_array($mode,['preview','publish','undo'],true));
+    $db->beginTransaction();
+    $live=configValues(sql('SELECT * FROM mz_settings WHERE id=1'.(usingSqlite()?'':' FOR UPDATE'))->fetch());
+    $s=metaRow('config-history',true);
+    check(num('revision')===($s['rev']??0),'Cấu hình đã thay đổi. Tải lại trước khi lưu.');
+    $s['rev']=($s['rev']??0)+1;
+    if($mode==='preview'){
+        $next=['rate'=>num('rate',1,100000),'fee'=>num('fee',0,100),'deposit'=>num('deposit',0,100),'minimum'=>num('minimum'),'china'=>num('china'),'local_fee'=>num('local_fee')];
+        $s['draft']=$next;
+    }else{
+        $next=$mode==='undo'?($s['previous']??null):($s['draft']??null);
+        check($next,'Chưa có phiên bản để áp dụng.');
+        $s['previous']=$live;
+        if($mode==='publish')unset($s['draft']);
+        sql('UPDATE mz_settings SET rate=?,fee=?,deposit=?,minimum=?,china=?,local_fee=? WHERE id=1',
+            array_map(fn($k)=>$next[$k],array_keys(configLabels())));
+        $s['liveRev']=$s['rev'];
+    }
+    $label=['preview'=>'Lưu nháp và xem trước','publish'=>'Xuất bản','undo'=>'Quay lại'][$mode];
+    $s['history']??=[];
+    array_unshift($s['history'],['who'=>auditStamp(),'label'=>$label,'values'=>$next,'rev'=>$s['rev']]);
+    $s['history']=array_slice($s['history'],0,20);
+    putMeta('config-history',$s);
+    commitShop();
+    $_SESSION['message']=$label.($mode==='preview'?' · Chưa áp dụng cho khách.':' · Đã cập nhật giá công khai.');
+    go('/admin/?p=settings');
+}
+function configButton($s,$mode,$label){
+    form('settings');hidden('revision',$s['rev']??0);
+    echo '<button name="mode" value="'.$mode.'">'.$label.'</button></form>';
+}
+function configPage(){
+    global $settings;
+    $s=metaRow('config-history');
+    $draft=$s['draft']??$settings;
+    echo '<h1>Cấu hình</h1><div class="revision"><b>Đang áp dụng · '.money($settings['rate']).'/CNY · Phí '.$settings['fee'].'% · Cọc '.$settings['deposit'].'%</b>';
+    if(isset($s['previous']))configButton($s,'undo','Quay lại bản trước');
+    echo '</div><div class="studio-grid"><article><h2>Thông số tính giá</h2>';
+    form('settings');hidden('revision',$s['rev']??0);
+    foreach(configLabels() as $k=>$label)field($k,$label,$draft[$k],'number');
+    echo '<button name="mode" value="preview">Lưu nháp và xem trước</button></form></article><article class="config-preview"><h2>'.(isset($s['draft'])?'Xem trước bản nháp':'Giá hiện tại').'</h2><p>Ví dụ · 3 món × 1 CNY có link</p>';
+    $total=price(['fen'=>100],$draft)*3+$draft['china']+$draft['local_fee'];
+    $b=$draft+['fen'=>300,'custom'=>true,'base'=>3*$draft['rate'],'service'=>$total-$draft['china']-$draft['local_fee']-3*$draft['rate'],'adjustment'=>0];
+    billView($b,$total);
+    echo '<p>Còn lại sau cọc '.money($total-depositFor($total,$b)).'</p>';
+    if(isset($s['draft']))configButton($s,'publish','Xuất bản cấu hình');
+    echo '</article></div><section id="journal"><h2>Lịch sử cấu hình</h2>';
+    foreach($s['history']??[] as $entry){
+        echo '<p><b>#'.$entry['rev'].' · '.h($entry['label']).'</b> · '.h($entry['who']).'</p><small>';
+        foreach(configLabels() as $k=>$label)echo h($label).' '.number_format($entry['values'][$k],0,',','.').' · ';
+        echo '</small>';
+    }
+    if(empty($s['history']))echo '<p>Chưa có thay đổi được ghi nhận.</p>';
+    echo '</section>';
+}
+function liveVersion(){
+    global $contentState;
+    return (int)($contentState['liveRev']??0)+(int)(metaRow('config-history')['liveRev']??0);
+}
+function inventoryPage(){
+    $items=json_decode(<<<'INVENTORY'
+__MOOZ_INVENTORY__
+INVENTORY,true,16,JSON_THROW_ON_ERROR);
+    echo '<h1>Kiểm kê mooz-test</h1><p>Đối chiếu mã PHP với mooz-test · 0ce8aaa. Đây là bản kiểm kê của đợt phát hành, không phải trạng thái kiểm thử trực tiếp trên hosting.</p>';
+    $filter=queryText('priority');
+    echo '<nav class="tabs">';
+    foreach([''=>'Tất cả','P0'=>'P0','P1'=>'P1','P2'=>'P2'] as $key=>$label)
+        echo '<a href="?p=inventory&amp;priority='.$key.'" '.($filter===$key?'aria-current="page"':'').'>'.$label.'</a>';
+    echo '</nav><div class="inventory">';
+    foreach($items as [$topic,$source,$result,$href]){
+        if($filter&&!str_starts_with($topic,$filter))continue;
+        echo '<article><h2>'.h($topic).'</h2><p>'.h($result).'</p><a class="link-action" rel="noreferrer" target="_blank" href="'.h($href).'">'.h($source).' →</a></article>';
+    }
+    echo '</div>';
+}

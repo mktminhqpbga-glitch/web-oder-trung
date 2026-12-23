@@ -99,3 +99,7 @@ Thẻ báo giá giữ giá VND trên một dòng. Trên điện thoại, đưa d
 ## 1.7.3
 
 Đặt tùy chọn giữ ảnh gốc và giới hạn tệp tại từng vị trí. Hiển thị mã ảnh đã lưu cạnh khung xem trước. Tránh tải lại trang chủ khi khách đang nhập liệu hoặc xem hộp thoại.
+
+## 1.7.4
+
+Ảnh riêng của yêu cầu có mã BG trên tiêu đề, nút lưu và thông báo kết quả. Giá là văn bản chỉ đọc. Thẻ Banner hiển thị mã ổn định, tách khỏi thông báo xem trước. Mục Cấu hình đặt thông số đang áp dụng phía trên, ví dụ tính tiền và nút xuất bản trong cùng thẻ. Màn hình nhỏ chia chín mục quản trị thành ba hàng.

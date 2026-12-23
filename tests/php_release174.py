@@ -1,0 +1,127 @@
+import tempfile,zipfile,subprocess,secrets,socket
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+import sys
+out=Path(sys.argv[2])
+out.mkdir(parents=True,exist_ok=True)
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+    d=Path(tmp)
+    zipfile.ZipFile(sys.argv[1]).extractall(d)
+    with socket.socket() as s:
+        s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
+    srv=subprocess.Popen(['php8.4','-d','extension=curl','-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    try:
+        b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+        touch='--touch' in sys.argv
+        p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2) if touch else b.new_page()
+        print('Admin Chromium touch emulation 390px' if touch else 'Admin Chromium desktop and 390px')
+        url='http://'+addr+'/'
+        p.goto(url)
+        (d/p.locator('code').inner_text()).touch()
+        password=secrets.token_hex(16)
+        for btn in ['Cài đặt MooZ','Đăng nhập']:
+            p.fill('[name=login]','test_admin')
+            p.fill('[name=password]',password)
+            p.get_by_role('button',name=btn,exact=True).click()
+        a=p
+        u=b.new_page()
+        v=b.new_page(has_touch=touch)
+        for x in [a,u,v]:x.set_default_timeout(3500)
+        def go(x,path=''):x.goto(url+path)
+        def click(x,t):
+            button=x.get_by_role('button',name=t,exact=True).first
+            if touch:
+                with x.expect_navigation():button.tap()
+            else:button.click()
+        def fill(x,**data):
+            for k,value in data.items():x.locator('[name='+k+']').first.fill(value)
+        def snap(x,n):
+            for w in ((390,) if touch else (1920,390)):
+                x.set_viewport_size({'width':w,'height':844 if w==390 else 1080})
+                x.wait_for_timeout(150)
+                assert x.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
+                x.screenshot(path=out/f"{n}-{w}.png",full_page=True,scale="css")
+        u=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+        a.set_default_timeout(7000)
+        import time,base64,hashlib
+        for x in [a,u,v]:x.set_default_timeout(9000)
+        go(a,'admin/?p=inventory')
+        expect(a.locator('.inventory article')).to_have_count(19)
+        snap(a,'inventory')
+        go(u,'admin/?p=inventory')
+        expect(u.locator('.inventory')).to_have_count(0)
+        print('19 reference rows, visitor denied OK')
+        go(a,'admin/?p=settings')
+        go(u)
+        expect(u.locator('.facts')).to_contain_text('3.500')
+        fill(a,rate='3600')
+        click(a,'Lưu nháp và xem trước')
+        expect(a.locator('.config-preview')).to_contain_text('11.340')
+        v.goto(url)
+        expect(v.locator('.facts')).to_contain_text('3.500')
+        snap(a,'preview')
+        start=time.monotonic()
+        click(a,'Xuất bản cấu hình')
+        expect(u.locator('.facts')).to_contain_text('3.600',timeout=15000)
+        print('Isolated pricing draft 3600, 3 units preview 11340, active guest sees publication in %.2fs'%(time.monotonic()-start))
+        start=time.monotonic()
+        click(a,'Quay lại bản trước')
+        expect(u.locator('.facts')).to_contain_text('3.500',timeout=15000)
+        print('Guest sees undo in %.2fs'%(time.monotonic()-start))
+        expect(a.locator('#journal')).to_contain_text('test_admin')
+        expect(a.locator('#journal')).to_contain_text('Quay lại')
+        expect(a.locator('.config-preview')).to_contain_text('11.025')
+        for key,value in dict(rate='3500',fee='5',deposit='50',china='0',local_fee='0').items():expect(a.locator('[name='+key+']')).to_have_value(value)
+        snap(a,'pricing-history')
+        print('Config audit and rollback 3500/5/50/0/0 OK')
+        go(a,'admin/?p=banners')
+        row=a.locator('[data-slide="1"]')
+        row.locator('.keep-original').check()
+        row.locator('input[type=file]').set_input_files(d/'hero.webp')
+        click(a,'Xuất bản')
+        key='IMG-'+hashlib.sha256((d/'hero.webp').read_bytes()).hexdigest()[:12].upper()
+        a.reload()
+        expect(row.locator('.asset-key')).to_contain_text(key)
+        snap(a,'banner-code')
+        print('Banner upload persisted, UI hash',key)
+        link='https://detail.1688.com/offer/99174.html'
+        go(a,'admin/?p=products')
+        fill(a,title='TEST BG-16',source=link,price='1')
+        a.check('[name=reviewed]');click(a,'Lưu sản phẩm')
+        go(u,'?p=links')
+        csrf=u.locator('[name=csrf]').first.input_value()
+        for i in range(15):
+            assert u.request.post(url+'?p=links',form=dict(action='link',csrf=csrf,url=f'https://detail.1688.com/offer/990{i}.html'),max_redirects=0).status==303
+        for x in [u,v]:
+            go(x,'?p=links');fill(x,url=link);click(x,'Gửi link')
+        go(a,'admin/?p=links&q=BG-16')
+        action=a.get_by_role('link',name='Bổ sung ảnh BG-16',exact=True)
+        if touch:action.tap()
+        else:action.click()
+        expect(a.locator('h1')).to_contain_text('BG-16')
+        expect(a.locator('[name=price]')).to_have_count(0)
+        expect(a.locator('.locked')).to_contain_text('3.675')
+        fields=a.locator('.photo-desk form').evaluate('f=>Object.fromEntries(new FormData(f))')
+        fields.pop('product_file',None)
+        denied=a.request.post(a.url,form={**fields,'price':'999'})
+        assert 'không được sửa giá' in denied.text()
+        print('BG-16 direct price field rejected; no price input')
+        path=Path(sys.argv[3])/'workflow/assets/fashion.jpg'
+        a.locator('[name=product_file]').set_input_files(path)
+        snap(a,'bg16')
+        click(a,'Lưu ảnh BG-16')
+        expect(a.locator('body')).to_contain_text('Đã lưu ảnh riêng')
+        snap(a,'saved')
+        u.reload();v.reload()
+        photo=u.locator('#quote-16 .card img')
+        expect(photo).to_have_count(1)
+        assert base64.b64decode(photo.get_attribute('src').split(',')[1])==path.read_bytes()
+        expect(u.locator('#quote-16')).to_contain_text('3.675')
+        expect(v.locator('#quote-17 .card img')).to_have_count(0)
+        snap(u,'customer')
+        go(v,'?p=detail&id=1&bg=16')
+        expect(v.locator('.detail img')).to_have_count(0)
+        go(u,'?p=detail&id=1&bg=16')
+        expect(u.locator('.detail img')).to_have_count(1)
+        print('Synthetic BG-16 bytes match, price 3675 unchanged, BG-17 same URL and direct cross-owner photo denied OK')
+    finally:srv.terminate();srv.wait()

@@ -408,12 +408,12 @@ if(productFile){
     const refreshPreview=()=>{
         const file=productFile.files[0];
         productFile.setCustomValidity(file?.size>350000?'Ảnh tối đa 350 KB.':'');
-        const src=file?URL.createObjectURL(file):(url.value.startsWith('https://')?url.value:'');
+        const src=file?URL.createObjectURL(file):(url?.value.startsWith('https://')?url.value:'');
         preview.hidden=!src;
         if(src)preview.src=src;
     };
     productFile.onchange=refreshPreview;
-    url.oninput=refreshPreview;
+    if(url)url.oninput=refreshPreview;
 }
 
 // Only refresh an idle storefront. Never interrupt a form, open dialog or checkout.
@@ -434,5 +434,12 @@ if(home){
         finally{busy=false;}
     };
     document.addEventListener('visibilitychange',refresh);
-    setInterval(refresh,10000);
+    setInterval(refresh,2500);
+}
+const publishConfig=document.querySelector('.config-preview [value=publish]');
+if(publishConfig){
+    document.querySelector('button[value=preview]').form.addEventListener('input',()=>{
+        publishConfig.disabled=true;
+        publishConfig.textContent='Xem trước lại để xuất bản';
+    });
 }

@@ -1,6 +1,16 @@
-# MooZ PHP 1.7.3 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.7.4 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.7.4
+
+Sao lưu mã, cấu hình và dữ liệu trước khi bấm Cập nhật từ GitHub. Bản mới không tự thêm ảnh vào yêu cầu cũ.
+
+- Trong **Link khách**, lọc theo mã, chọn **Bổ sung ảnh BG-…** ngay dưới yêu cầu. Kiểm tra mã và link gốc, chọn tệp rồi lưu. Màn hình chỉ nhận ảnh gốc JPEG, PNG, WebP đến 350 KB, tối đa 16 megapixel. Xóa metadata nhạy cảm trước khi tải. Ảnh thuộc về yêu cầu này. Khách xem ở danh sách báo giá của mình và chi tiết mở từ đó. Trang danh mục chung không sử dụng ảnh riêng. Giá, hạn và trạng thái giữ nguyên. Nếu báo giá chưa có sản phẩm, ảnh xuất hiện trên dòng chờ.
+- Trong **Banner**, mã IMG là 12 ký tự đầu của SHA-256 ảnh lưu, mã URL là dấu vân tay của địa chỉ và MOOZ-DEFAULT là ảnh mặc định. Chọn Giữ ảnh gốc nếu muốn giữ từng byte của tệp.
+- Trong **Cấu hình**, nhập thông số và chọn Lưu nháp và xem trước. So sánh ví dụ ba món 1 CNY, chọn Xuất bản cấu hình khi đã kiểm tra. Quay lại bản trước chỉ đổi thông số của mục này. Lịch sử 20 lần gần nhất ghi người sửa, thời gian và các giá trị. Đơn đã tạo giữ bảng giá cũ. Giỏ cần xác nhận lại khi giá đã đổi.
+- Trang chủ đang mở kiểm tra phiên bản sau mỗi 2,5 giây khi hiển thị và chưa nhập liệu. Đây là chu kỳ kiểm tra, thời gian thực tế còn phụ thuộc vào mạng và máy chủ. Chủ động tải lại sau khi nhập liệu nếu cần. Theo dõi giới hạn yêu cầu của hosting.
+- **Kiểm kê** ở /admin/?p=inventory hiển thị 19 nhóm đối chiếu theo P0/P1/P2, đóng gói từ docs/mooz-test-compare.md và docs/evidence/mooz-173.txt. Xem [log thử](evidence/php-174.txt). Lệnh chạy cục bộ là `python tests/php_release174.py MooZ-InfinityFree.zip /tmp/mooz174 ../mooz-test`. Thêm `--touch` để kiểm tra thao tác chạm trong Chromium 390px. BG-16 và BG-17 trong phép thử được tạo ở dữ liệu tạm, không liên quan đến đơn hay yêu cầu trên hosting.
 
 ## Bản 1.7.3
 
@@ -79,7 +89,7 @@ Vào /admin/ để xem tổng giá trị đơn đã đặt (chưa đối soát t
 
 **Phát hành cho người viết mã.** PHP hỏi GitHub API lấy commit main rồi đọc hosting/php-release.json theo commit đó qua HTTPS. Nếu chỉ đọc được nhánh dự phòng thì chưa thể xác nhận commit mới nhất. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-170.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.7.4 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-170.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.7.5 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 
@@ -96,7 +106,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.3. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.4. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

@@ -34,9 +34,9 @@ function basket($lock=false){
     return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
-function listing($p){
+function listing($p,$bg=0){
     global $settings,$admin;
-    echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].'">';
+    echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
     if($p['photo'])echo '<img alt="" src="'.h(productImage($p['photo'])).'">';
     else productPlaceholder();
     echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b>';priceNote($p);echo '</a>';

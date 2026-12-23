@@ -2,7 +2,8 @@
 if(!isset($db))exit;
 if($admin&&$manager){
     echo '<strong>Kênh người bán</strong><nav aria-label="Quản lý">';
-    $section=$updates?'updates':(in_array($tab,['links','products','chat','settings','banners','content'])?$tab:'orders');
+    $section=$updates?'updates':(in_array($tab,['links','products','chat','settings','banners','content','inventory'])?$tab:'orders');
+    if($tab==='photo')$section='links';
     $menu=[
         'orders'=>['Đơn hàng','M4 5h16v16H4z M8 3h8v5H8z M8 12h8 M8 16h5'],
         'links'=>['Link khách','M9 15l6-6 M10 6l2-2a6 6 0 018 8l-3 3 M14 18l-2 2a6 6 0 01-8-8l3-3'],
@@ -11,6 +12,7 @@ if($admin&&$manager){
         'content'=>['Nội dung','M4 5h16v14H4z M8 10h8 M8 14h5'],
         'banners'=>['Banner','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h1'],
         'settings'=>['Cấu hình','M3 6h4m4 0h10 M3 18h10m4 0h4 M7 4h4v4H7z M13 16h4v4h-4z'],
+        'inventory'=>['Kiểm kê','M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5'],
         'updates'=>['Cập nhật','M4 11a8 8 0 0114-4l2 2 M20 4v5h-5 M20 13a8 8 0 01-14 4l-2-2 M4 20v-5h5']
     ];
     $pendingRows=linkRows(true,'',true,'',false);
@@ -52,10 +54,9 @@ if(($admin&&!$manager)||(!$admin&&$tab==='login')){
 if($admin&&$updates){
     renderUpdater($release);
 }elseif($admin&&in_array($tab,['content','banners'],true)){contentEditor();
-}elseif($admin&&$tab==='settings'){
-    echo '<h1>Cấu hình</h1>';form('settings');
-    foreach(['rate'=>'Tỷ giá CNY / VND','fee'=>'Phí dịch vụ (%)','deposit'=>'Cọc (%)','minimum'=>'Cọc tối thiểu hàng có link (₫)','china'=>'Trung Quốc → Việt Nam (₫)','local_fee'=>'Kho → khách (₫)'] as $k=>$label)field($k,$label,$settings[$k],'number');
-    echo '<button>Lưu cấu hình</button></form>';
+}elseif($admin&&$tab==='inventory'){inventoryPage();
+}elseif($admin&&$tab==='photo'){requestImagePage();
+}elseif($admin&&$tab==='settings'){configPage();
 }elseif($admin&&$tab==='products'){
     $p=sql('SELECT * FROM mz_products WHERE id=?',[(int)($_GET['id']??0)])->fetch();
     if(submitted('action')==='save'){
@@ -122,21 +123,26 @@ if($admin&&$updates){
         $p=$r['product'];$request=$r['latest'];
         echo $r['quoted']?'<span class="pill quoted">Đã báo giá</span>':'<span class="pill waiting">Chờ báo giá</span>';
         if($admin)echo '<span>'.count($r['rows']).' khách</span>';
-        foreach($r['rows'] as [$row,$meta])requestInfo($row,$meta,$admin);
+        foreach($r['rows'] as [$row,$meta]){
+            requestInfo($row,$meta,$admin);
+            if($admin)echo '<a class="btn photo-link" href="/admin/?p=photo&amp;request='.$row['id'].'">'.(empty($meta['request_photo'])?'Bổ sung ảnh':'Đổi ảnh').' BG-'.$row['id'].'</a>';
+        }
         if($admin){
             if($p){
                 $info=metaRow('product:'.$p['id']);
                 $missing=[];
-                foreach(['photo'=>'ảnh','shop'=>'shop','moq'=>'MOQ','freight'=>'ship nội địa','origin'=>'nơi gửi'] as $k=>$label)
-                    if(($k==='photo'?$p['photo']:($info[$k]??''))==='')$missing[]=$label;
+                foreach(['shop'=>'shop','moq'=>'MOQ','freight'=>'ship nội địa','origin'=>'nơi gửi'] as $k=>$label)
+                    if(($info[$k]??'')==='')$missing[]=$label;
                 if($missing)echo '<a class="link-action" href="/admin/?p=products&amp;id='.(int)$p['id'].'">Bổ sung '.h(implode(', ',$missing)).' →</a>';
             }
             echo '<a class="btn" href="/admin/?p=products&amp;request='.$request.'&amp;'.($p?'id='.$p['id']:'url='.rawurlencode($r['url'])).'">'.(!$p?'Nhập tay':($r['quoted']?'Xem báo giá':'Tiếp tục nháp')).'</a>';
         }elseif($r['quoted']){
-            echo '<a class="btn" href="/?p=detail&amp;id='.$p['id'].'">Xem sản phẩm →</a>';
+            if(!empty($r['meta']['request_photo']))$p['photo']=$r['meta']['request_photo'];
+            echo '<a class="btn" href="/?p=detail&amp;id='.$p['id'].'&amp;bg='.$request.'">Xem sản phẩm →</a>';
             quoteFacts($p);echo '<p>Hạn: '.(isset($r['meta']['expires'])?h(vietnamTime(gmdate('Y-m-d H:i:s',$r['meta']['expires']))):'Theo giá đang bán').'</p>';
-            listing($p);buyForm($p,true);zaloForm($p);
+            listing($p,$request);buyForm($p,true);zaloForm($p);
         }
+        if(!$admin&&!$r['quoted']&&!empty($r['meta']['request_photo']))echo '<img class="quote-photo" alt="Ảnh BG-'.$request.'" src="'.h(productImage($r['meta']['request_photo'])).'">';
         echo '</article>';
     }
     $base=($admin?'/admin/':'/').'?p=links'.($pending?'&amp;pending=1':'').'&amp;q='.rawurlencode($term).'&amp;sort='.($asc?'asc':'desc').'&amp;page=';
@@ -226,6 +232,10 @@ if($admin&&$updates){
 }elseif($tab==='detail'){
     $p=sql('SELECT * FROM mz_products WHERE id=?',[(int)($_GET['id']??0)])->fetch();
     if(!available($p)){echo 'Sản phẩm không còn bán.';return;}
+    if($bg=(int)queryText('bg')){
+        $state=photoRequest($bg);
+        if($state&&hash_equals($owner,$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$p['id']&&!empty($state[1]['request_photo']))$p['photo']=$state[1]['request_photo'];
+    }
     echo '<div class="split detail'.(!$p['photo']?' no-photo':'').'">';
     if($p['photo'])echo '<a target="_blank" rel="noreferrer" href="'.h(productImage($p['photo'])).'"><img src="'.h(productImage($p['photo'])).'" alt="'.h($p['title']).'">Phóng to ảnh ↗</a>';
     else productPlaceholder();
@@ -269,7 +279,7 @@ if($admin&&$updates){
     $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
     $group=queryText('group');
     if(!isset($groups[$group]))$group='';
-    echo '<section class="discover" data-revision="'.(int)($contentState['liveRev']??0).'">';
+    echo '<section class="discover" data-revision="'.liveVersion().'">';
     $photos=array_slice(array_filter($rows,fn($item)=>$item['photo']),0,5);
     if($cover){
         echo '<div class="cover-frame"><img class="cover" fetchpriority="high" src="'.h(slideUrl($cover['photo'])).'" alt=""><span>Đang tải ảnh…</span></div>';
