@@ -186,15 +186,19 @@ function contentEditor(){
         echo '<a href="/admin/?p='.$key.'"'.($tab===$key?' aria-current="page"':'').'>'.$label.'</a>';
     echo '</nav>';
     echo '<p>'.(isset($contentState[$tab]['draft'])?'Đang sửa bản nháp. ':'').'Xuất bản và quay lại chỉ áp dụng cho mục này. Lịch sử chỉ dành cho shop.</p>';
+    echo '<div class="scope"><div><strong>Nội bộ</strong><p>Lưu nháp để tiếp tục sửa. Chỉ nhân viên xem được lịch sử.</p><a href="#journal">Nhật ký thao tác</a></div><div><strong>Công khai</strong><p>Khách thấy nội dung sau khi xuất bản. Khôi phục thay ngay mục đang mở, giữ nguyên nháp.</p><a href="#preview">Xem trước bản đang sửa</a></div></div>';
+    if($tab==='logo')echo '<div class="live-brand">Logo đang dùng <span class="logo">'.brand($public).'</span></div>';
     echo '<section class="revision"><div><b>Đang công khai · v'.(int)($contentState[$tab]['liveRev']??0).'</b><p>'.h($contentState[$tab]['history'][0]??'Chưa có thao tác được ghi nhận. Lưu nháp hoặc xuất bản để bắt đầu lịch sử.').'</p><a href="#journal">Xem lịch sử ↓</a></div>';
     if(isset($contentState[$tab]['previous'])){
+        echo '<div class="rollback"><strong>Khôi phục một bước</strong>';
+        if($tab==='logo')echo '<p>Logo bản trước</p><span class="logo">'.brand($contentState[$tab]['previous']+$public).'</span>';
         form('content');hidden('rev',$contentState['rev']);
-        echo '<button name="mode" value="undo">Quay lại bản trước</button></form>';
+        echo '<button name="mode" value="undo">Quay lại bản trước</button></form></div>';
     }else echo '<small>Chưa có bản trước để khôi phục.</small>';
     echo '</section><form method="post" enctype="multipart/form-data" class="studio">';
     hidden('csrf',$_SESSION['csrf']);hidden('action','content');hidden('rev',$contentState['rev']??0);
     if($b){
-        echo '<p class="sort-tip">Kéo ⠿ hoặc dùng ↑ ↓ để sắp xếp. Banner bật đầu tiên là ảnh bìa, các banner tiếp theo nằm dưới danh sách sản phẩm.</p><div class="slide-list">';
+        echo '<p class="sort-tip">Kéo ⠿ hoặc dùng ↑ ↓ để sắp xếp. Banner bật đầu tiên là ảnh bìa, các banner tiếp theo nằm trước danh sách sản phẩm.</p><div class="slide-list" id="preview">';
         $live=array_values(array_filter($public['slides'],fn($s)=>$s['enabled']));
         foreach($data['slides'] as $i=>$s){
             $id=$s['id'];$pos=array_search($id,array_column($live,'id'),true);
@@ -228,7 +232,7 @@ function contentEditor(){
                 echo '<label>Tải logo lên hosting<input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="light" id="reset-logo">Dùng chữ MooZ</button>';
             }
         }
-        echo '</div><div class="content-sample"><small>Xem trước · Nội dung công khai</small><div class="device"><button type="button" class="wide">Desktop</button> <button type="button" class="narrow">Mobile 390px</button></div><div class="sample">';
+        echo '</div><div class="content-sample" id="preview"><small>Xem trước · Nội dung công khai</small><div class="device"><button type="button" class="wide">Desktop</button> <button type="button" class="narrow">Mobile 390px</button></div><div class="sample">';
         if($tab==='logo')echo '<img id="logo-preview" alt="Logo" '.($logo?'src="'.imageAttr(slideUrl($logo)).'"':'hidden').'>';
         if($tab==='logo')echo '<div id="wordmark" '.($logo?'hidden':'').'>'.h($data['name']).'</div><small id="logo-status"></small>';
         if($tab==='announcement')echo '<p id="notice-preview" data-default="'.h(announcementText([])).'">'.h(announcementText($data)?:'Đã tắt thông báo').'</p>';

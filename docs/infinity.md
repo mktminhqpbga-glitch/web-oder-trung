@@ -1,6 +1,18 @@
-# MooZ PHP 1.8.1 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.2 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.2
+
+**Tìm báo giá.** Xếp tên khớp chính xác trước, sau đó đến tên bắt đầu bằng cụm từ rồi tên có chứa cụm từ. Không ghép lịch sử yêu cầu vào kết quả. Tìm “tai nghe” khi chưa có sản phẩm phù hợp sẽ thấy thông báo trống. Vẫn có liên kết riêng tới lịch sử.
+
+**Công khai và nội bộ.** Vào Admin → Nội dung → Logo, chọn ảnh và xem trước. Lưu nháp chỉ ghi nội bộ. Xuất bản áp dụng cho mục đang mở. Quay lại bản trước khôi phục ngay một bước riêng mục đó. Nhật ký lưu tối đa 20 thao tác mỗi mục. Khi kho JSON thử gần 1 MB, lưu ảnh hoặc nháp có thể bị từ chối. Sao lưu trước khi chuyển sang cơ sở dữ liệu lớn hơn.
+
+**Kiểm kê.** Vào Admin → Kiểm kê để xem số sản phẩm, sản phẩm đang bán, yêu cầu và banner đang bật có nguồn ảnh, số còn thiếu và số dùng URL ngoài. Mở mã thiếu ảnh để bổ sung đúng mẫu. Nếu BG-16 đã có URL nhưng không tải được, vào Link khách → BG-16 → Đổi ảnh hoặc Bổ sung ảnh và tải tệp đúng mẫu. So sánh tại tài khoản gửi yêu cầu. Tình trạng có khóa không chứng minh model hoạt động. Dùng Cấu hình AI để kiểm tra quyền đọc model, sau đó dịch và sửa ảnh kiểm chứng. Bảng 20 mục là đối chiếu mã, gồm cả phần chưa triển khai.
+
+Trang chủ đặt ảnh cạnh tìm kiếm trên màn hình rộng, giữ nguyên ảnh banner tải lên và đưa hướng dẫn xuống sau danh mục. Báo giá hiển thị ảnh và giá ngay dưới mã. Nút Đặt ngay có nền đậm, Thêm vào giỏ dùng viền. Nút Chốt đơn nằm sau số tiền phải trả để tránh che trường nhập trên điện thoại. Admin có liên kết đến danh sách từ đầu trang Sản phẩm, từng dòng hiển thị ảnh, tên, giá và trạng thái.
+
+Sao lưu cấu hình, tệp khóa và dữ liệu trước khi nâng cấp qua Admin → Cập nhật. Sau khi cập nhật, tải lại trang, kiểm tra ảnh riêng của shop, BG-16 và tóm tắt thanh toán. Không đổi dữ liệu hoặc công thức tính. [Ảnh hai kích thước và kiểm thử](evidence/php-182/report.md).
 
 ## Bản 1.8.1
 
@@ -148,7 +160,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.1. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.2. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

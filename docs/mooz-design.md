@@ -115,3 +115,16 @@ Nhóm nút AI tự xuống dòng với vùng chạm tối thiểu 44px. Phản h
 ## PHP 1.8.1
 
 Ảnh sản phẩm và ảnh báo giá dùng chung quy tắc chọn bìa. Giữ bìa vuông ở lưới hai cột, hiển thị ảnh thu nhỏ trong danh sách Admin và từng dòng đơn. Hiển thị mức đặt tối thiểu gần số lượng và giải thích khi cần cập nhật giỏ. Đặt trang Cấu hình AI trong Cấu hình, liên kết từ Sản phẩm. Khóa đã lưu không điền lại vào biểu mẫu. Tham chiếu qSave và qQuantity của mooz-test 0ce8aaa. Giữ quy ước Shop light, chưa đối chiếu Refero trực tuyến. Xem [ảnh kiểm thử và phạm vi](evidence/php-181/report.md).
+
+## PHP 1.8.2 · Phân cấp thông tin
+
+Đối chiếu [1.8.1](evidence/php-181/report.md) với DESIGN.md và assets/ui-foundation.css của mooz-test tại 0ce8aaa. Refero được đối chiếu qua hồ sơ Shop light trong repo, chưa xem mẫu trực tuyến.
+
+- Hướng A áp dụng thẻ dọc 4:5, bo 12px của mooz-test. Ảnh thời trang được thêm chiều cao nhưng thay đổi vùng cắt đã duyệt trên bìa vuông và giảm số hàng nhìn thấy.
+- Chọn hướng B giữ ảnh vuông, nhận diện Shop light và dùng cách nhóm công việc của mooz-test. Giữ lưới 4/3/2, ảnh phủ khung theo điểm cắt của shop, tên hai dòng 16/14px, giá 22/18px. Theo yêu cầu bổ sung, nền #ffffff thay #f2f4f5, thẻ trắng bo 28px với bóng kép, chữ #332f2d và đen, phông GT Standard nếu có, Inter hoặc hệ thống 16px. Khoảng cách 12/16/24px, nhãn phụ 13–14px. Giữ tím #5433eb của thương hiệu. Nút chính đậm, nút phụ trắng viền mảnh, thao tác xóa đỏ sẫm #982525. Dùng viền focus, bóng lõm khi nhấn, giảm độ đậm khi khóa và giữ phản hồi gửi biểu mẫu.
+- Trước đây hướng dẫn chiếm ba hàng trước sản phẩm trên điện thoại. Nay đặt sau danh mục. Từ 900px chia hai cột cho ảnh và tìm kiếm. Banner tự tải lên dùng contain để giữ chữ, ảnh mẫu mặc định dùng cover. Chữ và liên kết nằm ngoài ảnh.
+- Báo giá cũ đặt ảnh sau thông tin nguồn. Nay ảnh và giá đi cùng mã, nhóm các trường nguồn trên nền nhạt. Tách tổng tiền khỏi biểu mẫu và đưa Chốt đơn về cuối luồng vì vị trí dính từng đè lên ô họ tên. Admin dùng dòng phân cách nhẹ và lối tắt tới danh sách dưới biểu mẫu dài.
+- Không đổi luồng mua, phân quyền, quy tắc tính phí, AI hay nguồn ảnh. [Ảnh sau thay đổi và kết quả](evidence/php-182/report.md).
+
+- Cỡ nền 16px, chiều cao dòng 1,45. Mục nội bộ và công khai có mô tả riêng. Trình sửa logo hiển thị logo đang dùng, xem trước và logo có thể khôi phục. Nhật ký ghi tối đa 20 thao tác mỗi mục, chỉ quay lại được một phiên bản liền trước.
+- Tìm báo giá tách lịch sử khách khỏi kết quả. Kiểm kê tách đếm dữ liệu hiện hành khỏi 20 mục đối chiếu mã tham chiếu. Đường dẫn ảnh ngoài cần xác minh trực tiếp.

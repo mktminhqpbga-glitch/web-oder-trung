@@ -20,9 +20,37 @@ def post(page,path,**fields):
     fields['csrf']=page.locator('[name=csrf]').first.input_value()
     return page.request.post(url+path,form=fields,max_redirects=0)
 
-def shot(page,title):
-    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),title
-    page.screenshot(path=out/(title+'-390.png'),full_page=True,scale='css')
+def shot(page,title,region=None):
+    for width in (1366,390):
+        page.set_viewport_size({'width':width,'height':844})
+        page.evaluate('document.fonts.ready')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(title,width)
+        if title=='shop':
+            cards=page.locator('.catalog .product')
+            assert cards.count()==6
+            name=cards.first.locator('h3')
+            original=name.inner_text()
+            name.evaluate("e=>e.textContent='Tên rất dài với nhiều dấu tiếng Việt '.repeat(10)")
+            positions=cards.evaluate_all("""nodes=>nodes.map(n=>{
+                const rect=s=>n.querySelector(s).getBoundingClientRect()
+                const img=rect('img'), btn=rect('.quick')
+                return [img.width,img.height,img.y,rect('b').y,btn.y,btn.width,btn.height,n.offsetHeight]
+            })""")
+            name.evaluate('(e,v)=>e.textContent=v',original)
+            row=[v for v in positions if abs(v[2]-positions[0][2])<1]
+            assert len(row)==(2 if width==390 else 4),positions
+            assert all(abs(v[0]-v[1])<1 and min(v[5:7])>=44 for v in positions),positions
+            assert all(abs(v[k]-row[0][k])<1 for v in row for k in (3,4,7)),row
+            assert page.locator('.cover').evaluate('e=>e.complete && e.naturalWidth>0')
+            page.locator('.catalog').screenshot(path=out/f'cards-{width}.png',scale='css')
+        if title=='cart':
+            assert page.locator('[name=confirm_order]').evaluate("""b=>
+                b.getBoundingClientRect().top>=b.form.querySelector('select').getBoundingClientRect().bottom &&
+                getComputedStyle(b).position==='static'""")
+        opts=dict(path=out/f'{title}-{width}.png',scale='css')
+        if region is None:page.screenshot(full_page=True,**opts)
+        else:region.screenshot(**opts)
+    print('PASS layout and screenshots',title,390,1366)
 
 def decoded(page,selector,count):
     nodes=page.locator(selector)
@@ -103,6 +131,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         decoded(a,'.admin-product img',7)
         assert 'Thiếu ảnh' not in a.inner_text('main')
         shot(a,'admin')
+        shot(a,'list',a.locator('#product-list'))
         u.goto(url)
         decoded(u,'.catalog .card img',6)
         assert not u.locator('.catalog .placeholder').count()
@@ -125,11 +154,31 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(bg).to_contain_text(label)
         assert 'detail.1688.com' not in bg.inner_html()
         assert base64.b64decode(bg.locator('.card img').get_attribute('src').split(',')[1])==images[0]
-        bg.screenshot(path=out/'quote-390.png',scale='css')
+        shot(u,'quote',bg)
         a.goto(url+'admin/?p=links&q=BG-16')
         decoded(a,'img[alt="Ảnh BG-16"]',1)
         shot(a,'admin-bg16')
         print('PASS six quotes, test BG-16 customer and Admin, supplier name and freight')
+        u.goto(url+'?p=quotes')
+        expect(u.locator('#quote-16')).to_have_count(1)
+        u.fill('[name=keyword]','tai nghe')
+        with u.expect_navigation():u.get_by_role('button',name='Tìm báo giá').tap()
+        expect(u.locator('.request')).to_have_count(0)
+        expect(u.locator('.empty')).to_contain_text('Không tìm thấy sản phẩm phù hợp')
+        assert 'BG-16' not in u.inner_text('main')
+        shot(u,'empty-search')
+        u.goto(url+'?p=quotes&keyword=mau+kiem+thu+2')
+        expect(u.locator('.offer')).to_have_count(1)
+        expect(u.locator('.offer')).to_contain_text('Mẫu kiểm thử 2')
+        expect(u.locator('#quote-16')).to_have_count(0)
+        print('PASS tai nghe excludes unrelated BG-16 and positive folded search')
+        a.goto(url+'admin/?p=inventory')
+        for value in ['7 / 7','6 / 6','6 / 21','Chưa cấu hình khóa','Chưa xác minh']:
+            expect(a.locator('#audit')).to_contain_text(value)
+        expect(a.locator('#audit details a')).to_have_count(15)
+        expect(a.locator('.inventory article')).to_have_count(20)
+        shot(a,'inventory',a.locator('#audit'))
+        print('PASS inventory 7 products, 6 live, 21 requests, 15 missing, 20 reference entries')
         u.goto(url+'?p=detail&id=1&bg=16')
         qty=u.locator('[name=qty]')
         expect(qty).to_have_value('2')
@@ -159,6 +208,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         shot(u,'order')
         a.goto(url+'admin/')
         decoded(a,'.order-line img',1)
+        shot(a,'seller-orders')
         print('PASS MOQ on add, quantity, stale checkout and UI, order photos both roles, pay later 5512')
         a.goto(url+'admin/?p=ai')
         expect(a.locator('main')).to_contain_text('Chưa cấu hình khóa')

@@ -67,7 +67,7 @@ function accountPage(){
         echo '<details><summary>'.($i+1).' · '.($name?h($name.' '.maskPhone($phone)):'Thêm địa chỉ').'</summary>';
         form('address');hidden('slot',$i);field('name','Họ tên',$name);field('phone','Điện thoại',$phone);field('address','Địa chỉ',$addr);
         echo '<button>Lưu địa chỉ</button></form>';
-        if($name){form('forget');hidden('slot',$i);echo '<button>Xóa địa chỉ</button></form>';}
+        if($name){form('forget');hidden('slot',$i);echo '<button class="danger">Xóa địa chỉ</button></form>';}
         echo '</details>';
     }
     echo '<h2>Mã khôi phục</h2><p>Tạo trước khi quên mật khẩu. Mã mới thay thế mã cũ và chỉ hiện một lần.</p>';
@@ -103,19 +103,30 @@ function quoteFacts($p,$meta=[],$showSource=true){
     if($info['description'])echo '<p>'.h($info['description']).'</p>';
 }
 function quoteSearch(){
-    $q=queryText('keyword');
+    $q=trim(queryText('keyword'));
     echo '<p>Tìm trong sản phẩm shop đã duyệt. Giá đã gồm phí dịch vụ.</p>
         <form method="get" class="search"><input type="hidden" name="p" value="quotes">
         <input aria-label="Từ khóa hoặc link" name="keyword" value="'.h($q).'" placeholder="Từ khóa hoặc link 1688" required><button>Tìm báo giá</button></form>';
-    if(!$q)return;
+    if($q==='')return;
     $link=preg_match('~^https?://~i',$q);
     if($link){
         try{$q=source($q);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
         $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 20',[$q])->fetchAll();
     }else{
-        $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC LIMIT 20',[searchTerm($q)])->fetchAll();
+        $needle=searchKey($q);
+        $matches=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC',[searchTerm($q)]);
+        // Stable order within each rank. Only match text actually visible to the buyer.
+        $ranked=[[],[],[]];
+        foreach($matches as $item){
+            $name=searchKey(shopText($item['title']));
+            $pos=strpos($name,$needle);
+            if($pos===false)continue;
+            $rank=$name===$needle?0:($pos===0?1:2);
+            if(count($ranked[$rank])<20)$ranked[$rank][]=$item;
+        }
+        $rows=array_slice(array_merge(...$ranked),0,20);
     }
-    if(!$rows)echo '<p>Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
+    if(!$rows)echo '<p class="empty" role="status">Không tìm thấy sản phẩm phù hợp. Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
     foreach($rows as $p){
         echo '<article class="request offer">';
         listing($p);quoteFacts($p);buyForm($p,true);zaloForm($p);

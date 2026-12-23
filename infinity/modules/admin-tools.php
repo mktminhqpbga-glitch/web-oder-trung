@@ -146,11 +146,51 @@ function liveVersion(){
     global $contentState;
     return (int)($contentState['liveRev']??0)+(int)(metaRow('config-history')['liveRev']??0);
 }
+function liveInventory(){
+    global $public;
+    $groups=['Sản phẩm'=>[], 'Đang bán'=>[], 'Yêu cầu BG'=>[], 'Banner đang bật'=>[]];
+    $missing=[];
+    foreach(sql('SELECT * FROM mz_products ORDER BY id DESC') as $p){
+        $src=requestPhoto([],$p);
+        $groups['Sản phẩm'][]=$src;
+        if($p['active'])$groups['Đang bán'][]=$src;
+        if(!$src)$missing['Sản phẩm #'.$p['id']]='?p=products&id='.(int)$p['id'];
+    }
+    foreach(linkRows(true,'',false,'',false) as $group){
+        foreach($group['rows'] as [$row,$meta]){
+            $src=requestPhoto($meta,$group['product']);
+            $groups['Yêu cầu BG'][]=$src;
+            if(!$src)$missing['BG-'.$row['id']]='?p=photo&request='.(int)$row['id'];
+        }
+    }
+    foreach($public['slides'] as $slide){
+        if(!$slide['enabled'])continue;
+        $src=slideUrl($slide['photo']);
+        $groups['Banner đang bật'][]=$src;
+        if(!$src)$missing['Banner '.$slide['id']]='?p=banners';
+    }
+    echo '<section id="audit"><h2>Dữ liệu hiện tại · Nội bộ</h2><p>Đếm từng bản ghi có ảnh. Ảnh mặc định được tính cho banner. URL ngoài cần mở để kiểm tra tải và chữ trên ảnh.</p><div class="audit-grid">';
+    foreach($groups as $label=>$photos){
+        $n=count($photos);$ok=count(array_filter($photos));
+        $remote=count(array_filter($photos,fn($v)=>str_starts_with($v,'https://')));
+        echo '<div><strong>'.$label.'</strong><h2>'.$ok.' / '.$n.'</h2>Thiếu '.($n-$ok).' · URL ngoài '.$remote.'</div>';
+    }
+    echo '</div>';
+    if($missing){
+        echo '<details open><summary>Cần bổ sung ảnh · '.count($missing).'</summary>';
+        foreach($missing as $label=>$href)echo '<a class="link-action" href="'.h($href).'">'.h($label).' →</a> ';
+        echo '</details>';
+    }
+    $configured=!empty(aiDefaults()['encrypted'])||serverAIKey()!=='';
+    echo '<p><strong>AI · '.($configured?'Có khóa':'Chưa cấu hình khóa').'</strong> · Chưa xác minh đầu ra thật. Kiểm tra cả hai model, dịch một tên hàng và sửa ảnh thử rồi đối chiếu trước khi lưu.</p><a class="btn" href="?p=ai">Kiểm tra cấu hình AI</a></section>';
+}
 function inventoryPage(){
     $items=json_decode(<<<'INVENTORY'
 __MOOZ_INVENTORY__
 INVENTORY,true,16,JSON_THROW_ON_ERROR);
     echo '<h1>Kiểm kê mooz-test</h1><p>Đối chiếu mã PHP với mooz-test · 0ce8aaa. Đây là bản kiểm kê của đợt phát hành, không phải trạng thái kiểm thử trực tiếp trên hosting.</p>';
+    liveInventory();
+    echo '<h2>Đối chiếu tính năng · '.count($items).' mục</h2>';
     $filter=queryText('priority');
     echo '<nav class="tabs">';
     foreach([''=>'Tất cả','P0'=>'P0','P1'=>'P1','P2'=>'P2'] as $key=>$label)
