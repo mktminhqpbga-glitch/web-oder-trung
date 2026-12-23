@@ -1,6 +1,7 @@
 <?php
 if(!defined('MOOZ_ROOT'))exit;
 function checkoutPlans($total,$deposit,$bill){
+    echo '<p class="deposit-example">Nếu đặt cọc '.money($deposit).' · Còn lại sau cọc '.money($total-$deposit).'</p>';
     $_SESSION['checkout']??=bin2hex(random_bytes(20));
     echo '<label>Thanh toán giả lập<select name="plan">';
     foreach(['later'=>'Trả sau khi nhận','deposit'=>'Đặt cọc '.$bill['deposit'].'%','full'=>'Trả đủ 100%'] as $k=>$label)
@@ -76,17 +77,35 @@ function zaloForm($p){
     form('zalo');hidden('id',$p['id']);field('contact','Mã Zalo giả lập','ZALO-TEST');
     echo '<button>Gửi Zalo giả lập</button></form>';
 }
+function quoteFacts($p){
+    $info=metaRow('product:'.$p['id']);
+    echo '<dl class="supplier">';
+    foreach(['shop'=>'Shop nguồn','origin'=>'Nơi gửi','moq'=>'MOQ tối thiểu','freight'=>'Ship nội địa Trung Quốc'] as $key=>$label){
+        echo '<div><dt>'.$label.'</dt><dd>'.h(($info[$key]??'')!==''?$info[$key]:'Chờ xác nhận').'</dd></div>';
+    }
+    echo '</dl>';
+    if($p['description'])echo '<p>'.h($p['description']).'</p>';
+}
 function quoteSearch(){
     $q=queryText('keyword');
-    echo '<form method="get" class="search">';hidden('p','links');
-    echo '<input aria-label="Từ khóa" name="keyword" value="'.h($q).'" placeholder="Tìm báo giá đã duyệt"><button>Tìm báo giá</button></form>';
+    echo '<p>Tìm trong sản phẩm shop đã duyệt hoặc mở kết quả trên 1688. Giá đã gồm phí dịch vụ.</p>
+        <form method="get" class="search"><input type="hidden" name="p" value="quotes">
+        <input aria-label="Từ khóa hoặc link" name="keyword" value="'.h($q).'" placeholder="Từ khóa hoặc link 1688" required><button>Tìm báo giá</button></form>';
     if(!$q)return;
-    echo '<a class="link-action" rel="noreferrer" target="_blank" href="https://s.1688.com/selloffer/offer_search.htm?keywords='.rawurlencode($q).'">Mở tìm kiếm trên 1688 ↗</a>';
-    $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC LIMIT 20',[searchTerm($q)])->fetchAll();
-    if(!$rows)echo '<p>Chờ báo giá · Chưa có dữ liệu được duyệt. Dán link bên dưới để gửi yêu cầu.</p>';
-    echo '<div class="catalog">';
-    foreach($rows as $p){echo '<div>';listing($p);echo '<p>'.h((metaRow('product:'.$p['id'])['shop']??'').' '.$p['description']).'</p></div>';}
-    echo '</div>';
+    $link=preg_match('~^https?://~i',$q);
+    if($link){
+        try{$q=source($q);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
+        $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 20',[$q])->fetchAll();
+    }else{
+        echo '<a class="link-action" rel="noreferrer" target="_blank" href="https://s.1688.com/selloffer/offer_search.htm?keywords='.rawurlencode($q).'">Mở tìm kiếm trên 1688 ↗</a>';
+        $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC LIMIT 20',[searchTerm($q)])->fetchAll();
+    }
+    if(!$rows)echo '<p>Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
+    foreach($rows as $p){
+        echo '<article class="request offer">';
+        listing($p);quoteFacts($p);buyForm($p,true);zaloForm($p);
+        echo '</article>';
+    }
 }
 function linkRows($admin,$owner,$pending,$q,$asc){
     $rows=sql('SELECT * FROM mz_links '.($admin?'':'WHERE owner=?').' ORDER BY id '.($asc?'ASC':'DESC'),$admin?[]:[$owner]);

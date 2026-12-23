@@ -9,6 +9,8 @@ payload=['app.php','updater.php','actions.php','helpers.php','json-store.php','s
 bootstrap=['.htaccess','index.php','admin/index.php','admin/updates/index.php','admin/links/index.php','install/index.php']
 # Preserve the fixed updater file list. Inline the audited modules at build time.
 def payload_bytes(name):
+    if name == 'shop.css':
+        return (src/name).read_bytes().replace(b'__MOOZ_COVER__',base64.b64encode((src/'hero.webp').read_bytes()))
     if name != 'helpers.php':
         return (src/name).read_bytes()
     modules=src/'modules'

@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert u.locator('.cover').get_attribute('src').startswith('data:image')
         assert u.locator('.cover').evaluate('i=>i.naturalWidth')==1000
         expect(u.get_by_text('Đến báo giá',exact=True)).to_have_attribute('href','/?p=links')
-        a.locator('.studio + details summary').click()
+        expect(a.locator('.studio + details')).to_have_attribute('open','')
         expect(a.locator('.studio + details')).to_contain_text('test_admin')
         snap(a,'published')
         snap(u,'shop')

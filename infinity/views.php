@@ -24,7 +24,7 @@ if($admin&&$manager){
     echo '<button class="toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation" hidden>☰</button>
         <nav id="navigation" aria-label="Cửa hàng">';
     $current=$tab==='detail'?'shop':$tab;
-    $links=['shop'=>'Sản phẩm','links'=>'Dán link','orders'=>'Đơn hàng','chat'=>'Hỗ trợ'];
+    $links=['shop'=>'Sản phẩm','quotes'=>'Báo giá','links'=>'Dán link','orders'=>'Đơn hàng','chat'=>'Hỗ trợ'];
     $links[$user?'account':'login']='Tài khoản';
     foreach($links as $key=>$label){
         $href=$key==='shop'?'/#shop':'/?p='.$key;
@@ -70,6 +70,9 @@ if($admin&&$updates){
     field('source','Link gốc',$p['source']??(is_string($_GET['url']??null)?$_GET['url']:''),'url',false);
     $req=(int)queryText('request');
     field('shop','Shop nguồn',metaRow('product:'.($p['id']??0))['shop']??'','text',false);
+    $info=metaRow('product:'.($p['id']??0));
+    foreach(['origin'=>'Nơi gửi','moq'=>'MOQ (số lượng tối thiểu)','freight'=>'Ship nội địa Trung Quốc (tham khảo)'] as $key=>$label)
+        field($key,$label,$info[$key]??'','text',false);
     if($req){
         hidden('request',$req);field('hours','Hạn báo giá BG-'.$req.' (giờ)',24,'number');
         echo '<p>Gửi báo giá tạo bản riêng cho khách sau khi xác minh nguồn. Đăng bán chỉ áp dụng khi lưu sản phẩm. Chỉ lưu nháp sẽ không gửi cho khách.</p>';
@@ -85,12 +88,13 @@ if($admin&&$updates){
     echo '<p>'.count($matches).' sản phẩm</p>';
     foreach($matches as $row)echo '<article><a href="/admin/?p=products&amp;id='.$row['id'].'">'.h($row['title']).' · '.money(price($row,$settings)).' · '.($row['active']?'Đang bán':'Nháp').' →</a></article>';
     echo '</div></div>';
-}elseif($tab==='links'){
-    echo '<h1>'.($admin?'Link khách gửi':'Đặt theo link').'</h1>';
+}elseif($tab==='links'||$tab==='quotes'){
+    echo '<h1>'.($admin?'Link khách gửi':($tab==='quotes'?'Báo giá':'Đặt theo link')).'</h1>';
     if(!$admin){
-        quoteSearch();
+        if($tab==='quotes')quoteSearch();
+        else echo '<a class="link-action" href="/?p=quotes">Tìm báo giá theo từ khóa hoặc link →</a>';
         echo '<section class="quote request-form"><div><h2>Gửi yêu cầu mới</h2><span>'.h($public['quote']).'</span></div>';
-        form('link');field('url','Link sản phẩm',submitted('url'),'url');
+        form('link');field('url','Link sản phẩm',submitted('url',$tab==='quotes'&&str_starts_with(queryText('keyword'),'https://')?queryText('keyword'):''),'url');
         field('qty','Số lượng',submitted('qty','1'),'number');
         foreach(['model'=>'Mẫu','phone'=>'SĐT','zalo'=>'Zalo giả lập','note'=>'Ghi chú'] as $k=>$label)field($k,$label,submitted($k),'text',false);
         echo '<button>Gửi link</button></form></section>';
@@ -118,7 +122,7 @@ if($admin&&$updates){
             echo '<a class="btn" href="/admin/?p=products&amp;request='.$request.'&amp;'.($p?'id='.$p['id']:'url='.rawurlencode($r['url'])).'">'.(!$p?'Nhập tay':($r['quoted']?'Xem báo giá':'Tiếp tục nháp')).'</a>';
         }elseif($r['quoted']){
             echo '<a class="btn" href="/?p=detail&amp;id='.$p['id'].'">Xem sản phẩm →</a>';
-            echo '<p>'.h((metaRow('product:'.$p['id'])['shop']??'').' '.$p['description']).' · Hạn: '.(isset($r['meta']['expires'])?h(vietnamTime(gmdate('Y-m-d H:i:s',$r['meta']['expires']))):'Theo giá đang bán').'</p>';
+            quoteFacts($p);echo '<p>Hạn: '.(isset($r['meta']['expires'])?h(vietnamTime(gmdate('Y-m-d H:i:s',$r['meta']['expires']))):'Theo giá đang bán').'</p>';
             listing($p);buyForm($p,true);zaloForm($p);
         }
         echo '</article>';
@@ -154,13 +158,16 @@ if($admin&&$updates){
             echo '<a href="'.h($href).'">'.h($caption).'<strong>'.h($num).'</strong><span>'.h($hint).' →</span></a>';
         }
         echo '</div>';
-    }else echo '<h1>Đơn hàng</h1>';
+    }elseif(queryText('code'))echo '<a class="link-action" href="/?p=orders">← Tất cả đơn hàng</a><h1>Chi tiết đơn hàng</h1>';
+    else echo '<h1>Đơn hàng</h1>';
     $url=$admin?'/admin/':'/?p=orders';
     $filter=[];$args=[];
     if(!$admin){$filter[]='owner=?';$args[]=$owner;}
     if($code=queryText('code')){$filter[]='code=?';$args[]=$code;}
     if(isset($stages[$stageFilter])){$filter[]='stage=?';$args[]=$stageFilter;}
     else $stageFilter='';
+    if(!$admin&&$code)echo '<section class="desk single-order">';
+    else{
     echo '<section class="desk"><nav class="tabs">';
     foreach([''=>'Tất cả']+$stages as $i=>$label){
         $params=array_filter(['q'=>$q,'stage'=>(string)$i],fn($x)=>$x!=='');
@@ -171,6 +178,7 @@ if($admin&&$updates){
     if(!$admin)hidden('p','orders');
     if($stageFilter!=='')hidden('stage',$stageFilter);
     echo '<input type="search" aria-label="Tìm đơn" name="q" placeholder="Mã đơn, tên, SĐT" value="'.h($q).'"><button>Tìm đơn</button></form>';
+    }
     if($q!==''){
         $filter[]='(instr(lower(code),lower(?))>0 OR '.textMatch('buyer').' OR instr(phone,?)>0)';
         array_push($args,$q,searchTerm($q),$q);
@@ -188,6 +196,8 @@ if($admin&&$updates){
         echo '<div class="items"><div><b>'.h($o['buyer']).'</b> · '.h($admin?$o['phone']:maskPhone($o['phone'])).'<br>'.h($admin?$o['address']:'Địa chỉ đã ẩn').'</div><div>';
         foreach(json_decode($o['items'],true) as [$title,$qty,$amount])echo '<div>'.h($title).' × '.$qty.' · '.money($amount).'</div>';
         echo '</div><div><b>Tổng '.money($o['total']).'</b></div></div>';
+        if(!$code)echo '<a class="link-action" href="?p=orders&amp;code='.h($o['code']).'">Xem chi tiết đơn →</a>';
+        if(isset($m['payment_method']))echo '<span class="payment-label">'.h(['full'=>'Trả đủ 100%','later'=>'Trả sau','deposit'=>'Đặt cọc '.$m['bill']['deposit'].'%'][$m['payment_method']]).'</span>';
         orderTools($o,$m);
         echo '<ol class="progress">';
         foreach($stages as $i=>$stage)echo '<li class="'.($i<=$o['stage']?'done':'').'">'.h($stage).'</li>';
@@ -281,7 +291,7 @@ if($admin&&$updates){
     if($slots){
         echo '<div class="split">';
         foreach($slots as $slot){
-            echo '<a class="card" href="'.h($slot['target']).'"><img src="'.h(slideUrl($slot['photo'])).'" alt=""><h2>'.h($slot['headline']).'</h2><p>'.h($slot['description']).'</p><b>'.h($slot['cta']).'</b></a>';
+            echo '<a class="card" href="'.h($slot['target']).'"><img class="secondary-cover" src="'.h(slideUrl($slot['photo'])).'" alt=""><h2>'.h($slot['headline']).'</h2><p>'.h($slot['description']).'</p><b>'.h($slot['cta']).'</b></a>';
         }
         echo '</div>';
     }
