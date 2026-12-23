@@ -7,8 +7,14 @@ function source($url){
     if(preg_match('~^https://detail\.1688\.com/offer/([0-9]+)\.html(?:[?#].*)?$~iD',$url,$m))return 'https://detail.1688.com/offer/'.$m[1].'.html';
     return $url;
 }
+function sourceCandidate($url){
+    try{return source($url)!=='';}catch(DomainException $e){return false;}
+}
 function variants($p){
     return array_values(array_filter(array_map('trim',explode(',',$p['variants'])),'strlen'))?:[''];
+}
+function skuValue($variant){
+    return shopText($variant)===$variant?$variant:'sku-'.hash('sha256',$variant);
 }
 function basket($lock=false){
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
@@ -24,7 +30,12 @@ function basket($lock=false){
             $fen+=$p['fen']*$q;
         }
         $sum+=$amount;
-        $photos[$k]=productImage($valid?requestPhoto([],$p):'');
+        $meta=[];
+        if($valid&&!empty($_SESSION['cart'][$k][3])){
+            $state=photoRequest($_SESSION['cart'][$k][3]);
+            if($state&&hash_equals($GLOBALS['owner'],$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$id)$meta=$state[1];
+        }
+        $photos[$k]=productImage($valid?requestPhoto($meta,$p):'');
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
     }
@@ -38,8 +49,8 @@ function listing($p,$bg=0,$catalog=false){
     global $settings,$admin;
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
     $cover=($catalog||!$bg)?metaRow('cover:'.$p['id']):[];
-    $photo=($cover['src']??'')?:$p['photo'];
-    $fallback=$photo!==$p['photo']&&$p['photo']&&!str_starts_with($photo,'pic:')?' data-fallback="'.h(productImage($p['photo'])).'"':'';
+    $photo=usablePhoto($cover['src']??'')?:usablePhoto($p['photo']);
+    $fallback=$photo!==$p['photo']&&usablePhoto($p['photo'])&&!str_starts_with($photo,'pic:')?' data-fallback="'.h(productImage($p['photo'])).'"':'';
     if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
     if($photo)echo '<img alt="" src="'.h(productImage($photo)).'"'.$fallback.'>';
     else productPlaceholder();
@@ -48,15 +59,15 @@ function listing($p,$bg=0,$catalog=false){
         if(!empty($cover['vi']))echo '<span class="tile-caption">'.h($cover['vi']).'</span>';
         echo '</span>';
     }
-    echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b>';
+    echo '<h3>'.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'</h3><b>'.money(price($p,$settings)).'</b>';
     if(!$catalog)priceNote($p);
     echo '</a>';
     if(!$admin){
-        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
+        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'</b><button type="button" aria-label="Đóng">×</button></div>';
         if($photo)echo '<img alt="" src="'.h(productImage($photo)).'"'.$fallback.'>';
         echo '<b>'.money(price($p,$settings)).'</b>';
         if($catalog)priceNote($p);
-        buyForm($p);
+        buyForm($p,false,$bg);
         echo '</dialog>';
     }
     echo '</div>';
@@ -75,10 +86,10 @@ function queryText(string $key):string {
     $value=$_GET[$key]??'';
     return is_string($value)&&strlen($value)<=500?trim($value):'';
 }
-function buyForm($p,$direct=false){
-    form('add');hidden('id',$p['id']);
+function buyForm($p,$direct=false,$bg=0){
+    form('add');if($bg)hidden('bg',$bg);hidden('id',$p['id']);
     echo '<label>Phân loại<select name="variant">';
-    foreach(variants($p) as $v)echo '<option value="'.h($v).'">'.h($v?:'Tiêu chuẩn').'</option>';
+    foreach(variants($p) as $i=>$v)echo '<option value="'.h(skuValue($v)).'">'.h($v===''?'Tiêu chuẩn':shopText($v,'Phân loại '.($i+1))).'</option>';
     echo '</select></label>';field('qty','Số lượng',1,'number');
     echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }

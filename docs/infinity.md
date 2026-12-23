@@ -1,6 +1,18 @@
-# MooZ PHP 1.7.6 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.0 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.0
+
+**Ảnh và báo giá.** Trong Admin → Link khách, tìm BG-16, mở Bổ sung ảnh và chọn đúng ảnh nhà cung cấp. Ảnh riêng đi theo báo giá đến trang chi tiết và giỏ hàng. Máy chủ kiểm tra chủ yêu cầu và mã sản phẩm trước khi dùng ảnh riêng. Ảnh bìa đã duyệt được ưu tiên khi không có ảnh riêng. Danh sách sản phẩm và báo giá đánh dấu mục thiếu ảnh. Banner chưa có ảnh dùng bìa MooZ mặc định. Không lấy ảnh của khách khác hay tự gán ảnh thử vào dữ liệu cửa hàng.
+
+**Dịch và sửa bìa.** Mở Admin → Sản phẩm. Gợi ý dịch xử lý tên, mô tả, phân loại cách nhau bằng dấu phẩy và chú thích. Các nút Làm lại ảnh, Dịch chữ trên ảnh và Xóa chữ Trung dùng ảnh xem trước. Nên tải trực tiếp JPEG, PNG hoặc WebP. Nếu trình duyệt chặn đọc ảnh ngoài, hãy dùng tệp. Duyệt bản dịch, số SKU, màu sắc, chi tiết và chữ trên ảnh trước khi lưu. Ảnh kết quả được nén WebP tối đa 350 KB. Chỉ thao tác lưu mới áp dụng thay đổi.
+
+**Cấu hình AI.** Cần PHP cURL, HTTPS ra api.openai.com và quyền dùng gpt-4.1-mini cùng gpt-image-1. Đặt OPENAI_API_KEY ở môi trường máy chủ. Trên hosting không hỗ trợ biến môi trường, có thể định nghĩa hằng MOOZ_OPENAI_KEY trong config.php nội bộ sau kiểm tra MOOZ_CONFIG và trước return. Không đưa khóa vào Git, JavaScript, ảnh chụp hay gói ZIP. Chỉ gửi dữ liệu được phép tới OpenAI. Thao tác có thể phát sinh phí. Khi thiếu khóa, Admin nhận thông báo và vẫn sửa tay được. Một số chú thích ngắn có từ điển cục bộ được ghi rõ.
+
+**Giao diện.** Thẻ và chi tiết khách lọc chữ Hán và URL nguồn. Admin giữ đường dẫn để kiểm tra nhà cung cấp. Gửi liên hệ chuyển thông tin qua chat của shop. QR chỉ dùng đối chiếu mã đơn và khoản đến hạn. Shop xác nhận thu tiền thủ công. Mặc định vẫn là 3.500 ₫/CNY, phí 5%, cọc 50%. Không có thay đổi schema hoặc đặt lại cấu hình cửa hàng.
+
+**Cập nhật.** Sao lưu cấu hình và dữ liệu, dùng mục cập nhật GitHub trong Admin hoặc gói ZIP cho cài mới. Đối chiếu [kết quả thử](evidence/php-180/report.md) và [phạm vi so với mooz-test](mooz-test-compare.md). Kiểm tra lại ảnh BG-16 trên dữ liệu thực, thiết bị thật và dịch vụ AI sau khi triển khai.
 
 ## Bản 1.7.6
 
@@ -64,7 +76,7 @@ Tạm dừng nhận đơn và sao lưu config.php, dữ liệu, mã và con tr�
 
 Từ 1.7.2 nội dung và banner có nháp riêng. Lịch sử nội bộ lưu 20 thao tác gần nhất kèm người sửa và giờ Việt Nam. Tỷ giá và phí tiếp tục nằm ở Cấu hình, có hiệu lực khi lưu và dùng chung cho giá công khai lẫn giỏ. Đơn đã chốt có bảng giá riêng.
 
-**Báo giá và đơn.** Tìm trong danh mục đã duyệt hoặc mở tìm kiếm ngoài trên 1688. Không tự lấy thông tin sàn. Ở Link khách, mở mã BG, chọn Báo riêng, kiểm tra nguồn và gửi báo giá. Mỗi báo giá riêng tạo sản phẩm ẩn gắn với yêu cầu có thời hạn. Đăng bán qua Lưu sản phẩm sẽ công khai. Zalo chỉ tạo tin chat thử, QR chỉ chứa văn bản TEST. Trả sau thu khi nhận, cọc làm tròn lên đến đồng và trả đủ yêu cầu toàn bộ ngay. Đổi lựa chọn chỉ cập nhật dự kiến. Chỉ nút Chốt đơn xác nhận đơn. Tạo mã khôi phục trước tại Hồ sơ và cất riêng.
+**Báo giá và đơn.** Tìm trong danh mục đã duyệt. Không tự lấy thông tin sàn. Ở Link khách, mở mã BG, chọn Báo riêng, kiểm tra nguồn và gửi báo giá. Mỗi báo giá riêng tạo sản phẩm ẩn gắn với yêu cầu có thời hạn. Đăng bán qua Lưu sản phẩm sẽ công khai. Từ 1.8.0, shop nhận thông tin liên hệ qua chat và QR chứa mã đối chiếu đơn. Trả sau thu khi nhận, cọc làm tròn lên đến đồng và trả đủ yêu cầu toàn bộ ngay. Đổi lựa chọn chỉ cập nhật dự kiến. Chỉ nút Chốt đơn xác nhận đơn. Tạo mã khôi phục trước tại Hồ sơ và cất riêng.
 
 **Mã nguồn.** Chạy python3 hosting/package_php.py để ghép các module và thư viện QR vào helpers.php trong ZIP và nguồn cập nhật. Chạy bản giải nén của ZIP. Dùng python tests/php_release170.py MooZ-InfinityFree.zip /tmp/mooz-proof với PHP 8.4, Chromium và Playwright để kiểm tra luồng chính. SQLite và MySQL thêm bảng mz_meta khi cần. JSON giữ metadata trong một bản ghi kỹ thuật ẩn của mz_banners. Hãy kiểm tra dung lượng trước khi tải ảnh.
 
@@ -120,7 +132,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.4. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

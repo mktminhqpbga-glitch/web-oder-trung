@@ -5,7 +5,7 @@ require __DIR__.'/updater.php';
 ini_set('display_errors','0');
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' https: data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'self'; connect-src 'self' data: blob:; img-src 'self' https: data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 $local = in_array($_SERVER['SERVER_NAME'],['localhost','127.0.0.1'],true);
@@ -14,7 +14,15 @@ ini_set('session.use_strict_mode','1');
 session_name('mooz_php_v2');
 session_start(['cookie_httponly'=>true,'cookie_secure'=>!$local,'cookie_samesite'=>'Lax']);
 $_SESSION['csrf'] ??= bin2hex(random_bytes(24));
-function h($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function shopText($s,$fallback=''){
+    $s=(string)$s;
+    $s=preg_replace('~(?:https?://)?(?:[a-z0-9-]+\.)*(?:1688|taobao|tmall|alicdn)\.com\b[^\s<>]*|\p{sc=Han}+~iu','',$s);
+    return trim($s??'')!==''?trim($s):$fallback;
+}
+function h($s){
+    $s=(string)$s;
+    if(empty($GLOBALS['admin'])&&!str_starts_with($s,'data:image/')&&preg_match('~\p{sc=Han}|(?:1688|taobao|tmall|alicdn)\.com~iu',$s))$s=shopText($s);
+    return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function go($url){header('Location: '.$url,true,303);exit;}
 function check($ok,$msg='Dữ liệu chưa hợp lệ.'){if(!$ok)throw new DomainException($msg);}
 function val($key,$max=200){
@@ -200,9 +208,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.7.6</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.8.0</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.7.6</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.0</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -254,6 +262,7 @@ if(!$post&&!$admin&&$tab==='shop'&&queryText('public_revision')==='1'){
     echo json_encode(['revision'=>liveVersion()]);
     exit;
 }
+if($post&&$admin&&$manager&&$tab==='products'&&($_POST['action']??'')==='ai')serveAI();
 if($post)try{
     if($admin&&$updates&&$manager&&val('action')==='release'){
         // Don't hold the JSON order lock during outbound HTTPS.

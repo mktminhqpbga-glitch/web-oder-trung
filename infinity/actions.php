@@ -47,6 +47,7 @@ if($admin){
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         $db->beginTransaction();
         $upload=mediaFile('product_file','pic:');
+        check($upload||shopText($pic)===$pic,'Hãy tải ảnh thay vì dùng URL nguồn.');
         if($upload)$values[2]=$upload;
         elseif(!$pic&&num('id')&&!isset($_POST['remove_photo'])){
             $old=sql('SELECT photo FROM mz_products WHERE id=?',[num('id')])->fetchColumn();
@@ -63,10 +64,11 @@ if($admin){
         else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
         if(!$id)$id=(int)$db->lastInsertId();
         putMeta('product:'.$id,['shop'=>val('shop',180),'moq'=>val('moq',80),'freight'=>val('freight',80),'origin'=>val('origin',120)]);
-        if(!$send)saveCover($id);
+        saveCover($id);
         if($send)sendOffer(num('request',1),$id,$link);
         commitShop();
         if($send){$_SESSION['message']='Đã gửi báo giá cho đúng yêu cầu.';go('/admin/?p=links');}
+        $_SESSION['message']='Đã lưu sản phẩm.';
         go('/admin/?p=products');
     }
     if($a==='settings')changeConfig();
@@ -81,7 +83,7 @@ if($a==='message'){
 }
 check(!$admin);
 if($a==='link'){
-    $url=source(val('url',600));
+    $url=source(val('url',600)?:($_SESSION['sources'][val('source_ref')]??''));
     check($url!=='');
     $exact=linkGroup();
     $db->beginTransaction();
@@ -102,12 +104,16 @@ if($a==='link'){
 }
 if($a==='add'){
     $p=sql('SELECT * FROM mz_products WHERE id=?',[num('id',1)])->fetch();
-    $variant=val('variant',500);
-    check(available($p)&&in_array($variant,variants($p),true));
+    check(available($p));
+    $choices=variants($p);
+    $index=array_search(val('variant',500),array_map('skuValue',$choices),true);
+    check($index!==false);
+    $variant=$choices[$index];
+    $bg=isset($_POST['bg'])?num('bg',1):0;
     $key=hash('sha256',$p['id'].':'.$variant);
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
     check($quantity<=999&&(isset($_SESSION['cart'][$key])||count($_SESSION['cart']??[])<50));
-    $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity];
+    $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity,$bg];
     if(isset($_POST['buy_now']))go('/?p=cart');
     if(($_POST['response']??'')==='json'||($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
         header('Content-Type: application/json');

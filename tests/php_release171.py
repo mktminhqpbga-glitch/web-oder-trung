@@ -80,7 +80,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             u.fill('[name=keyword]',q);u.get_by_role('button',name='Tìm báo giá').tap()
             if '99121' in q:
                 expect(u.locator('.offer')).to_have_count(0)
-                expect(u.locator('[name=url]')).to_have_value(q)
+                expect(u.locator('[name=url]')).to_have_value('')
+                assert u.locator('[name=source_ref]').input_value()
+                assert 'detail.1688.com' not in u.locator('main').inner_html()
                 expect(u.locator('body')).to_contain_text('Chờ báo giá')
                 break
             card=u.locator('.offer')

@@ -34,9 +34,9 @@ function accountAction($a){
     if($a==='zalo'){
         $p=sql('SELECT * FROM mz_products WHERE id=?',[num('id',1)])->fetch();
         check(available($p));
-        $body='Zalo giả lập · '.val('contact',64).' · #'.$p['id'].' '.$p['title'].' · '.moneyText(price($p,$GLOBALS['settings'])).' · '.$p['source'];
+        $body='Zalo · '.val('contact',64).' · #'.$p['id'].' '.$p['title'].' · '.moneyText(price($p,$GLOBALS['settings']));
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,0,?)',[$owner,$body]);
-        $_SESSION['message']='Đã lưu yêu cầu liên hệ thử. Không gửi tin thật.';go('/?p=chat');
+        $_SESSION['message']='Đã gửi thông tin liên hệ vào chat của shop.';go('/?p=chat');
     }
 }
 function manageAction($a){
@@ -58,7 +58,7 @@ function manageAction($a){
     $m=metaRow($key,true);
     check(val('revision')===orderRevision($o,$m),'Đơn đã thay đổi, vui lòng tải lại.');
     $op=$a==='advance'?'next':val('op');
-    $labels=['next'=>'Tiến một bước','back'=>'Lùi một bước','cancel'=>'Đã hủy','reject'=>'Đã từ chối','restore'=>'Mở lại','deposit'=>'Ghi nhận cọc thử','full'=>'Ghi nhận đủ thử','edit'=>'Chỉnh tiền','note'=>'Ghi chú nội bộ','contact'=>'Nhắn khách'];
+    $labels=['next'=>'Tiến một bước','back'=>'Lùi một bước','cancel'=>'Đã hủy','reject'=>'Đã từ chối','restore'=>'Mở lại','deposit'=>'Ghi nhận cọc','full'=>'Ghi nhận đủ','edit'=>'Chỉnh tiền','note'=>'Ghi chú nội bộ','contact'=>'Nhắn khách'];
     check(isset($labels[$op]));
     $stage=(int)$o['stage'];
     $total=(int)$o['total'];$due=(int)$o['due'];

@@ -180,7 +180,12 @@ test('Customer and Admin can review a blocked link, order and find the right lin
   for (const page of [operator,shop]) {
     const row = page.locator('.order-item').first();
     assert.match(await row.innerText(),/Gói riêng/);
-    assert.equal(await row.locator('a').getAttribute('href'),link);
+    if (page === operator) {
+      assert.equal(await row.locator('a').getAttribute('href'),link);
+    } else {
+      assert.equal(await row.locator('.source-link').count(),0);
+      assert.ok(!(await row.innerHTML()).includes(link));
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   }
   assert.deepEqual(errors,[]);

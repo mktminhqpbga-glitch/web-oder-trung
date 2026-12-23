@@ -30,6 +30,13 @@ for (const width of [1280, 390])
       assert.match(await page.title(), /^MooZ/);
       await page.locator('.brand-logo').first().evaluate(image => image.decode());
       assert.equal(await page.locator('.product-card').count(), 4);
+      const supplierCard = await page.evaluate(() => productCard({
+        id:'test', platform:'1688', title_vi:'Áo 防水 detail.1688.com', title_cn:'防水',
+        source_url:'https://detail.1688.com/offer/123.html', images:[], category:'general',
+        price_cny:1, total_vnd:3675
+      }));
+      assert.match(supplierCard,/Áo/);
+      assert.doesNotMatch(supplierCard,/\p{Script=Han}|1688\.com/u);
       assert.match(await page.locator('.price-note').first().innerText(), /Gồm phí dịch vụ/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       if (process.env.BROWSER_ARTIFACT_DIR) {
@@ -41,6 +48,7 @@ for (const width of [1280, 390])
       }
       await page.locator('.product-title').first().click();
       await page.locator('dialog [name=quantity]').fill('2');
+      assert.equal(await page.locator('dialog .source-link').count(), 0);
       await page.locator('dialog [data-form=add-cart] button[type=submit]').click();
       await page.locator('dialog').waitFor({ state: 'hidden' });
       await page.goto('/#cart');

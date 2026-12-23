@@ -1,14 +1,14 @@
 <?php
 if(!defined('MOOZ_ROOT'))exit;
 function contentFields(){
-    return ['name'=>'Tên cửa hàng','logo'=>'Logo HTTPS','announcement'=>'Thông báo đầu trang','quote'=>'Giới thiệu báo giá','zalo'=>'Mã Zalo thử','contact'=>'Liên hệ','address'=>'Địa chỉ liên hệ','warehouse'=>'Địa chỉ kho','hours'=>'Giờ làm việc','eta'=>'Thời gian hàng về','policy'=>'Chính sách hoàn cọc và hủy','footer'=>'Chân trang'];
+    return ['name'=>'Tên cửa hàng','logo'=>'Logo HTTPS','announcement'=>'Thông báo đầu trang','quote'=>'Giới thiệu báo giá','zalo'=>'Mã Zalo','contact'=>'Liên hệ','address'=>'Địa chỉ liên hệ','warehouse'=>'Địa chỉ kho','hours'=>'Giờ làm việc','eta'=>'Thời gian hàng về','policy'=>'Chính sách hoàn cọc và hủy','footer'=>'Chân trang'];
 }
 function initialContent(){
     $initial=array_fill_keys(array_keys(contentFields()),'');
     $initial['name']='MooZ';$initial['quote']='Shop kiểm tra giá và mẫu từ 1688, Taobao hoặc Tmall.';
     $initial['policy']='Gửi yêu cầu hủy hoặc hoàn cọc qua chat để shop xét theo tình trạng đơn.';
     $initial['eta']='Shop xác nhận thời gian về hàng sau khi kiểm tra nguồn.';
-    $initial['zalo']='ZALO-TEST';
+    $initial['zalo']='';
     $slots=banners();
     foreach([1,2,3] as $i){
         $s=$slots[$i]??[];
@@ -30,10 +30,11 @@ function storeFooter(){
     global $public;
     echo '<section class="contact"><div><h3>Liên hệ</h3>';
     foreach(['contact','address','warehouse','hours'] as $k)if(!empty($public[$k]))echo '<p>'.($k==='warehouse'?'Kho · ':'').h($public[$k]).'</p>';
-    echo '<a class="link-action" href="/?p=chat&amp;zalo=1">Gửi Zalo giả lập · '.h($public['zalo']).'</a></div><div><h3>Đặt hàng và hoàn cọc</h3><p>'.h($public['eta']).'</p><p>'.h($public['policy']).'</p><p>'.h($public['footer']).'</p></div></section>';
+    echo '<a class="link-action" href="/?p=chat&amp;zalo=1">Gửi liên hệ cho shop'.($public['zalo']?' · '.h($public['zalo']):'').'</a></div><div><h3>Đặt hàng và hoàn cọc</h3><p>'.h($public['eta']).'</p><p>'.h($public['policy']).'</p><p>'.h($public['footer']).'</p></div></section>';
 }
 function slideUrl($value){
     if(str_starts_with($value,'img:'))return metaRow($value)['src']??'';
+    if(shopText($value)!==$value)return MOOZ_ASSETS.'/hero.webp';
     return $value?:MOOZ_ASSETS.'/hero.webp';
 }
 function slideInput($id,$key,$max=250){
@@ -134,6 +135,7 @@ function saveContent(){
             foreach(['headline','description','cta','target','photo'] as $k)$row[$k]=slideInput($id,$k,900);
             $target=$row['target']?:'/#shop';
             check(preg_match('~^/(?!/)[^\\\\\s]*$~D',$target)||(str_starts_with($target,'https://')&&filter_var($target,FILTER_VALIDATE_URL)),'Liên kết phải bắt đầu bằng / hoặc HTTPS.');
+            check(shopText($target)===$target,'Hãy dùng liên kết cửa hàng, không dùng link nguồn.');
             $row['target']=$target;
             $photo=$row['photo'];
             $upload=slideInput($id,'upload',100000);
@@ -144,6 +146,7 @@ function saveContent(){
             }elseif(!$photo&&slideInput($id,'keep')){
                 foreach(($state[$tab]['draft']??$live)['slides'] as $old)if($old['id']===$id&&str_starts_with($old['photo'],'img:'))$photo=$old['photo'];
             }else check(!$photo||(str_starts_with($photo,'https://')&&filter_var($photo,FILTER_VALIDATE_URL)),'Ảnh cần URL HTTPS.');
+            check(shopText($photo)===$photo,'Hãy tải tệp banner thay vì dùng URL nguồn.');
             $row['photo']=$photo;
             check(!$row['enabled']||$row['headline']!=='','Nhập tiêu đề cho banner được bật.');
             $data['slides'][]=$row;
@@ -248,6 +251,7 @@ function saveCover($id){
     check(in_array($position,['top','center','bottom'],true));
     $url=val('cover_url',1000);
     check(!$url||preg_match('~^https://~i',$url)&&filter_var($url,FILTER_VALIDATE_URL),'Ảnh bìa cần URL HTTPS.');
+    check(shopText($url)===$url,'Hãy tải ảnh bìa thay vì dùng URL nguồn.');
     $previous=metaRow($key)['src']??'';
     $src=mediaFile('cover_file','pic:')?:($url?:(str_starts_with($previous,'pic:')?$previous:''));
     putMeta($key,['src'=>$src,'position'=>$position,'vi'=>val('cover_vi',240)]);
@@ -257,13 +261,17 @@ function coverForm($id,$photo){
     $cover=metaRow('cover:'.$id);
     $src=$cover['src']??'';
     $pos=$cover['position']??'center';
-    echo '<section class="cover-editor"><h3>Ảnh bìa thẻ sản phẩm</h3><p>Ưu tiên ảnh rõ sản phẩm, ít chữ, không có bao bì che khuất. Ảnh gốc vẫn ở trang chi tiết.</p>';
+    echo '<section class="cover-editor"><h3>Ảnh bìa thẻ sản phẩm</h3><p>Ưu tiên ảnh rõ sản phẩm, ít chữ, không có bao bì che khuất. Bìa đã lưu dùng cho cả thẻ và chi tiết. Ảnh riêng theo báo giá được ưu tiên.</p>';
     echo '<div class="tile-media crop-'.$pos.'"><img id="cover-preview" '.($src?'data-custom="1"':'').' alt="Xem trước bìa" '.($src||$photo?'src="'.h(productImage($src?:$photo)).'"':'hidden').'><span class="tile-caption">'.h($cover['vi']??'').'</span></div>';
     echo '<label>Thay ảnh bìa · tối đa 350 KB<input type="file" name="cover_file" accept="image/png,image/jpeg,image/webp"></label>';
     field('cover_url','Hoặc URL bìa HTTPS',str_starts_with($src,'pic:')?'':$src,'url',false);
     echo '<label>Vùng ảnh ưu tiên<select name="cover_position">';
     foreach(['center'=>'Giữa','top'=>'Trên','bottom'=>'Dưới'] as $k=>$v)echo '<option value="'.$k.'" '.($pos===$k?'selected':'').'>'.$v.'</option>';
-    echo '</select></label><label>Chữ Trung trên ảnh (chép để dịch)<input id="cover-zh" maxlength="60"></label><button type="button" id="cover-translate">Gợi ý dịch</button><small role="status"></small>';
+    echo '</select></label><label>Chữ Trung trên ảnh (chép để dịch)<input id="cover-zh" maxlength="60"></label><p>AI gửi nội dung sản phẩm hoặc ảnh cho OpenAI và có thể tính phí. Kiểm tra trước khi lưu.</p>
+    <div class="ai-tools"><button type="button" id="cover-translate" data-ai="translate">Gợi ý dịch</button>
+    <button type="button" data-ai="remake">Làm lại ảnh</button>
+    <button type="button" data-ai="localize">Dịch chữ trên ảnh</button>
+    <button type="button" data-ai="erase">Xóa chữ Trung</button></div><small role="status" aria-live="polite"></small>';
     echo '<label>Chú thích tiếng Việt trên bìa<input name="cover_vi" maxlength="60" value="'.h($cover['vi']??'').'"></label>';
     echo '<label><input type="checkbox" name="reset_cover"> Dùng lại ảnh gốc và bỏ chú thích khi lưu</label></section>';
 }

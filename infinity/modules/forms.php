@@ -3,7 +3,7 @@ if(!defined('MOOZ_ROOT'))exit;
 function checkoutPlans($total,$deposit,$bill){
     echo '<p class="deposit-example">Nếu đặt cọc '.money($deposit).' · Còn lại sau cọc '.money($total-$deposit).'</p>';
     $_SESSION['checkout']??=bin2hex(random_bytes(20));
-    echo '<label>Thanh toán giả lập<select name="plan">';
+    echo '<label>Phương thức thanh toán<select name="plan">';
     foreach(['later'=>'Trả sau khi nhận','deposit'=>'Đặt cọc '.$bill['deposit'].'%','full'=>'Trả đủ 100%'] as $k=>$label)
         echo '<option value="'.$k.'" '.(submitted('plan','later')===$k?'selected':'').'>'.$label.'</option>';
     echo '</select></label>';
@@ -19,7 +19,7 @@ function orderTools($o,$m){
     if(isset($m['payment_method'])){
         $b=$m['bill'];$mode=$m['payment_method'];
         $left=$o['total']-$m['paid'];
-        echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($m['paid']?'Đã nhận một phần':'Chưa thu')).' (giả lập)</p>';
+        echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($m['paid']?'Đã nhận một phần':'Chưa thu')).' (shop xác nhận thủ công)</p>';
         echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($m['paid']).' · Dư nợ '.money($left).'</p>';
         echo '<details class="payment" '.(queryText('code')?'open':'').'><summary>Chi tiết tiền và hướng dẫn</summary>';
         billView($b,$o['total']);
@@ -27,8 +27,8 @@ function orderTools($o,$m){
         if(empty($m['closed'])){
             echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
             if($now){
-                $ref='TEST MOOZ '.$code.' '.$now.' VND';
-                echo '<p>QR mô phỏng · Không chuyển tiền. Nội dung: '.h($ref).'</p><div class="qr">'.local_data_qr_svg($ref,'QR thử nghiệm').'</div>';
+                $ref='MOOZ '.$code.' '.$now.' VND';
+                echo '<p>QR đối chiếu đơn, không phải mã chuyển khoản. Nội dung: '.h($ref).'</p><div class="qr">'.local_data_qr_svg($ref,'QR đối chiếu đơn').'</div>';
             }
         }
         echo '</details>';
@@ -42,7 +42,7 @@ function orderTools($o,$m){
     else{
         if($o['stage']>0)$options['back']='Quay lại bước trước';
         $options+=['cancel'=>'Hủy đơn','reject'=>'Từ chối đơn'];
-        if(isset($b))$options+=['deposit'=>'Đã nhận cọc thử','full'=>'Đã nhận đủ thử','edit'=>'Chỉnh ship và giá'];
+        if(isset($b))$options+=['deposit'=>'Đã nhận cọc','full'=>'Đã nhận đủ','edit'=>'Chỉnh ship và giá'];
     }
     foreach($options as $k=>$label)echo '<option value="'.$k.'">'.$label.'</option>';
     echo '</select></label>';
@@ -74,8 +74,8 @@ function accountPage(){
     form('recovery');field('password','Mật khẩu hiện tại','','password');echo '<button>Tạo mã khôi phục</button></form>';
 }
 function zaloForm($p){
-    form('zalo');hidden('id',$p['id']);field('contact','Mã Zalo giả lập','ZALO-TEST');
-    echo '<button>Gửi Zalo giả lập</button></form>';
+    form('zalo');hidden('id',$p['id']);field('contact','Mã Zalo','');
+    echo '<button>Gửi liên hệ cho shop</button></form>';
 }
 function freightNote($info,$meta=[]){
     global $settings;
@@ -97,12 +97,11 @@ function quoteFacts($p,$meta=[],$showSource=true){
     freightNote($info,$meta);
     if($facts)echo '<dl class="supplier">'.$facts.'</dl>';
     if($missing)echo '<p class="pending-info">Shop cần xác minh thêm · '.h(implode(', ',$missing)).'</p>';
-    if($showSource&&$p['source'])echo '<a class="link-action" rel="noreferrer" target="_blank" href="'.h($p['source']).'">Xem nguồn sản phẩm →</a>';
     if($p['description'])echo '<p>'.h($p['description']).'</p>';
 }
 function quoteSearch(){
     $q=queryText('keyword');
-    echo '<p>Tìm trong sản phẩm shop đã duyệt hoặc mở kết quả trên 1688. Giá đã gồm phí dịch vụ.</p>
+    echo '<p>Tìm trong sản phẩm shop đã duyệt. Giá đã gồm phí dịch vụ.</p>
         <form method="get" class="search"><input type="hidden" name="p" value="quotes">
         <input aria-label="Từ khóa hoặc link" name="keyword" value="'.h($q).'" placeholder="Từ khóa hoặc link 1688" required><button>Tìm báo giá</button></form>';
     if(!$q)return;
@@ -111,7 +110,6 @@ function quoteSearch(){
         try{$q=source($q);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
         $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 20',[$q])->fetchAll();
     }else{
-        echo '<a class="link-action" rel="noreferrer" target="_blank" href="https://s.1688.com/selloffer/offer_search.htm?keywords='.rawurlencode($q).'">Mở tìm kiếm trên 1688 →</a>';
         $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC LIMIT 20',[searchTerm($q)])->fetchAll();
     }
     if(!$rows)echo '<p>Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';

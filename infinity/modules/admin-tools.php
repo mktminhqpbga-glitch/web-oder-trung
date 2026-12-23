@@ -12,10 +12,14 @@ function photoRequest($id,$lock=false){
 }
 // Use only this request or its authorized product. Never borrow another buyer's image.
 function requestPhoto($meta,$product){
-    if(!empty($meta['request_photo']))return $meta['request_photo'];
+    if(!empty($meta['request_photo'])&&usablePhoto($meta['request_photo']))return $meta['request_photo'];
     if(!$product)return '';
-    if($product['photo'])return $product['photo'];
-    return metaRow('cover:'.$product['id'])['src']??'';
+    $cover=metaRow('cover:'.$product['id'])['src']??'';
+    return usablePhoto($cover)?:usablePhoto($product['photo']);
+}
+function usablePhoto($src){
+    if(!$src||shopText($src)!==$src)return '';
+    return productImage($src)?$src:'';
 }
 function photoRevision($state){
     return hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
@@ -32,6 +36,7 @@ function saveRequestImage(){
     $image=mediaFile('product_file','pic:');
     $url=val('photo',1000);
     check(!$url||(str_starts_with($url,'https://')&&filter_var($url,FILTER_VALIDATE_URL)),'URL ảnh cần HTTPS.');
+    check($image||shopText($url)===$url,'Hãy tải ảnh thay vì dùng URL nguồn.');
     $image=$image?:$url;
     $freight=trim(str_replace(',','.',val('freight_cny',12)));
     check($freight===''||preg_match('/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/D',$freight),'Ship cần là số CNY từ 0, tối đa hai chữ số thập phân.');
@@ -55,7 +60,7 @@ function requestImagePage(){
     [$r,$m,$p]=$state;
     $image=requestPhoto($m,$p);
     echo '<a class="link-action" href="/admin/?p=links&amp;q=BG-'.$id.'">← Link khách</a><h1>Bổ sung ảnh · BG-'.$id.'</h1>';
-    echo '<article class="photo-desk"><div><h2>'.h($p['title']??'Chờ báo giá').'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
+    echo '<article class="photo-desk"><div><h2>'.h(shopText($p['title']??'','Chờ báo giá')).'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
     echo '<p class="locked">Giá chỉ đọc · '.($p?money(price($p,$settings)):'Chưa có giá').'</p><p>Ảnh chỉ dùng cho BG-'.$id.'. Sản phẩm chung và yêu cầu khác không thay đổi.</p>';
     form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
     echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp"></label>';

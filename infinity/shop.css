@@ -562,3 +562,11 @@ footer nav{flex-wrap:wrap;font-size:14px;gap:16px}
 .store .request .quick span{display:grid;place-items:center;margin:auto;background:white;border-radius:50%;width:30px;height:30px;box-shadow:0 1px 4px #0002;font:22px/1 sans-serif}
 .store .request .quick:is(:hover,:focus-visible) span{background:#181818;color:white}
 .store .request .product .card b{font-size:18px}
+
+.ai-tools{display:flex;gap:8px;flex-wrap:wrap}
+.ai-tools button{min-height:44px;white-space:normal}
+.cover-editor [role=status]{display:block;overflow-wrap:anywhere;margin:10px 0}
+button[aria-busy=true]::after{content:" · Đang xử lý…"}
+button[aria-busy=true]{pointer-events:none;opacity:.72}
+.photo-dialog{width:min(96vw,1050px);max-height:95dvh;padding:12px}
+.photo-dialog img{display:block;width:100%;max-height:78dvh;object-fit:contain}

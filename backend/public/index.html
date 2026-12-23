@@ -219,7 +219,9 @@ const label = (value) => labels[value] ?? value ?? '—';
 const badge = (value, tone = '') => '<span class="badge ' + tone + '">' + enc(label(value)) + '</span>';
 const catName = (slug) => state.info.categories.find((row) => row.slug === slug)?.name || slug || 'Tổng hợp';
 const voidState = (message) => '<div class="empty"><p>' + enc(message) + '</p></div>';
-const productLabel = (p) => p?.title_vi || p?.title_cn || 'Sản phẩm';
+const shopCopy = (value, fallback = '') => String(value ?? '')
+  .replace(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:1688|taobao|tmall|alicdn)\.com\b\S*|\p{Script=Han}+/giu,'').trim() || fallback;
+const productLabel = (p) => shopCopy(p?.title_vi || p?.title_cn, 'Sản phẩm');
 const safePic = (value) => {
   const url = typeof value === 'string' && parseUrl(value);
   return url && url.protocol === 'https:' && !url.username && !url.password && !url.port &&
@@ -311,6 +313,16 @@ function isCurrent(sequence) { return sequence === state.sequence; }
 function paint(sequence, html) {
   if (!isCurrent(sequence)) return;
   app.innerHTML = html;
+  for (const input of app.querySelectorAll('[data-form="edit-product"] [name="title_vi"],[data-form="edit-product"] [name="description_vi"]')) {
+    const original = input.value;
+    const visible = shopCopy(original);
+    if (visible === original) continue;
+    input.value = visible;
+    input.placeholder = 'Cần dịch · giữ nguyên nếu chưa sửa';
+    input.form.addEventListener('formdata', event => {
+      if (input.value === visible) event.formData.set(input.name, original);
+    });
+  }
   drawQrs(app);
   tick();
   if (currentChatScope()) drawChatMessages();
@@ -344,7 +356,7 @@ function pendingProduct(product) {
   return '<article class="panel stack" role="status">' + badge('Chờ shop xác minh','warn') +
     '<h3>Shop đang chờ kiểm tra link ' + enc(product.platform) + '</h3>' +
     '<p>Shop đã nhận link để kiểm tra giá và mẫu mã với nhà cung cấp. Bạn có thể xem kết quả trong mục Link của bạn.</p>' +
-    sourceLink(product.source_url) + '<div class="row">' + button('check-link','Kiểm tra lại',product.id) +
+    '<div class="row">' + button('check-link','Kiểm tra lại',product.id) +
     '<a href="#chat">Nhắn shop</a></div></article>';
 }
 function defaultHero() {
@@ -429,13 +441,12 @@ async function linksPage(sequence) {
     '<div class="panel stack" style="margin-top:20px"><div class="row between"><h3>Link của bạn</h3>' +
     button('refresh-page','Tải kết quả mới') + '</div>' +
     history.products.map(item => '<div class="order-item"><div><b>' +
-      enc(item.purchase_blocked ? item.platform + ' · Chờ xác minh' : item.title_vi) +
-      '</b><small class="break">' + enc(item.source_url) + '</small>' +
+      enc(item.purchase_blocked ? item.platform + ' · Chờ xác minh' : productLabel(item)) + '</b>' +
       (item.purchase_blocked ? '' : '<strong class="price">' + money(item.total_vnd) + '</strong>') +
       '</div>' + button('product',item.purchase_blocked ? 'Xem trạng thái' : 'Chọn mua',item.id) + '</div>').join('') +
     '<div class="row">' + (history.offset ? button('links-page','Trang trước',history.offset-10) : '') +
     (history.has_more ? button('links-page','Trang sau',history.offset+10) : '') + '</div></div>' : '';
-  const inputs = '<label class="field">Link sản phẩm<input name="url" type="url" required placeholder="https://item.taobao.com/…"></label>' +
+  const inputs = '<label class="field">Link sản phẩm<input name="url" type="url" required placeholder="Dán link sản phẩm"></label>' +
     categorySelect('general') + '<div class="row">' + submit('Xem trước sản phẩm') + '<a href="#guide">Xem cách đặt hàng</a></div>';
   paint(sequence,section('Tự dán link order','Dùng link sản phẩm từ 1688, Taobao hoặc Tmall.',
     state.customEnabled ? '<div class="split"><div class="panel">' + form('preview',inputs) + '</div>' +
@@ -446,7 +457,7 @@ function productDialog(product) {
   if (product.purchase_blocked) return showDialog('Xác minh sản phẩm',pendingProduct(product));
   const names = [...new Set((!product.reviewed_at && product.skus_vi_json?.length ? product.skus_vi_json : product.skus ?? [])
     .map((sku) => typeof sku === 'string' ? sku : sku?.name ?? sku?.sku_name ?? sku?.title).filter((value) => typeof value === 'string'))];
-  const sku = names.length ? select('sku_name','Mẫu mã',[['','Chọn mẫu…'],...names.map((name) => [name,name])],'').replace('<select ', '<select required ') :
+  const sku = names.length ? select('sku_name','Mẫu mã',[['','Chọn mẫu…'],...names.map((name,i) => [name,shopCopy(name,'Phân loại '+(i+1))])],'').replace('<select ', '<select required ') :
     '<label class="field">Mẫu mã (tùy chọn)<input name="sku_name" placeholder="Ví dụ: màu kem"></label>';
   const images = photoUrls(product).map((url) => imageMarkup(product,url));
   const imageDetails = (product.image_cn_warnings_json ?? []).map((row, index) => {
@@ -460,9 +471,9 @@ function productDialog(product) {
     badge(product.source_type === 'customer_link' ? 'Tự dán link' : 'Danh mục cửa hàng','wine') +
     '<strong class="price" style="font-size:28px">' + money(product.total_vnd) + '</strong><small>' + cny(product.price_cny) + '</small></div>' +
     '<p class="muted">Giá một món đã gồm ' + money(product.service_fee_vnd) + ' phí dịch vụ. Phí vận chuyển/nội địa sẽ được báo riêng để bạn xác nhận.</p>' +
-    (product.reviewed_at ? badge('Shop đã kiểm tra','ok') : '') + sourceLink(product.source_url) +
+    (product.reviewed_at ? badge('Shop đã kiểm tra','ok') : '') +
     listWarnings(product) + (imageDetails ? '<ul class="muted">' + imageDetails + '</ul>' : '') +
-    (product.description_vi ? '<p>' + enc(product.description_vi) + '</p>' : '') +
+    (product.description_vi ? '<p>' + enc(shopCopy(product.description_vi)) + '</p>' : '') +
     form('add-cart', '<div class="cols">' + sku +
       '<label class="field">Số lượng<input name="quantity" type="number" min="1" max="2147483647" value="1" required></label></div>' +
       '<label class="field">Ghi chú<input name="note" maxlength="1000" placeholder="Tuỳ chọn"></label>' +
@@ -495,8 +506,8 @@ async function cartPage(sequence) {
     if (unavailable || priceChanged) needsReview=true;
     const obj = { ...item, title: item.title_vi || display?.title_vi || display?.title_cn || 'Sản phẩm theo link' };
     return '<article class="panel"><div class="row between"><div class="cart-line">' +
-      (display ? '<div class="cart-thumb">' + imageMarkup(display) + '</div>' : '') + '<div><h3>' + enc(obj.title) + '</h3><small>' +
-      enc(item.sku_name || 'Mẫu mặc định') + ' · ' + cny(item.unit_price_cny) + '</small></div></div>' +
+      (display ? '<div class="cart-thumb">' + imageMarkup(display) + '</div>' : '') + '<div><h3>' + enc(shopCopy(obj.title,'Sản phẩm')) + '</h3><small>' +
+      enc(shopCopy(item.sku_name,'Mẫu mặc định')) + ' · ' + cny(item.unit_price_cny) + '</small></div></div>' +
       button('remove-item','Xóa món',item.id) + '</div>' +
       (unavailable ? '<p class="notice" role="status">Không thể đặt món này: ' + enc(unavailable) + ' Bạn có thể xóa món hoặc kiểm tra lại giỏ.</p>' : '') +
       (priceChanged ? '<p class="notice" role="status">Giá hiện tại là ' + cny(product.price_cny) + '. Cập nhật món để xác nhận giá mới.</p>' : '') +
@@ -572,13 +583,13 @@ function orderLookup(admin) {
     '', '', 'lookup');
 }
 function orderItemName(item) {
-  return [item.product_title, item.sku_name || 'Mẫu mặc định'].filter(Boolean).join(' · ');
+  return [shopCopy(item.product_title,'Sản phẩm'), shopCopy(item.sku_name,'Mẫu mặc định')].filter(Boolean).join(' · ');
 }
-function orderLine(item) {
-  return '<div class="order-item"><div><b>' + enc(item.product_title || 'Sản phẩm') + '</b><small>' +
-    enc(item.sku_name || 'Mẫu mặc định') + ' × ' + enc(item.quantity) + ' · ' +
+function orderLine(item, admin = false) {
+  return '<div class="order-item"><div><b>' + enc(shopCopy(item.product_title,'Sản phẩm')) + '</b><small>' +
+    enc(shopCopy(item.sku_name,'Mẫu mặc định')) + ' × ' + enc(item.quantity) + ' · ' +
     (item.source_type === 'customer_link' ? 'Link khách gửi' : 'Danh mục shop') + '</small>' +
-    (item.note ? '<small>Ghi chú · ' + enc(item.note) + '</small>' : '') + sourceLink(item.source_url) +
+    (item.note ? '<small>Ghi chú · ' + enc(item.note) + '</small>' : '') + (admin ? sourceLink(item.source_url) : '') +
     '</div><strong>' + cny(Math.round(item.unit_price_cny * 100) * item.quantity / 100) + '</strong></div>';
 }
 function renderOrderList(orders, selected, admin = false) {
@@ -647,7 +658,7 @@ async function orderDetails(order, inspection, transfers, returns, options, acti
   const freePending=order.total_vnd===0 && order.fulfillment_status!=='cancelled' && !order.payment_method_selected;
   const source = order.inspection_qr?.payload;
   const qrUrl = source && new URL(source, location.origin).href;
-  const lines = (order.items ?? []).map(orderLine);
+  const lines = (order.items ?? []).map(item => orderLine(item));
   const formRows = (inspection.checklist ?? []).map((line, index) =>
     '<div class="panel cols"><b class="span">' + enc(orderItemName(line)) + ' · ' + line.quantity + ' món</b>' +
     '<input type="hidden" name="item_' + index + '" value="' + enc(line.order_item_id) + '">' +
@@ -824,7 +835,7 @@ async function adminImport() {
   state.adminCategories = info.categories;
   const imported = state.imported;
   const list = result.drafts.map((draft) =>
-    '<article class="panel stack"><div class="row between"><b>' + enc(draft.title_vi || draft.title_cn) + '</b>' +
+    '<article class="panel stack"><div class="row between"><b>' + enc(productLabel(draft)) + '</b>' +
     badge(draft.draft_status,draft.draft_status === 'failed' ? 'warn' : '') + '</div>' + listWarnings(draft) +
     '<small>' + enc(catName(draft.category)) + ' · ' + enc(draft.attempt_count) + '/' + enc(draft.max_attempts) + ' lần thử</small>' +
     (draft.last_error || draft.error_code ? '<p class="notice break">' + enc([draft.error_code,draft.last_error].filter(Boolean).join(' · ')) + '</p>' : '') +
@@ -917,7 +928,7 @@ async function adminOrders() {
           fields(open,[['amount_vnd','Số thực nhận (VND)','number'],['reference_code','Mã ngân hàng']]) +
           '</div>' + check('verified','Tôi đã đối chiếu giao dịch',false) + '<div>' + submit('Xác nhận chuyển khoản') + '</div>',id,open.id) : '') +
         '<div>' + button('admin-cancel-transfer','Hủy lượt chuyển khoản',id,open.id) + '</div></article>' : '') +
-      '<article class="panel"><h3>Chi tiết hàng cần đặt</h3>' + (order.items ?? []).map(orderLine).join('') + '</article>' +
+      '<article class="panel"><h3>Chi tiết hàng cần đặt</h3>' + (order.items ?? []).map(item => orderLine(item,true)).join('') + '</article>' +
       '<article class="panel stack"><h3>Giao dịch đã ghi nhận</h3>' + (paymentRows || voidState('Chưa có giao dịch.')) + '</article>' +
       '<article class="panel"><h3>Đối chiếu sổ tiền</h3>' + badge(audit.consistent ? 'Sổ tiền khớp' : 'Cần kiểm tra',audit.consistent ? 'ok' : 'warn') +
       (audit.issues.length ? '<ul>' + audit.issues.map((issue) => '<li>' + enc(issue.code + ' · ' + issue.detail) + '</li>').join('') + '</ul>' : '') + '</article>' +

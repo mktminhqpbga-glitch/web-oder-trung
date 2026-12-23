@@ -276,6 +276,12 @@ document.querySelectorAll('[data-copy]').forEach(node=>{
     field.oninput=()=>node.textContent=field.value;
 });
 let draggedSlide;
+function updateSlideButtons(){
+    document.querySelectorAll('.slide').forEach(slide=>{
+        slide.querySelector('.up').disabled=!slide.previousElementSibling;
+        slide.querySelector('.down').disabled=!slide.nextElementSibling;
+    });
+}
 document.querySelectorAll('.slide').forEach(slide=>{
     const get=s=>slide.querySelector(s);
     const field=k=>get('[name$="['+k+']"]');
@@ -284,8 +290,11 @@ document.querySelectorAll('.slide').forEach(slide=>{
     const move=before=>{
         const neighbour=before?slide.previousElementSibling:slide.nextElementSibling;
         if(neighbour)before?neighbour.before(slide):neighbour.after(slide);
+        updateSlideButtons();
+        note.textContent='Đã đổi thứ tự. Lưu nháp hoặc xuất bản để giữ thay đổi.';
     };
     get('.up').onclick=()=>move(true);get('.down').onclick=()=>move(false);
+    get('.drag').onclick=()=>move(!!slide.previousElementSibling);
     get('.drag').ondragstart=e=>{draggedSlide=slide;e.dataTransfer.setData('text/plain',slide.dataset.slide);};
     slide.ondragover=e=>e.preventDefault();
     slide.ondrop=e=>{
@@ -293,6 +302,8 @@ document.querySelectorAll('.slide').forEach(slide=>{
         if(!draggedSlide || draggedSlide===slide)return;
         if(draggedSlide.compareDocumentPosition(slide)&Node.DOCUMENT_POSITION_FOLLOWING)slide.after(draggedSlide);
         else slide.before(draggedSlide);
+        updateSlideButtons();
+        note.textContent='Đã đổi thứ tự. Lưu nháp hoặc xuất bản để giữ thay đổi.';
     };
     slide.ondragend=()=>draggedSlide=null;
     image.onerror=()=>{
@@ -473,22 +484,91 @@ if(editor){
     editor.addEventListener('input',renderCover);
     new MutationObserver(renderCover).observe(original,{attributes:true,attributeFilter:['src','hidden']});
     preview.onerror=()=>status.textContent='Không tải được ảnh bìa. Hãy kiểm tra ảnh.';
-    editor.querySelector('#cover-translate').onclick=async()=>{
-        const text=editor.querySelector('#cover-zh').value.trim();
-        const terms=new Map([['收纳盒','Hộp đựng đồ'],['透明收纳盒','Hộp đựng trong suốt'],['防水','Chống nước'],['纯棉','Cotton nguyên chất'],['大容量','Dung tích lớn']]);
-        let vi=terms.get(text);
-        if(!text){status.textContent='Nhập chữ trên ảnh để dịch.';return;}
+    // Preserve supplier text for translation and unrelated edits without showing it in the form.
+    const originals=new Map();
+    const productForm=editor.closest('form');
+    for(const name of ['title','description','variants','cover_vi','shop','origin','moq']){
+        const input=fields[name];
+        if(!input||!/[\p{Script=Han}]/u.test(input.value))continue;
+        originals.set(name,input.value);
+        input.value='';
+        input.placeholder='Cần dịch · bỏ trống để giữ nguyên';
+        input.required=false;
+        input.addEventListener('input',()=>originals.delete(name),{once:true});
+    }
+    productForm.addEventListener('formdata',event=>{
+        for(const [name,value] of originals)event.formData.set(name,value);
+    });
+    const controls=editor.querySelectorAll('[data-ai]');
+    const caption=editor.querySelector('#cover-zh');
+    async function prepareImage(data){
+        if(preview.hidden||!preview.src)throw Error('Hãy chọn ảnh sản phẩm hoặc ảnh bìa trước.');
         try{
-            if(!vi&&window.Translator){
-                const translator=await window.Translator.create({sourceLanguage:'zh',targetLanguage:'vi'});
-                try{vi=await translator.translate(text);}finally{translator.destroy();}
-            }
-        }catch{/* Manual captions work even without a local language model. */}
-        if(!vi||vi.length>60){status.textContent='Chưa có gợi ý phù hợp. Nhập bản dịch bên dưới.';return;}
-        fields.cover_vi.value=vi;
-        status.textContent='Kiểm tra bản dịch trước khi lưu.';
-        renderCover();
-    };
+            const response=await fetch(preview.src,{credentials:'omit',signal:AbortSignal.timeout(15000)});
+            if(!response.ok)throw Error();
+            data.set('image',await response.blob(),'product');
+        }catch{throw Error('Không đọc được ảnh. Hãy tải tệp trực tiếp thay cho URL.');}
+    }
+    async function applyImage(src){
+        const image=new Image();
+        image.src=src;
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=image.width;canvas.height=image.height;
+        canvas.getContext('2d').drawImage(image,0,0);
+        for(const quality of [.9,.75,.55,.4]){
+            const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+            if(!blob||blob.size>350000)continue;
+            const files=new DataTransfer();
+            files.items.add(new File([blob],'mooz.webp',{type:blob.type}));
+            fields.cover_file.files=files.files;
+            fields.cover_url.value='';
+            fields.reset_cover.checked=false;
+            fields.cover_file.dispatchEvent(new Event('change'));
+            return;
+        }
+        throw Error('Không thể nén bìa xuống 350 KB. Hãy thử ảnh khác.');
+    }
+    controls.forEach(button=>button.onclick=async()=>{
+        const mode=button.dataset.ai;
+        const data=new FormData();
+        data.set('csrf',fields.csrf.value);
+        data.set('action','ai');
+        data.set('mode',mode);
+        const terms=new Map([['收纳盒','Hộp đựng đồ'],['透明收纳盒','Hộp đựng trong suốt'],['防水','Chống nước'],['纯棉','Cotton nguyên chất'],['大容量','Dung tích lớn']]);
+        const local=mode==='translate'&&terms.get(caption.value.trim());
+        const form=editor.closest('form');
+        const locked=[...form.querySelectorAll('input,textarea,select,button')].filter(x=>!x.disabled);
+        locked.forEach(x=>x.disabled=true);
+        status.textContent='Đang xử lý với AI…';
+        try{
+            if(mode==='translate'){
+                for(const field of ['title','description','variants'])data.set(field,originals.get(field)??fields[field].value);
+                data.set('caption',caption.value);
+            }else await prepareImage(data);
+            const res=await fetch('/admin/?p=products',{method:'POST',body:data,signal:AbortSignal.timeout(110000)});
+            if(res.status===403)throw Error('Phiên đã hết hạn. Hãy đăng nhập lại.');
+            if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Kiểm tra phiên đăng nhập và giới hạn tải lên.');
+            const result=await res.json();
+            if(!res.ok)throw Error(result.error||'AI không phản hồi.');
+            if(mode==='translate'){
+                for(const field of ['title','description','variants']){
+                    originals.delete(field);
+                    fields[field].value=result[field];
+                }
+                if(result.caption)originals.delete('cover_vi');
+                caption.value='';
+                if(result.caption)fields.cover_vi.value=result.caption;
+                renderCover();
+            }else await applyImage(result.image);
+            status.textContent='Đã có gợi ý. Hãy kiểm tra và lưu sản phẩm để áp dụng.';
+        }catch(error){
+            if(local){originals.delete('cover_vi');fields.cover_vi.value=local;renderCover();}
+            status.textContent=(local?'Chỉ dịch chú thích bằng từ điển. ':'')+
+                (error.name==='TimeoutError'?'AI quá thời gian chờ.':error.message);
+        }finally{locked.forEach(x=>x.disabled=false);}
+    });
+
 }
 
 if(logoFile){
@@ -513,3 +593,28 @@ if(noticePreview){
             form.elements.announcement.value.trim()||noticePreview.dataset.default:'Đã tắt thông báo';
     });
 }
+
+document.addEventListener('submit',event=>{
+    const button=event.submitter;
+    if(!button||event.defaultPrevented||event.target.method!=='post')return;
+    if(button.hasAttribute('aria-busy')){event.preventDefault();return;}
+    button.setAttribute('aria-busy','true');
+});
+window.addEventListener('pageshow',()=>document.querySelectorAll('button[aria-busy]').forEach(b=>b.removeAttribute('aria-busy')));
+
+updateSlideButtons();
+document.querySelectorAll('.zoom-photo').forEach(link=>{
+    link.onclick=event=>{
+        event.preventDefault();
+        const modal=document.createElement('dialog');
+        const close=document.createElement('button');
+        close.type='button';
+        close.textContent='Đóng ảnh';
+        close.onclick=()=>modal.close();
+        modal.onclose=()=>modal.remove();
+        modal.className='photo-dialog';
+        modal.append(close,link.querySelector('img').cloneNode());
+        document.body.append(modal);
+        modal.showModal();
+    };
+});

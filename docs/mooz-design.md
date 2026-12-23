@@ -107,3 +107,7 @@ Thẻ báo giá giữ giá VND trên một dòng. Trên điện thoại, đưa d
 ## 1.7.5
 
 Thẻ danh mục có ảnh bìa vuông, phủ kín khung và căn giữa mặc định. Nhãn sàn ở góc trái, nút chọn nhanh tròn 30px trong vùng chạm 44px ở góc phải. Chừa đều hai dòng tên, cỡ 16px trên desktop và 14px trên điện thoại. Giá VND đậm 22px và 18px tương ứng. Đưa thông tin CNY, phí và cọc vào chọn nhanh và chi tiết. Ưu tiên ảnh sạch đúng mẫu, dùng chú thích Việt đã duyệt nếu cần. Không dùng ảnh minh họa khác sản phẩm để lấp khoảng trống.
+
+## PHP 1.8.0
+
+Nhóm nút AI tự xuống dòng với vùng chạm tối thiểu 44px. Phản hồi nằm cạnh nút trong vùng trạng thái. Ảnh chi tiết phóng to trong hộp thoại, ưu tiên ảnh riêng của yêu cầu rồi tới bìa đã lưu. Đối chiếu với DESIGN.md và admin/views/ai-product-image.php của mooz-test tại 0ce8aaa. Giữ quy ước Shop light hiện có, chưa đối chiếu trực tuyến Refero. Xem [ảnh và kết quả 390px](evidence/php-180/report.md).
