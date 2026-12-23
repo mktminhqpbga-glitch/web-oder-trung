@@ -570,3 +570,9 @@ button[aria-busy=true]::after{content:" · Đang xử lý…"}
 button[aria-busy=true]{pointer-events:none;opacity:.72}
 .photo-dialog{width:min(96vw,1050px);max-height:95dvh;padding:12px}
 .photo-dialog img{display:block;width:100%;max-height:78dvh;object-fit:contain}
+.supplier-thumb{display:block;width:88px;height:88px;object-fit:contain;background:white;border-radius:16px;margin:6px 0}
+.admin-product a,.order-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.detail .zoom-photo{display:block;width:100%;min-width:0;height:auto;border-radius:24px;background:white;color:var(--color-ink-black);white-space:normal}
+.detail .zoom-photo img{display:block;width:100%;max-height:65vh}
+.ai-settings{max-width:620px;margin:auto;overflow-wrap:anywhere}.ai-settings form{display:grid;gap:14px;margin:16px 0}
+.catalog .card-moq{display:block;font-size:13px;padding:6px 12px 0}

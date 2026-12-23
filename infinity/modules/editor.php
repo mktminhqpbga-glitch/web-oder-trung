@@ -24,7 +24,7 @@ function announcementText($data){
     return trim($data['announcement']??'')?:'MooZ đang thử nghiệm · Vui lòng không chuyển tiền thật.';
 }
 function brand($c){
-    return $c['logo']?'<img class="brand-img" src="'.h(slideUrl($c['logo'])).'" alt="'.h($c['name']).'">':h($c['name']);
+    return $c['logo']?'<img class="brand-img" src="'.imageAttr(slideUrl($c['logo'])).'" alt="'.h($c['name']).'">':h($c['name']);
 }
 function storeFooter(){
     global $public;
@@ -34,7 +34,7 @@ function storeFooter(){
 }
 function slideUrl($value){
     if(str_starts_with($value,'img:'))return metaRow($value)['src']??'';
-    if(shopText($value)!==$value)return MOOZ_ASSETS.'/hero.webp';
+    if($value&&!mediaUrl($value))return MOOZ_ASSETS.'/hero.webp';
     return $value?:MOOZ_ASSETS.'/hero.webp';
 }
 function slideInput($id,$key,$max=250){
@@ -146,7 +146,7 @@ function saveContent(){
             }elseif(!$photo&&slideInput($id,'keep')){
                 foreach(($state[$tab]['draft']??$live)['slides'] as $old)if($old['id']===$id&&str_starts_with($old['photo'],'img:'))$photo=$old['photo'];
             }else check(!$photo||(str_starts_with($photo,'https://')&&filter_var($photo,FILTER_VALIDATE_URL)),'Ảnh cần URL HTTPS.');
-            check(shopText($photo)===$photo,'Hãy tải tệp banner thay vì dùng URL nguồn.');
+            check(!$photo||str_starts_with($photo,'img:')||mediaUrl($photo),'Hãy tải tệp banner thay vì dùng URL nguồn.');
             $row['photo']=$photo;
             check(!$row['enabled']||$row['headline']!=='','Nhập tiêu đề cho banner được bật.');
             $data['slides'][]=$row;
@@ -229,7 +229,7 @@ function contentEditor(){
             }
         }
         echo '</div><div class="content-sample"><small>Xem trước · Nội dung công khai</small><div class="device"><button type="button" class="wide">Desktop</button> <button type="button" class="narrow">Mobile 390px</button></div><div class="sample">';
-        if($tab==='logo')echo '<img id="logo-preview" alt="Logo" '.($logo?'src="'.h(slideUrl($logo)).'"':'hidden').'>';
+        if($tab==='logo')echo '<img id="logo-preview" alt="Logo" '.($logo?'src="'.imageAttr(slideUrl($logo)).'"':'hidden').'>';
         if($tab==='logo')echo '<div id="wordmark" '.($logo?'hidden':'').'>'.h($data['name']).'</div><small id="logo-status"></small>';
         if($tab==='announcement')echo '<p id="notice-preview" data-default="'.h(announcementText([])).'">'.h(announcementText($data)?:'Đã tắt thông báo').'</p>';
         if($tab==='content')foreach(sectionData(contentFields(),$tab) as $k=>$label)echo '<p data-copy="'.$k.'">'.h($data[$k]).'</p>';
@@ -251,7 +251,7 @@ function saveCover($id){
     check(in_array($position,['top','center','bottom'],true));
     $url=val('cover_url',1000);
     check(!$url||preg_match('~^https://~i',$url)&&filter_var($url,FILTER_VALIDATE_URL),'Ảnh bìa cần URL HTTPS.');
-    check(shopText($url)===$url,'Hãy tải ảnh bìa thay vì dùng URL nguồn.');
+    check(!$url||mediaUrl($url),'Hãy tải ảnh bìa thay vì dùng URL nguồn.');
     $previous=metaRow($key)['src']??'';
     $src=mediaFile('cover_file','pic:')?:($url?:(str_starts_with($previous,'pic:')?$previous:''));
     putMeta($key,['src'=>$src,'position'=>$position,'vi'=>val('cover_vi',240)]);
@@ -262,7 +262,7 @@ function coverForm($id,$photo){
     $src=$cover['src']??'';
     $pos=$cover['position']??'center';
     echo '<section class="cover-editor"><h3>Ảnh bìa thẻ sản phẩm</h3><p>Ưu tiên ảnh rõ sản phẩm, ít chữ, không có bao bì che khuất. Bìa đã lưu dùng cho cả thẻ và chi tiết. Ảnh riêng theo báo giá được ưu tiên.</p>';
-    echo '<div class="tile-media crop-'.$pos.'"><img id="cover-preview" '.($src?'data-custom="1"':'').' alt="Xem trước bìa" '.($src||$photo?'src="'.h(productImage($src?:$photo)).'"':'hidden').'><span class="tile-caption">'.h($cover['vi']??'').'</span></div>';
+    echo '<div class="tile-media crop-'.$pos.'"><img id="cover-preview" '.($src?'data-custom="1"':'').' alt="Xem trước bìa" '.($src||$photo?'src="'.imageAttr(productImage($src?:$photo)).'"':'hidden').'><span class="tile-caption">'.h($cover['vi']??'').'</span></div>';
     echo '<label>Thay ảnh bìa · tối đa 350 KB<input type="file" name="cover_file" accept="image/png,image/jpeg,image/webp"></label>';
     field('cover_url','Hoặc URL bìa HTTPS',str_starts_with($src,'pic:')?'':$src,'url',false);
     echo '<label>Vùng ảnh ưu tiên<select name="cover_position">';

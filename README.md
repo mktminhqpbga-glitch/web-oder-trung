@@ -2,9 +2,9 @@
 
 [Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
 
-**[MooZ PHP 1.8.0 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+**[MooZ PHP 1.8.1 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
 
-Bản 1.8.0 thêm công cụ dịch và chỉnh ảnh AI, giữ ảnh riêng theo báo giá và ẩn đường dẫn nguồn trên giao diện khách. Xem [hướng dẫn cấu hình](docs/infinity.md#bản-180) và [kiểm thử 390px](docs/evidence/php-180/report.md).
+Bản 1.8.1 khôi phục ảnh bìa, bổ sung dữ liệu báo giá và kiểm tra MOQ khi mua hàng. Admin có thể lưu khóa, chọn model và kiểm tra kết nối AI. Xem [hướng dẫn nâng cấp](docs/infinity.md#bản-181) và [bằng chứng kiểm thử 390px](docs/evidence/php-181/report.md).
 
 Hệ thống order hàng Trung Quốc gồm backend Express, PostgreSQL và crawler FastAPI. Giao diện cửa hàng/khách/Admin nằm duy nhất trong `backend/public/index.html`, được backend phục vụ trực tiếp. Có thể thử bằng bộ nhớ tạm hoặc dùng PostgreSQL để giữ dữ liệu. [Kế hoạch và đánh giá hiện trạng](docs/development-plan-2026-12-15.md) · [Báo cáo phát triển](docs/development-report-2026-12-15.md) · [Rà soát điểm nối API/giao diện mới nhất](docs/operational-integration-review.md).
 

@@ -28,6 +28,8 @@ if($a==='login'||$a==='register'){
 if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
+    if($tab==='ai'&&$a==='save_ai')saveAI();
+    if($tab==='ai'&&$a==='probe_ai')probeAI();
     if($tab==='photo'){
         check($a==='request_image','Trang này chỉ nhận ảnh.');
         saveRequestImage();
@@ -42,12 +44,19 @@ if($admin){
         $price=val('price');
         check(preg_match('/^[0-9]{1,6}(\.[0-9]{1,2})?$/D',$price)&&$price>0,'Giá CNY phải lớn hơn 0.');
         $values=[val('title'),round((float)$price*100),$pic,$link,val('variants',500),val('description',3000),isset($_POST['active'])?1:0];
+        $facts=splitSupplier($values[5],['shop'=>val('shop',180),'moq'=>val('moq',80),'freight'=>val('freight',80),'origin'=>val('origin',120)]);
+        $values[5]=$facts['description'];
+        unset($facts['description']);
+        if($facts['moq']!==''){
+            check(preg_match('/^([1-9][0-9]{0,2})(?:\s*(?:cái|chiếc|sản phẩm|bộ|đôi|pcs?|件|个))?$/iuD',$facts['moq'],$match),'MOQ cần là số nguyên từ 1 đến 999.');
+            $facts['moq']=$match[1];
+        }
         if($send)$values[6]=0;
         check($values[0]!=='');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         $db->beginTransaction();
         $upload=mediaFile('product_file','pic:');
-        check($upload||shopText($pic)===$pic,'Hãy tải ảnh thay vì dùng URL nguồn.');
+        check($upload||!$pic||mediaUrl($pic),'Hãy tải ảnh thay vì dùng URL nguồn.');
         if($upload)$values[2]=$upload;
         elseif(!$pic&&num('id')&&!isset($_POST['remove_photo'])){
             $old=sql('SELECT photo FROM mz_products WHERE id=?',[num('id')])->fetchColumn();
@@ -63,7 +72,7 @@ if($admin){
         }
         else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
         if(!$id)$id=(int)$db->lastInsertId();
-        putMeta('product:'.$id,['shop'=>val('shop',180),'moq'=>val('moq',80),'freight'=>val('freight',80),'origin'=>val('origin',120)]);
+        putMeta('product:'.$id,$facts);
         saveCover($id);
         if($send)sendOffer(num('request',1),$id,$link);
         commitShop();
@@ -112,6 +121,7 @@ if($a==='add'){
     $bg=isset($_POST['bg'])?num('bg',1):0;
     $key=hash('sha256',$p['id'].':'.$variant);
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
+    requireMinimum($p,$quantity);
     check($quantity<=999&&(isset($_SESSION['cart'][$key])||count($_SESSION['cart']??[])<50));
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity,$bg];
     if(isset($_POST['buy_now']))go('/?p=cart');
@@ -126,7 +136,11 @@ if($a==='add'){
 if($a==='quantity'){
     $key=val('key');
     check(isset($_SESSION['cart'][$key]),'Món này đã được bỏ khỏi giỏ.');
-    $_SESSION['cart'][$key][2]=num('quantity',1,999);
+    $p=sql('SELECT * FROM mz_products WHERE id=?',[$_SESSION['cart'][$key][0]])->fetch();
+    check(available($p),'Sản phẩm không còn bán.');
+    $qty=num('quantity',1,999);
+    requireMinimum($p,$qty);
+    $_SESSION['cart'][$key][2]=$qty;
     go('/?p=cart');
 }
 if($a==='remove'){
@@ -140,13 +154,13 @@ if($a==='checkout'){
     $name=val('name',120);$phone=val('phone',24);$address=val('address',500);
     check($name!==''&&$address!==''&&preg_match('/^0[0-9]{9}$/D',$phone),'Điền thông tin nhận hàng và số điện thoại 10 chữ số.');
     $db->beginTransaction();
-    [$items,$total,$deposit,$quote,,$bill]=basket(true);
+    [$items,$total,$deposit,$quote,,$bill,$images,,$alternates]=basket(true);
     check($items&&hash_equals($quote,val('quote')),'Giỏ hoặc giá đã thay đổi. Kiểm tra lại trước khi chốt.');
     $code='MZ'.strtoupper(substr(hash('sha256',$owner.$token),0,16));
     $due=dueNow($plan,$total,$deposit);
     sql('INSERT INTO mz_orders(code,owner,buyer,phone,address,items,total,due) VALUES(?,?,?,?,?,?,?,?)',
       [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,$due]);
-    putMeta('order:'.$code,['payment_method'=>$plan,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
+    putMeta('order:'.$code,['images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
 
     commitShop();
     $_SESSION['message']='Đặt hàng thành công · Mã đơn '.$code;

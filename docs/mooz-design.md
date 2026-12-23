@@ -111,3 +111,7 @@ Thẻ danh mục có ảnh bìa vuông, phủ kín khung và căn giữa mặc �
 ## PHP 1.8.0
 
 Nhóm nút AI tự xuống dòng với vùng chạm tối thiểu 44px. Phản hồi nằm cạnh nút trong vùng trạng thái. Ảnh chi tiết phóng to trong hộp thoại, ưu tiên ảnh riêng của yêu cầu rồi tới bìa đã lưu. Đối chiếu với DESIGN.md và admin/views/ai-product-image.php của mooz-test tại 0ce8aaa. Giữ quy ước Shop light hiện có, chưa đối chiếu trực tuyến Refero. Xem [ảnh và kết quả 390px](evidence/php-180/report.md).
+
+## PHP 1.8.1
+
+Ảnh sản phẩm và ảnh báo giá dùng chung quy tắc chọn bìa. Giữ bìa vuông ở lưới hai cột, hiển thị ảnh thu nhỏ trong danh sách Admin và từng dòng đơn. Hiển thị mức đặt tối thiểu gần số lượng và giải thích khi cần cập nhật giỏ. Đặt trang Cấu hình AI trong Cấu hình, liên kết từ Sản phẩm. Khóa đã lưu không điền lại vào biểu mẫu. Tham chiếu qSave và qQuantity của mooz-test 0ce8aaa. Giữ quy ước Shop light, chưa đối chiếu Refero trực tuyến. Xem [ảnh kiểm thử và phạm vi](evidence/php-181/report.md).

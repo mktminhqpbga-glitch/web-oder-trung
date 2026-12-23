@@ -15,10 +15,14 @@ function requestPhoto($meta,$product){
     if(!empty($meta['request_photo'])&&usablePhoto($meta['request_photo']))return $meta['request_photo'];
     if(!$product)return '';
     $cover=metaRow('cover:'.$product['id'])['src']??'';
-    return usablePhoto($cover)?:usablePhoto($product['photo']);
+    $photo=usablePhoto($cover)?:usablePhoto($product['photo']);
+    if($photo||$product['active'])return $photo;
+    // A private offer may inherit the public catalog photo for the identical source.
+    $public=publicProductFor($product['source']);
+    return $public?requestPhoto([],$public):'';
 }
 function usablePhoto($src){
-    if(!$src||shopText($src)!==$src)return '';
+    if(!$src||(!str_starts_with($src,'pic:')&&!mediaUrl($src)))return '';
     return productImage($src)?$src:'';
 }
 function photoRevision($state){
@@ -36,7 +40,7 @@ function saveRequestImage(){
     $image=mediaFile('product_file','pic:');
     $url=val('photo',1000);
     check(!$url||(str_starts_with($url,'https://')&&filter_var($url,FILTER_VALIDATE_URL)),'URL ảnh cần HTTPS.');
-    check($image||shopText($url)===$url,'Hãy tải ảnh thay vì dùng URL nguồn.');
+    check($image||!$url||mediaUrl($url),'Hãy tải ảnh thay vì dùng URL nguồn.');
     $image=$image?:$url;
     $freight=trim(str_replace(',','.',val('freight_cny',12)));
     check($freight===''||preg_match('/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/D',$freight),'Ship cần là số CNY từ 0, tối đa hai chữ số thập phân.');
@@ -67,7 +71,7 @@ function requestImagePage(){
     field('photo','Hoặc dán URL ảnh HTTPS đúng mẫu','','url',false);
     field('freight_cny','Ship nội địa riêng cho BG-'.$id.' (CNY, tham khảo)',$m['freight_cny']??'','text',false);
     echo '<small>Bỏ trống để dùng thông tin sản phẩm. Chỉ nhập 0 nếu đã xác nhận miễn phí.</small><button>Lưu ảnh BG-'.$id.'</button></form></div>';
-    echo '<div><img id="item-preview" alt="Ảnh BG-'.$id.'" '.($image?'src="'.h(productImage($image)).'"':'hidden').'>';
+    echo '<div><img id="item-preview" alt="Ảnh BG-'.$id.'" '.($image?'src="'.imageAttr(productImage($image)).'"':'hidden').'>';
     if(!$image)echo '<p>Chưa có ảnh cho BG-'.$id.'. Mở link nguồn ở trên và tải ảnh đúng mẫu lên đây.</p>';
     elseif(empty($m['request_photo']))echo '<p>Đang dùng ảnh từ sản phẩm đã liên kết.</p>';
     if(!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(str_starts_with($image,'pic:')?substr($image,4,12):substr(hash('sha256',$image),0,12)).'</p><small>'.h($m['photo_by']).'</small>';

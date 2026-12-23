@@ -102,6 +102,9 @@ root.querySelectorAll('.store form').forEach(form => {
     notice.setAttribute('role', 'status');
     notice.hidden = true;
     notice.className = 'cart-toast';
+    const qty=form.elements.qty;
+    qty.oninvalid=()=>qty.setCustomValidity(qty.validity.rangeUnderflow?'MOQ tối thiểu '+qty.min+' sản phẩm mỗi phân loại.':'');
+    qty.oninput=()=>qty.setCustomValidity('');
     const dialog = form.closest('dialog');
     (dialog || document.body).append(notice);
     let timer;
@@ -119,9 +122,14 @@ root.querySelectorAll('.store form').forEach(form => {
             body.set('response', 'json');
             const expected = Number(counter.textContent) + Number(body.get('qty'));
             try {
-                const {count} = await timedRequest(location.href, {
+                const {count,error} = await timedRequest(location.href, {
                     method:'POST', body, headers:{Accept:'application/json'}
                 }, r => r.json(), 6500);
+                if(error){
+                    notice.textContent=error;
+                    timer=setTimeout(()=>notice.hidden=true,6500);
+                    return;
+                }
                 if (!Number.isSafeInteger(count) || count < 1) throw Error('Invalid count');
                 counter.textContent = count;
             } catch {
@@ -170,8 +178,10 @@ root.querySelectorAll('main img').forEach(image => {
         }
         const note = document.createElement('div');
         note.className = 'placeholder missing';
-        note.textContent = 'Ảnh chưa khả dụng';
-        (image.closest('.detail > a') || image).replaceWith(note);
+        note.textContent = document.body.classList.contains('seller')
+            ? 'Không tải được ảnh. Kiểm tra URL, quyền truy cập hoặc tải tệp mới.'
+            : 'Ảnh chưa khả dụng';
+        (image.closest('.zoom-photo') || image).replaceWith(note);
     };
     image.addEventListener('error', fallback);
     if (image.complete && !image.naturalWidth) fallback();

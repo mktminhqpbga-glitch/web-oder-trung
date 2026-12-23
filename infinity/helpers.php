@@ -19,11 +19,13 @@ function skuValue($variant){
 function basket($lock=false){
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
-    $base=0;$fen=0;$photos=[];$items=[];$sum=0;$custom=false;
+    $base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
     foreach($_SESSION['cart']??[] as $k=>[$id,$v,$q]){
         $p=sql("SELECT * FROM mz_products WHERE id=?$tail",[$id])->fetch();
         $valid=available($p)&&in_array($v,variants($p),true);
         if($lock)check($valid,'Vui lòng bỏ sản phẩm không còn bán.');
+        $minimums[$k]=$valid?minimumQty($p,$lock):1;
+        if($lock)check($q>=$minimums[$k],'MOQ tối thiểu '.$minimums[$k].' sản phẩm cho mỗi phân loại. Vui lòng tăng số lượng.');
         $amount=$valid?price($p,$s)*$q:0;
         if($valid){
             $base+=intdiv($p['fen']*$s['rate']+50,100)*$q;
@@ -35,14 +37,16 @@ function basket($lock=false){
             $state=photoRequest($_SESSION['cart'][$k][3]);
             if($state&&hash_equals($GLOBALS['owner'],$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$id)$meta=$state[1];
         }
-        $photos[$k]=productImage($valid?requestPhoto($meta,$p):'');
+        $images[$k]=$valid?requestPhoto($meta,$p):'';
+        $alternates[$k]=alternatePhoto($images[$k],$p['photo']??'');
+        $photos[$k]=productImage($images[$k]);
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
     }
     $total=$sum+$s['china']+$s['local_fee'];
     $deposit=min($total,max($custom?$s['minimum']:0,ceil($total*$s['deposit']/100)));
     $bill=$s+compact('base','fen','custom')+['service'=>$sum-$base,'adjustment'=>0];
-    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill];
+    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill,$images,$minimums,$alternates];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
 function listing($p,$bg=0,$catalog=false){
@@ -50,9 +54,9 @@ function listing($p,$bg=0,$catalog=false){
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
     $cover=($catalog||!$bg)?metaRow('cover:'.$p['id']):[];
     $photo=usablePhoto($cover['src']??'')?:usablePhoto($p['photo']);
-    $fallback=$photo!==$p['photo']&&usablePhoto($p['photo'])&&!str_starts_with($photo,'pic:')?' data-fallback="'.h(productImage($p['photo'])).'"':'';
+    $fallback=imageFallback(alternatePhoto($photo,$p['original_photo']??$p['photo']));
     if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
-    if($photo)echo '<img alt="" src="'.h(productImage($photo)).'"'.$fallback.'>';
+    if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
     else productPlaceholder();
     if($catalog){
         echo '<span class="market">'.marketLabel($p['source']).'</span>';
@@ -60,11 +64,12 @@ function listing($p,$bg=0,$catalog=false){
         echo '</span>';
     }
     echo '<h3>'.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'</h3><b>'.money(price($p,$settings)).'</b>';
+    if($catalog&&($min=minimumQty($p))>1)echo '<small class="card-moq">MOQ tối thiểu '.$min.'</small>';
     if(!$catalog)priceNote($p);
     echo '</a>';
     if(!$admin){
         echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'</b><button type="button" aria-label="Đóng">×</button></div>';
-        if($photo)echo '<img alt="" src="'.h(productImage($photo)).'"'.$fallback.'>';
+        if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
         echo '<b>'.money(price($p,$settings)).'</b>';
         if($catalog)priceNote($p);
         buyForm($p,false,$bg);
@@ -90,7 +95,8 @@ function buyForm($p,$direct=false,$bg=0){
     form('add');if($bg)hidden('bg',$bg);hidden('id',$p['id']);
     echo '<label>Phân loại<select name="variant">';
     foreach(variants($p) as $i=>$v)echo '<option value="'.h(skuValue($v)).'">'.h($v===''?'Tiêu chuẩn':shopText($v,'Phân loại '.($i+1))).'</option>';
-    echo '</select></label>';field('qty','Số lượng',1,'number');
+    $min=minimumQty($p);
+    echo '</select></label><label>Số lượng'.($min>1?' · MOQ tối thiểu '.$min:'').'<input type="number" name="qty" min="'.$min.'" max="999" value="'.$min.'" required></label>';
     echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }
 

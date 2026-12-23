@@ -5,7 +5,7 @@ require __DIR__.'/updater.php';
 ini_set('display_errors','0');
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'self'; connect-src 'self' data: blob:; img-src 'self' https: data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'self'; connect-src 'self' data: blob: https://*.alicdn.com; img-src 'self' https: data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 $local = in_array($_SERVER['SERVER_NAME'],['localhost','127.0.0.1'],true);
@@ -208,9 +208,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.8.0</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.8.1</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.0</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.1</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -248,7 +248,7 @@ require __DIR__."/helpers.php";
 $settings=sql('SELECT * FROM mz_settings WHERE id=1')->fetch();
 $stages=['Đã đặt','Xác nhận đơn hoặc cọc','Shop đã đặt','Hàng về kho','Đang giao','Đã giao'];
 $tab=$updates?'updates':(is_string($_GET['p']??null)?$_GET['p']:'shop');
-$routes=$admin?['orders','links','chat','products','settings','banners','content','logo','announcement','inventory','photo']:['account','reset','quotes','shop','detail','cart','orders','login','chat','links'];
+$routes=$admin?['orders','links','chat','products','settings','banners','content','logo','announcement','inventory','photo','ai']:['account','reset','quotes','shop','detail','cart','orders','login','chat','links'];
 $validPaths=['/','/index.php','/admin','/admin/','/admin/index.php','/admin/updates','/admin/updates/','/admin/updates/index.php'];
 if(!in_array($path,$validPaths,true)||isset($_GET['p'])&&!in_array($_GET['p'],$routes,true)){
     http_response_code(404);
@@ -278,6 +278,11 @@ if($post)try{
     require __DIR__.'/actions.php';
 }catch(Throwable $e){
     if($db->inTransaction())$db->rollBack();
+    if(($_POST['response']??'')==='json'&&($_POST['action']??'')==='add'&&$e instanceof DomainException){
+        header('Content-Type: application/json');
+        echo json_encode(['error'=>$e->getMessage()]);
+        exit;
+    }
     $error=$e instanceof DomainException?$e->getMessage():'Không lưu được. Kiểm tra dữ liệu và thử lại.';
 }
 page($admin?'Quản trị':'Đặt hàng Trung Quốc');

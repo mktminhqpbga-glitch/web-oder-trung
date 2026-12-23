@@ -1,6 +1,22 @@
-# MooZ PHP 1.8.0 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.1 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.1
+
+**Khôi phục ảnh sau bản 1.8.0.** Bộ lọc văn bản từng loại luôn URL ảnh hợp lệ trên AliCDN. Bản này kiểm tra riêng URL ảnh HTTPS, giữ đường dẫn và tham số ảnh, đồng thời tiếp tục ẩn link trang nguồn trên giao diện khách. Nếu URL bìa lỗi, MooZ thử ảnh sản phẩm đã lưu khi có. Admin thấy ảnh thu nhỏ hoặc lý do thiếu ảnh và cách thay tệp. Đơn mới lưu tham chiếu ảnh theo từng dòng. Đơn cũ chỉ tra lại ảnh công khai khi khớp chính xác khóa dòng và tên hàng.
+
+**Ảnh báo giá.** Ưu tiên ảnh riêng đúng yêu cầu, rồi bìa và ảnh sản phẩm. Báo giá riêng có thể lấy ảnh công khai của sản phẩm trùng URL nguồn. Không sao chép ảnh riêng giữa khách hàng. Sau cập nhật, mở Admin → Link khách và tìm BG-16. Nếu shop chưa lưu ảnh hoặc CDN từ chối tải, mở Bổ sung ảnh và chọn tệp đúng mẫu. Đối chiếu ở tài khoản khách đã gửi yêu cầu. Cập nhật phần mềm không tự tạo ảnh cho một báo giá thiếu dữ liệu.
+
+**Shop, ship và MOQ.** Ưu tiên các trường đã nhập và phí riêng theo báo giá, kể cả mức 0 đã xác nhận. Đọc thêm thông tin có nhãn trong mô tả cũ, chẳng hạn `Shop nguồn: Sen | Ship nội địa: 2,50 CNY | MOQ: 2 cái`. Kiểm tra lại các trường trước khi lưu. Nếu chưa có dữ liệu, giao diện yêu cầu xác minh. PHP không tự đăng nhập sàn để thu thập thông tin. Ship nội địa vẫn là số tham khảo. MOQ của sản phẩm áp dụng riêng cho mỗi phân loại. Khi shop tăng MOQ, khách cần cập nhật giỏ trước khi chốt. Mặc định vẫn là 3.500 ₫/CNY, phí 5%, cọc 50%, không thêm số liệu giả.
+
+**Cấu hình AI.** Vào Admin → Cấu hình → Cấu hình AI hoặc mở liên kết trong Sản phẩm. Nhập API key, model dịch và model sửa ảnh rồi bấm Lưu cấu hình AI. Để trống khóa khi chỉ đổi model. Khóa trong Admin được ưu tiên so với MOOZ_OPENAI_KEY và OPENAI_API_KEY. Có thể xóa khóa đã lưu để quay về cấu hình máy chủ.
+
+- Bật HTTPS, OpenSSL và cURL. Hosting cần cho phép kết nối tới api.openai.com. Khóa lưu bằng AES-256-GCM trong dữ liệu shop. Giữ tệp bảo vệ `mz-ai-key.php` ở thư mục cài đặt, sao lưu an toàn riêng và không đưa vào Git. Tệp này thuộc từng bản cài, không có trong ZIP.
+- Bấm **Kiểm tra kết nối** sau khi lưu. MooZ gọi API thông tin của cả hai model. Kết quả chỉ xác nhận khả năng truy cập model. Để kiểm tra xử lý thật có tính phí, chọn một sản phẩm có quyền sử dụng, thử dịch tên và SKU, rồi sửa chữ trên một ảnh. Kiểm tra tính chính xác và lưu thủ công. Không gửi khóa qua chat.
+- Chỉ yêu cầu chỉnh ảnh khi đã xem và phát hiện chữ hoặc nguồn cần xử lý. Tệp tải lên trực tiếp phù hợp khi CDN chặn trình duyệt đọc nội dung. Không có cơ chế tự động che ảnh theo tên miền hoặc tự nhận ảnh đã sạch.
+
+**Phát hành.** Sao lưu dữ liệu và cấu hình trước khi cập nhật qua Admin → Cập nhật. Sau khi chuyển bản, kiểm tra cả trang khách và Admin. Xem [ảnh và nhật ký 1.8.1](evidence/php-181/report.md). Chưa xác nhận phiên bản cài trên hosting, ảnh của đơn thật, kết quả OpenAI thật hoặc thiết bị vật lý.
 
 ## Bản 1.8.0
 
@@ -132,7 +148,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.0. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.1. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

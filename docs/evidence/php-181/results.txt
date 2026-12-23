@@ -1,0 +1,66 @@
+compare_mooz 0
+infinityguard 0
+infinityjson 0
+infinitymariadb 0
+infinitysqlite 0
+infinityunsafe 0
+infinityupgrade 0
+php_cards175 0
+php_header 0
+php_migrate175 0
+php_release170 0
+php_release171 0
+php_release172 0
+php_release173 0
+php_release174 0
+php_release176 0
+php_release176-touch 0
+php_release180 0
+php_release181 0
+php_sections175 0
+php_supplier 0
+php_touch 0
+php_visual 0
+sqlite_limits 0
+PASS six supplier descriptions and four URL checks
+PASS reproduced 1.8.0 regression, 0/6 cards and 7 missing in Admin
+PASS upgrade, CDN path with intercepted image responses, 6/6 cards and details, 7/7 Admin
+PASS local uploads without interception, 6/6 cards, 6/6 exact detail files and 7/7 Admin
+PASS six quotes, test BG-16 customer and Admin, supplier name and freight
+PASS MOQ on add, quantity, stale checkout and UI, order photos both roles, pay later 5512
+PASS local AI configuration, model persistence, key redaction and removal, no live AI call
+PASS legacy title, SKU, description, DOM attributes and URL privacy
+PASS missing key, missing image, dictionary fallback and CSRF
+PASS simulated model probe using encrypted key, no live provider
+PASS PHP mock translation + 3 multipart edits, WebP persisted
+admin/orders 2 visible buttons
+admin/links 2 visible buttons
+admin/products 7 visible buttons
+admin/chat 1 visible buttons
+admin/settings 2 visible buttons
+admin/ai 3 visible buttons
+admin/banners 27 visible buttons
+admin/content 5 visible buttons
+admin/announcement 5 visible buttons
+admin/logo 6 visible buttons
+admin/inventory 1 visible buttons
+PASS admin/ 26 internal link targets
+shop 5 visible buttons
+cart 1 visible buttons
+links 2 visible buttons
+quotes 3 visible buttons
+orders 2 visible buttons
+chat 2 visible buttons
+login 2 visible buttons
+detail&id=1 5 visible buttons
+PASS shop 22 internal link targets
+PASS 19 routes width, button names, forms, links and page errors
+Screens: 72 PHP issues: 0 JS or HTTP 5xx: 0
+ℹ tests 128
+ℹ pass 128
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+ℹ skipped 0
