@@ -17,3 +17,18 @@ foreach($cases as [$text,$facts,$expected]){
 if(!mediaUrl('https://cbu01.alicdn.com/img/a.jpg?x=1&y=2')||mediaUrl('https://detail.1688.com/offer/123.html')
     ||mediaUrl('https://user@example.com/a.jpg')||mediaUrl('javascript:alert(1)'))throw new RuntimeException('Media validation failed');
 echo "PASS six supplier descriptions and four URL checks\n";
+foreach([
+    'https://detail.1688.com/offer/16.html?spm=x'=>'1688:16',
+    'https://m.1688.com/offer/16.html'=>'1688:16',
+    'https://item.taobao.com/item.htm?id=16&spm=x'=>'taobao:16',
+    'https://detail.m.tmall.com/item.htm?id=16'=>'tmall:16',
+    'https://detail.1688.com.example.org/offer/16.html'=>'',
+    'https://m.1688.com/offer/16.html/other'=>'',
+    'https://h5.m.taobao.com/awp/core/detail.htm?id[]=16'=>'',
+    'https://item.taobao.com/item.htm?id=abc'=>''
+] as $url=>$identity){
+    if(listingIdentity($url)!==$identity)throw new RuntimeException('Wrong item identity');
+}
+if(!sampleTitle('TEST/Balo')||!sampleTitle('TEST')||sampleTitle('Balo đi học')||!sampleBanner('TEST/Balo'))
+    throw new RuntimeException('Unexpected sample classification');
+echo "PASS eight item identity cases and four sample classifications\n";

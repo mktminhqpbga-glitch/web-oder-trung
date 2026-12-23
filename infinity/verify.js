@@ -156,7 +156,8 @@ if (menu) {
 
 // Handle both cached failures and images still loading at DOMContentLoaded.
 function bindImages(root) {
-root.querySelectorAll('main img').forEach(image => {
+root.querySelectorAll('main img:not([data-bound-photo])').forEach(image => {
+    image.dataset.boundPhoto='1';
     if (!image.complete && image.matches('.cover,.showcase img')) {
         image.classList.add('loading');
         image.addEventListener('load', () => image.classList.remove('loading'), {once:true});
@@ -209,7 +210,14 @@ if (document.querySelector('.store .request .waiting')) {
             for (const waiting of document.querySelectorAll('.request .waiting')) {
                 const row = waiting.closest('.request');
                 const updated = page.getElementById(row.id);
-                if (!updated?.querySelector('.product')) continue;
+                if (!updated?.querySelector('.product')) {
+                    const photo=updated?.querySelector('.quote-photo');
+                    if(photo && row.querySelector('.quote-photo')?.getAttribute('src')!==photo.getAttribute('src')){
+                        row.querySelector('.no-quote-image,.quote-photo,.missing')?.replaceWith(photo);
+                        bindImages(row);
+                    }
+                    continue;
+                }
                 row.replaceChildren(...updated.childNodes);
                 bindProducts(row);
                 bindImages(row);

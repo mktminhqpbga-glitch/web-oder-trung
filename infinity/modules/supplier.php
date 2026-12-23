@@ -94,3 +94,51 @@ function legacyOrderPhoto($key,$title){
     if(!isset($catalog[$key])||$catalog[$key][1]!==$title)return '';
     return requestPhoto([],$catalog[$key][0]);
 }
+
+// Bare category names are valid. Only quarantine explicit demo labels.
+function sampleTitle($title){
+    return (bool)preg_match('~^(?:test(?:[ /_-]+balo)?|balo[ /_-]+test)(?:[ _-]*[0-9]+)?$~iD',trim($title));
+}
+function sampleBanner($headline){
+    return sampleTitle($headline)&&!preg_match('/[0-9]$/D',trim($headline));
+}
+function productLabel($p){
+    if(sampleTitle($p['title']))return 'Cần cập nhật tên · #'.$p['id'];
+    if(searchKey(trim($p['title']))==='balo')return 'Ba lô';
+    return shopText($p['title'],'Sản phẩm #'.$p['id']);
+}
+
+// Resolve an image only. A mobile link must never confer a price or a purchase grant.
+function listingIdentity($url){
+    if(!is_string($url)||!filter_var($url,FILTER_VALIDATE_URL))return '';
+    $parts=parse_url($url);
+    if(($parts['scheme']??'')!=='https'||isset($parts['user'])||isset($parts['port']))return '';
+    $host=strtolower($parts['host']??'');
+    $path=$parts['path']??'';
+    if(in_array($host,['detail.1688.com','m.1688.com','detail.m.1688.com'],true)
+        &&preg_match('~^/offer/([0-9]+)\.html$~D',$path,$m))return '1688:'.$m[1];
+    if(in_array($host,['item.taobao.com','h5.m.taobao.com','detail.tmall.com','detail.m.tmall.com'],true)
+        &&in_array($path,['/item.htm','/item.htm/','/awp/core/detail.htm'],true)){
+        parse_str($parts['query']??'',$query);
+        if(is_string($query['id']??null)&&ctype_digit($query['id']))
+            return (str_ends_with($host,'.tmall.com')?'tmall:':'taobao:').$query['id'];
+    }
+    return '';
+}
+function quoteImage($meta,$product,$url){
+    $src=requestPhoto($meta,$product);
+    if($src)return $src;
+    $key=listingIdentity($url);
+    if(!$key)return '';
+    static $index=null;
+    if($index===null){
+        $index=[];
+        foreach(sql('SELECT * FROM mz_products WHERE active=1') as $item){
+            $id=listingIdentity($item['source']);
+            if(!$id||sampleTitle($item['title']))continue;
+            $index[$id][]=$item;
+        }
+    }
+    $matches=$index[$key]??[];
+    return count($matches)===1?requestPhoto([],$matches[0]):'';
+}

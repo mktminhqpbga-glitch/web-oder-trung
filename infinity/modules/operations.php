@@ -97,7 +97,7 @@ function manageAction($a){
 function orderRevision($o,$m){return hash('sha256',json_encode([$o,$m]));}
 function available($p){
     global $owner;
-    if(!$p)return false;
+    if(!$p||sampleTitle($p['title']))return false;
     if($p['active'])return true;
     $grant=metaRow('offer:'.$p['id'].':'.$owner);
     return $grant&&$grant['expires']>=time()&&hash_equals($grant['product'],hash('sha256',json_encode($p)));

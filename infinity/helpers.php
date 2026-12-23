@@ -63,12 +63,12 @@ function listing($p,$bg=0,$catalog=false){
         if(!empty($cover['vi']))echo '<span class="tile-caption">'.h($cover['vi']).'</span>';
         echo '</span>';
     }
-    echo '<h3>'.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'</h3><b>'.money(price($p,$settings)).'</b>';
+    echo '<h3>'.h(productLabel($p)).'</h3><b>'.money(price($p,$settings)).'</b>';
     if($catalog&&($min=minimumQty($p))>1)echo '<small class="card-moq">MOQ tối thiểu '.$min.'</small>';
     if(!$catalog)priceNote($p);
     echo '</a>';
     if(!$admin){
-        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(shopText($p['title'],'Sản phẩm #'.$p['id'])).'</b><button type="button" aria-label="Đóng">×</button></div>';
+        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(productLabel($p)).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(productLabel($p)).'</b><button type="button" aria-label="Đóng">×</button></div>';
         if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
         echo '<b>'.money(price($p,$settings)).'</b>';
         if($catalog)priceNote($p);

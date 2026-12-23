@@ -36,7 +36,7 @@ function num($key,$min=0,$max=10000000){
     return $v;
 }
 function form($action){
-    echo '<form method="post"'.(in_array($action,['save','request_image'],true)?' enctype="multipart/form-data"':'').'><input type="hidden" name="csrf"  value="'.h($_SESSION['csrf']).'"><input type="hidden" name="action" value="'.h($action).'">';
+    echo '<form method="post"'.(in_array($action,['save','request_image','fill_images'],true)?' enctype="multipart/form-data"':'').'><input type="hidden" name="csrf"  value="'.h($_SESSION['csrf']).'"><input type="hidden" name="action" value="'.h($action).'">';
 }
 function field($name,$label,$value='',$type='text',$required=true){
     echo '<label>'.h($label).'<input name="'.h($name).'" type="'.$type.'" value="'.h($value).'" '.($required?'required':'').'></label>';
@@ -208,9 +208,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.8.2</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.8.3</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.2</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.3</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';

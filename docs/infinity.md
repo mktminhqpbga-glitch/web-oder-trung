@@ -1,6 +1,20 @@
-# MooZ PHP 1.8.2 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.3 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.3
+
+Sao lưu tệp cấu hình, khóa máy chủ và dữ liệu trước khi nâng cấp. Trong Admin → Cập nhật, kiểm tra phiên bản, cài 1.8.3 và tải lại cả hai giao diện. Không thay đổi cơ sở dữ liệu nguồn hay công thức 3.500 ₫/CNY, phí 5%, cọc 50%.
+
+**Ảnh yêu cầu.** Trang chờ báo giá có thể nhận ảnh trước khi nhận giá. Ưu tiên ảnh riêng đúng mã BG và ảnh sản phẩm được phép sử dụng. Khi thiếu, chỉ dùng ảnh từ một sản phẩm công khai duy nhất cùng sàn và cùng mã, với các dạng URL được hỗ trợ của 1688, Taobao và Tmall. Bỏ qua tham số theo dõi. Không tự cấp quyền xem giá riêng, không lấy ảnh yêu cầu của khách khác. Không tự tải dữ liệu từ trang nguồn.
+
+**Bổ sung ảnh.** Mở Admin → Kiểm kê → Bổ sung ảnh theo mã, đối chiếu từng link rồi chọn đúng tệp JPEG, PNG hoặc WebP tối đa 350 KB mỗi ảnh. Bấm Lưu ảnh đã chọn. Tối đa 16 yêu cầu thiếu ảnh mỗi lượt, tùy giới hạn tải của hosting. Nếu kho JSON thử gần 1 MB, sao lưu trước khi chuyển sang kho lớn hơn. Khi URL đã lưu nhưng không tải được, mở Link khách → tìm BG-16 → Đổi ảnh hoặc Bổ sung ảnh. Đối chiếu với khách đã gửi yêu cầu. Số URL đã lưu chưa chứng minh máy khách tải thành công.
+
+**Nội dung mẫu.** Loại nhãn mẫu rõ ràng khỏi danh mục công khai, giữ bản ghi để sửa. Mở Kiểm kê → Rà soát tên và ảnh, chọn mã sản phẩm, sửa tên và ảnh rồi lưu. Tên loại hàng ngắn như “Balo” cần người bán đối chiếu để tránh xóa nhầm sản phẩm thật. Bản này không có OCR tự động cho mọi ảnh.
+
+**AI.** Vào Cấu hình AI, nhập khóa và model dịch, model sửa ảnh rồi lưu. Bấm Kiểm tra kết nối để xác minh quyền đọc hai model. Thử dịch và sửa một ảnh được phép sử dụng, đối chiếu kết quả trước khi đăng. Không gửi khóa qua tin nhắn hoặc kèm ảnh chụp.
+
+[Kiểm thử 16 yêu cầu, bằng chứng và giới hạn](evidence/php-183/report.md)
 
 ## Bản 1.8.2
 
@@ -160,7 +174,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.2. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.3. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

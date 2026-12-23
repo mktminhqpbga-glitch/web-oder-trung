@@ -175,7 +175,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         a.goto(url+'admin/?p=inventory')
         for value in ['7 / 7','6 / 6','6 / 21','Chưa cấu hình khóa','Chưa xác minh']:
             expect(a.locator('#audit')).to_contain_text(value)
-        expect(a.locator('#audit details a')).to_have_count(15)
+        expect(a.locator('#audit details:not(.batch) a')).to_have_count(15)
         expect(a.locator('.inventory article')).to_have_count(20)
         shot(a,'inventory',a.locator('#audit'))
         print('PASS inventory 7 products, 6 live, 21 requests, 15 missing, 20 reference entries')

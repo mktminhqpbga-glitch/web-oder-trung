@@ -128,3 +128,7 @@ Nhóm nút AI tự xuống dòng với vùng chạm tối thiểu 44px. Phản h
 
 - Cỡ nền 16px, chiều cao dòng 1,45. Mục nội bộ và công khai có mô tả riêng. Trình sửa logo hiển thị logo đang dùng, xem trước và logo có thể khôi phục. Nhật ký ghi tối đa 20 thao tác mỗi mục, chỉ quay lại được một phiên bản liền trước.
 - Tìm báo giá tách lịch sử khách khỏi kết quả. Kiểm kê tách đếm dữ liệu hiện hành khỏi 20 mục đối chiếu mã tham chiếu. Đường dẫn ảnh ngoài cần xác minh trực tiếp.
+
+## PHP 1.8.3 · Ảnh và dữ liệu mẫu
+
+Giữ hệ thống Shop light 1.8.2 và cách tách báo giá công khai với yêu cầu riêng theo mooz-test 0ce8aaa. Ảnh chờ báo giá nằm trong khung vuông tối đa 220px, hiển thị trọn ảnh. Khi thiếu ảnh, dùng thông báo ngắn. Trạng thái đang chờ giữ nguyên dù shop đã thêm ảnh. Bản cập nhật chỉ thay ô ảnh để giữ phần chi tiết đang mở. Admin có thể đối chiếu nguồn và tải tệp theo mã BG trong lưới tự xuống hàng. Vẫn có đường sửa ảnh đơn lẻ. [Trước](evidence/php-182/report.md) · [Sau và phép đo](evidence/php-183/report.md).

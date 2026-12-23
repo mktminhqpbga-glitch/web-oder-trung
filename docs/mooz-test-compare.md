@@ -1,8 +1,8 @@
-# Kiểm kê MooZ PHP 1.8.2 và mooz-test
+# Kiểm kê MooZ PHP 1.8.3 và mooz-test
 
 Đối chiếu mã ở [mooz-test 0ce8aaa](https://github.com/mktminhqpbga-glitch/mooz-test/tree/0ce8aaa834116960b36262a34bf487dfbd2f4eac) với gói PHP InfinityFree trong infinity/. Cột kết quả áp dụng cho gói PHP. “Có” kèm tên kiểm thử là kết quả trên máy thử. Với phần chưa có, đây là rà soát mã nguồn theo nhóm nghiệp vụ, chưa chạy toàn bộ nút của mooz-test.
 
-| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.8.2 và bằng chứng |
+| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.8.3 và bằng chứng |
 |---|---|---|
 | P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php qAction | Có · tests/php_release170.py thử 2 tài khoản, mã đơn, chat, gửi lặp |
 | P0 · Tách phí, cọc và trả đủ | app/quotes.php qTotals, app/quote-ui.php qBill | Có · tests/php_release170.py, php_release171.py |
@@ -33,8 +33,10 @@ Chạy `python3 tests/compare_mooz.py ../mooz-test` để xác định vị trí
 - `tests/php_release173.py` so sánh từng byte ảnh gốc với ảnh khách nhận. Kiểm tra riêng cập nhật ảnh sau khi gửi báo giá, khách khác bị chặn, đổi giá làm mất hiệu lực báo cũ. Dữ liệu thử không xác thực nhà cung cấp thực tế.
 - Còn thiếu so với luồng báo giá mooz-test gồm tìm theo shop và tag, chuẩn hóa link mobile và đặt MOQ khác nhau giữa các SKU. Các mục chưa đạt khác trong bảng vẫn mở.
 
-## Trang quản trị 1.8.2
+## Trang quản trị 1.8.3
 
 Vào /admin/?p=inventory để lọc theo mức ưu tiên và mở mã tham chiếu của từng nhóm. Tệp tests/php_release174.py kiểm tra số dòng, quyền truy cập, cấu hình và bổ sung ảnh riêng theo BG.
 
 Bảng có 8 mục P0, 8 mục P1 và 4 mục P2. Dữ liệu hiện tại được đếm riêng trong Admin. Kiểm tra ảnh, tìm kiếm, kiểm kê và lịch sử logo bằng tests/php_release181.py và tests/php_logo182.py.
+
+Bản 1.8.3 chỉ đối chiếu mã hàng trong một số URL di động để tìm ảnh công khai. Quy tắc tìm báo giá và xác nhận giá vẫn riêng. Xem tests/php_release183.py.

@@ -2,7 +2,9 @@
 
 [Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
 
-**[MooZ PHP 1.8.2 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+**[MooZ PHP 1.8.3 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+
+[Bản 1.8.3](docs/evidence/php-183/report.md) ghép ảnh công khai theo mã hàng, cho phép bổ sung ảnh theo từng mã BG trong Kiểm kê và tách nhãn hàng mẫu khỏi danh mục.
 
 [Bản 1.8.2](docs/evidence/php-182/report.md) đưa danh mục lên cao hơn, tách rõ nút mua và sửa vị trí Chốt đơn trên điện thoại.
 

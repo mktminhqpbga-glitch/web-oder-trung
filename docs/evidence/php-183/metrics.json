@@ -1,0 +1,578 @@
+{
+  "setup-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "setup-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-login-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-login-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "empty-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "empty-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "unknown-register-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "unknown-register-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "unknown-support-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "unknown-support-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "login-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "login-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "register-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "register-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "empty-cart-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "empty-cart-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "invalid-link-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "invalid-link-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "waiting-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "waiting-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-queue-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-queue-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-draft-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-draft-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-pending-draft-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-pending-draft-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-products-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-products-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "quote-live-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "quote-live-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "quoted-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "quoted-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "home-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "home-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "filtered-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "filtered-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "quick-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "quick-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "no-photo-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "no-photo-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "added-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "added-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "cart-no-photo-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "cart-no-photo-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "broken-photo-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "broken-photo-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "detail-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "detail-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "checkout-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "checkout-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "invalid-phone-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "invalid-phone-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "orders-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "orders-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "chat-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "chat-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-orders-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-orders-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-links-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-links-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-chat-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-chat-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-settings-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-settings-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-banners-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-banners-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-updates-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-updates-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-1-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "admin-1-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "banner-1920": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  },
+  "banner-390": {
+    "overflow": 0,
+    "broken": 0,
+    "smallButtons": 0,
+    "clipped": 0,
+    "tiny": 0,
+    "logo": "MooZ"
+  }
+}

@@ -28,6 +28,7 @@ if($a==='login'||$a==='register'){
 if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
+    if($tab==='inventory'&&$a==='fill_images')fillQuoteImages();
     if($tab==='ai'&&$a==='save_ai')saveAI();
     if($tab==='ai'&&$a==='probe_ai')probeAI();
     if($tab==='photo'){
@@ -53,6 +54,7 @@ if($admin){
         }
         if($send)$values[6]=0;
         check($values[0]!=='');
+        check(!($send||$values[6])||!sampleTitle($values[0]),'Hãy nhập tên sản phẩm thật trước khi đăng hoặc gửi báo giá.');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         $db->beginTransaction();
         $upload=mediaFile('product_file','pic:');

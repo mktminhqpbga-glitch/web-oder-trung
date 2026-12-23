@@ -13,7 +13,7 @@ function photoRequest($id,$lock=false){
 // Use only this request or its authorized product. Never borrow another buyer's image.
 function requestPhoto($meta,$product){
     if(!empty($meta['request_photo'])&&usablePhoto($meta['request_photo']))return $meta['request_photo'];
-    if(!$product)return '';
+    if(!$product||sampleTitle($product['title']))return '';
     $cover=metaRow('cover:'.$product['id'])['src']??'';
     $photo=usablePhoto($cover)?:usablePhoto($product['photo']);
     if($photo||$product['active'])return $photo;
@@ -62,9 +62,9 @@ function requestImagePage(){
     $state=photoRequest($id);
     if(!$state){echo '<p>Không tìm thấy yêu cầu.</p>';return;}
     [$r,$m,$p]=$state;
-    $image=requestPhoto($m,$p);
+    $image=quoteImage($m,$p,$r['url']);
     echo '<a class="link-action" href="/admin/?p=links&amp;q=BG-'.$id.'">← Link khách</a><h1>Bổ sung ảnh · BG-'.$id.'</h1>';
-    echo '<article class="photo-desk"><div><h2>'.h(shopText($p['title']??'','Chờ báo giá')).'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
+    echo '<article class="photo-desk"><div><h2>'.h($p?productLabel($p):'Chờ báo giá').'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
     echo '<p class="locked">Giá chỉ đọc · '.($p?money(price($p,$settings)):'Chưa có giá').'</p><p>Ảnh chỉ dùng cho BG-'.$id.'. Sản phẩm chung và yêu cầu khác không thay đổi.</p>';
     form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
     echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp"></label>';
@@ -149,8 +149,13 @@ function liveVersion(){
 function liveInventory(){
     global $public;
     $groups=['Sản phẩm'=>[], 'Đang bán'=>[], 'Yêu cầu BG'=>[], 'Banner đang bật'=>[]];
-    $missing=[];
+    $missing=[];$batch=[];$review=[];
     foreach(sql('SELECT * FROM mz_products ORDER BY id DESC') as $p){
+        if(sampleTitle($p['title'])){
+            $review[]=(int)$p['id'];
+            continue;
+        }
+        if(searchKey(trim($p['title']))==='balo')$review[]=(int)$p['id'];
         $src=requestPhoto([],$p);
         $groups['Sản phẩm'][]=$src;
         if($p['active'])$groups['Đang bán'][]=$src;
@@ -158,7 +163,8 @@ function liveInventory(){
     }
     foreach(linkRows(true,'',false,'',false) as $group){
         foreach($group['rows'] as [$row,$meta]){
-            $src=requestPhoto($meta,$group['product']);
+            $src=quoteImage($meta,$group['quoted']?$group['product']:null,$row['url']);
+            if(!$src&&count($batch)<16)$batch[]=(int)$row['id'];
             $groups['Yêu cầu BG'][]=$src;
             if(!$src)$missing['BG-'.$row['id']]='?p=photo&request='.(int)$row['id'];
         }
@@ -169,7 +175,7 @@ function liveInventory(){
         $groups['Banner đang bật'][]=$src;
         if(!$src)$missing['Banner '.$slide['id']]='?p=banners';
     }
-    echo '<section id="audit"><h2>Dữ liệu hiện tại · Nội bộ</h2><p>Đếm từng bản ghi có ảnh. Ảnh mặc định được tính cho banner. URL ngoài cần mở để kiểm tra tải và chữ trên ảnh.</p><div class="audit-grid">';
+    echo '<section id="audit"><h2>Dữ liệu hiện tại · Nội bộ</h2><p>Đếm từng bản ghi có ảnh, trừ sản phẩm bị cách ly do tên mẫu. Ảnh mặc định được tính cho banner. URL ngoài cần mở để kiểm tra tải và chữ trên ảnh.</p><div class="audit-grid">';
     foreach($groups as $label=>$photos){
         $n=count($photos);$ok=count(array_filter($photos));
         $remote=count(array_filter($photos,fn($v)=>str_starts_with($v,'https://')));
@@ -180,6 +186,21 @@ function liveInventory(){
         echo '<details open><summary>Cần bổ sung ảnh · '.count($missing).'</summary>';
         foreach($missing as $label=>$href)echo '<a class="link-action" href="'.h($href).'">'.h($label).' →</a> ';
         echo '</details>';
+    }
+    if($review){
+        echo '<p>Rà soát tên và ảnh · '.count($review).' sản phẩm</p>';
+        foreach($review as $id)echo '<a class="link-action" href="?p=products&amp;id='.$id.'">Sản phẩm #'.$id.'</a> ';
+    }
+    if($batch){
+        echo '<details class="batch"><summary>Bổ sung ảnh theo mã · '.count($batch).' yêu cầu</summary><p>Chỉ chọn tệp đã đối chiếu với link nguồn. Mỗi ảnh tối đa 350 KB. Các mục bỏ trống giữ nguyên.</p>';
+        form('fill_images');
+        foreach($batch as $id){
+            $state=photoRequest($id);
+            if(!$state)continue;
+            hidden('rev_'.$id,photoRevision($state));
+            echo '<div><a class="link-action" rel="noreferrer" target="_blank" href="'.h($state[0]['url']).'">Đối chiếu nguồn BG-'.$id.' ↗</a><label>Ảnh BG-'.$id.'<input name="bg_'.$id.'" type="file" accept="image/jpeg,image/png,image/webp"></label></div>';
+        }
+        echo '<button>Lưu ảnh đã chọn</button></form></details>';
     }
     $configured=!empty(aiDefaults()['encrypted'])||serverAIKey()!=='';
     echo '<p><strong>AI · '.($configured?'Có khóa':'Chưa cấu hình khóa').'</strong> · Chưa xác minh đầu ra thật. Kiểm tra cả hai model, dịch một tên hàng và sửa ảnh thử rồi đối chiếu trước khi lưu.</p><a class="btn" href="?p=ai">Kiểm tra cấu hình AI</a></section>';
@@ -201,4 +222,27 @@ INVENTORY,true,16,JSON_THROW_ON_ERROR);
         echo '<article><h2>'.h($topic).'</h2><p>'.h($result).'</p><a class="link-action" rel="noreferrer" target="_blank" href="'.h($href).'">'.h($source).' →</a></article>';
     }
     echo '</div>';
+}
+
+// Only fill empty records. Keep product, freight, expiry and ownership unchanged.
+function fillQuoteImages(){
+    global $db;
+    $db->beginTransaction();
+    $count=0;
+    foreach($_FILES as $field=>$file){
+        if($file['error']===UPLOAD_ERR_NO_FILE)continue;
+        check(preg_match('/^bg_([1-9][0-9]*)$/D',$field,$m)&&++$count<=16,'Chọn tối đa 16 ảnh theo mã báo giá.');
+        $id=(int)$m[1];
+        $state=photoRequest($id,true);
+        check($state&&hash_equals(photoRevision($state),val('rev_'.$id)),'BG-'.$id.' đã thay đổi. Tải lại để kiểm tra.');
+        [$row,$meta,$product]=$state;
+        check(!quoteImage($meta,$product,$row['url']),'BG-'.$id.' đã có ảnh. Dùng Đổi ảnh để thay.');
+        $meta['request_photo']=mediaFile($field,'pic:');
+        $meta['photo_by']=auditStamp();
+        putMeta('link:'.$id,$meta);
+    }
+    check($count>0,'Chọn ít nhất một tệp ảnh đúng với mã báo giá.');
+    commitShop();
+    $_SESSION['message']='Đã bổ sung ảnh cho '.$count.' yêu cầu. Giá và trạng thái giữ nguyên.';
+    go('/admin/?p=inventory');
 }

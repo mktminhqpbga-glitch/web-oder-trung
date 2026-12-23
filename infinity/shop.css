@@ -689,3 +689,9 @@ body{background:#fff;letter-spacing:-.018em;line-height:1.45}
 .admin-product a{border-bottom-color:#dadde0}
 .seller .revision{flex-wrap:wrap}
 .seller .revision .rollback{max-width:100%}
+.batch form{max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.batch form>div{padding:16px;border-radius:20px;background:#f4f5f6}
+.batch input{max-width:100%;padding-inline:8px}
+.batch button{grid-column:1/-1;justify-self:start}
+.request .quote-photo{width:min(100%,220px);aspect-ratio:1;object-fit:contain;background:#f5f6f7}
+.no-quote-image{color:#504e4b}

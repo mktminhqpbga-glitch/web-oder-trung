@@ -126,6 +126,7 @@ function quoteSearch(){
         }
         $rows=array_slice(array_merge(...$ranked),0,20);
     }
+    $rows=array_filter($rows,fn($item)=>!sampleTitle($item['title']));
     if(!$rows)echo '<p class="empty" role="status">Không tìm thấy sản phẩm phù hợp. Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
     foreach($rows as $p){
         echo '<article class="request offer">';
@@ -145,6 +146,7 @@ function linkRows($admin,$owner,$pending,$q,$asc){
             $p=sql('SELECT * FROM mz_products WHERE '.(usingSqlite()?'':'BINARY ').'source=? '.($admin?'':'AND active=1').' ORDER BY active DESC,id DESC LIMIT 1',[$url])->fetch();
             $quoted=$p&&$p['active'];
         }
+        if($p&&sampleTitle($p['title'])){$p=null;$quoted=false;}
         if($pending&&$quoted)continue;
         if($q!==''&&!str_contains(searchKey('BG-'.$id.' '.$url.' '.implode(' ',$m)),searchKey($q)))continue;
         $key=$admin?$url.'|'.(int)$quoted.($quoted?'|'.$p['id']:''):$id;

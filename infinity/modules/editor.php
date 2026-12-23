@@ -19,6 +19,12 @@ function initialContent(){
 }
 $contentState=metaRow('storefront');
 $public=$contentState['published']??initialContent();
+// Ignore an explicitly labelled demo slide without deleting its stored revision.
+foreach($public['slides'] as $slot=>$slide){
+    if(sampleBanner($slide['headline']))$public['slides'][$slot]=array_replace($slide,[
+        'enabled'=>false,'headline'=>'','photo'=>'','description'=>'','cta'=>'','target'=>'/#shop'
+    ]);
+}
 function announcementText($data){
     if(!($data['announcement_enabled']??true))return '';
     return trim($data['announcement']??'')?:'MooZ đang thử nghiệm · Vui lòng không chuyển tiền thật.';
@@ -149,6 +155,7 @@ function saveContent(){
             check(!$photo||str_starts_with($photo,'img:')||mediaUrl($photo),'Hãy tải tệp banner thay vì dùng URL nguồn.');
             $row['photo']=$photo;
             check(!$row['enabled']||$row['headline']!=='','Nhập tiêu đề cho banner được bật.');
+            check(!$row['enabled']||!sampleBanner($row['headline']),'Thay tiêu đề mẫu và kiểm tra ảnh trước khi bật banner.');
             $data['slides'][]=$row;
         }
     }
