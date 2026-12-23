@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                     price=p.locator('.cart-info .money').bounding_box()
                     for box in p.locator('.cart-edit input:visible,.cart-edit button').all():
                         assert box.bounding_box()['y'] >= price['y']+price['height']
-                    expect(p.locator('[data-plan=full]')).to_be_visible()
+                    expect(p.locator('[data-plan=later]')).to_be_visible()
                     expect(p.locator('[data-plan=deposit]')).to_be_hidden()
                 if cart_ui and key=='admin-links':expect(p.locator('.request .quoted')).to_be_visible()
                 if cart_ui and key in ('waiting','orders') and (d/'version.txt').read_text().strip()>='1.6.6':
@@ -136,7 +136,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         click(u,'Chọn nhanh Túi vải màu kem');snap(u,'quick')
         go(u,'?p=detail&id=3');snap(u,'no-photo')
         click(u,'Thêm vào giỏ');expect(u.locator('.bag b')).to_have_text('1');snap(u,'added')
-        go(u,'?p=cart');snap(u,'cart-no-photo');click(u,'Bỏ món')
+        go(u,'?p=cart');snap(u,'cart-no-photo');click(u,'Bỏ món');click(u,'Xác nhận')
         go(u,'?p=detail&id=2');snap(u,'broken-photo')
         go(u,'?p=detail&id=1');snap(u,'detail')
         click(u,'Thêm vào giỏ');expect(u.locator('.bag b')).to_have_text('1')
@@ -158,8 +158,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         for page in ['','?p=links','?p=chat','?p=settings','?p=banners','updates/','?stage=1']:
             go(a,'admin/'+page);snap(a,'admin-'+(page.strip('/').split('=')[-1] or 'orders'))
         go(a,'admin/?p=banners')
-        fill(a,headline='Bộ sưu tập thử',image='https://img.invalid/broken.jpg')
-        a.locator('[name=enabled]').first.check();click(a,'Lưu banner')
+        a.locator('[name="slides[1][headline]"]').fill("Bộ sưu tập thử");a.locator('[name="slides[1][photo]"]').fill("https://img.invalid/broken.jpg")
+        click(a,"Xuất bản")
         go(u,'');snap(u,'banner')
         btn=u.locator('.finder button')
         for state in ['hover','focus','disabled']:

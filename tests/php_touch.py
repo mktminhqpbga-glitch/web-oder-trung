@@ -77,10 +77,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             p.select_option('select','full')
             for key,v in [('name','Khách TEST'),('phone','0000000000'),('address','Địa chỉ thử')]:
                 p.locator('[name='+key+']').fill(v)
-            p.get_by_text('Chốt đơn').tap()
+            p.get_by_role('button',name='Chốt đơn',exact=True).tap()
             expect(p.locator('.order small')).to_contain_text('giờ Việt Nam')
             check('orders')
             p.screenshot(path='touch-'+str(w)+'.png',full_page=True)
             p.close()
-            print(w,'touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, pay later, tracking VN OK')
+            print(w,'touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK')
     finally:srv.terminate();srv.wait()

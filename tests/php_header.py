@@ -21,7 +21,6 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             p.fill('[name=password]',password)
             p.get_by_role('button',name=btn,exact=True).click()
         out.mkdir(parents=True,exist_ok=True)
-        new=(d/'version.txt').read_text().strip()!='1.6.6'
         p.goto(url+'admin/?p=products')
         p.fill('[name=title]','Túi thử nghiệm')
         p.fill('[name=price]','1')
@@ -56,19 +55,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             for key in ['shop','detail','cart','links','orders','login','chat']:
                 u.goto(url+('' if key=='shop' else '?p='+key+('&id=1' if key=='detail' else '')))
                 if w==390:u.locator('.toggle').tap()
-                if new:
-                    target='/#shop' if key in ('shop','detail') else '/?p='+key
-                    expect(u.locator('header [aria-current]')).to_have_count(1)
-                    expect(u.locator('header [aria-current]')).to_have_attribute('href',target)
-                    assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(0, 0, 0)"
+                target='/#shop' if key in ('shop','detail') else '/?p='+key
+                expect(u.locator('header [aria-current]')).to_have_count(1)
+                expect(u.locator('header [aria-current]')).to_have_attribute('href',target)
+                assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(0, 0, 0)"
                 snap(key)
                 if w==390:u.locator('.toggle').tap()
                 if key=='detail':
                     box=u.locator('.detail .pending-photo').bounding_box()
                     ratio=box['width']/box['height']
                     print(w,'placeholder ratio',round(ratio,3))
-                    if new:assert abs(ratio-(1 if w>760 else 4/3))<.01
-                    u.locator('main form button').click()
+                    assert abs(ratio-(1 if w>760 else 4/3))<.01
+                    u.get_by_role('button',name='Thêm vào giỏ',exact=True).click()
                     expect(u.locator('.bag b')).to_have_text('1')
                 if key=='cart':
                     expect(u.locator('.bag b')).to_have_text('1')
