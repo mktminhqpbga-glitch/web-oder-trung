@@ -80,6 +80,7 @@ function contentVersions($state,$live){
 function saveContent(){
     global $db,$tab;
     $mode=val('mode');$isBanner=$tab==='banners';
+    check(in_array($tab,['content','banners'],true));
     check(in_array($mode,['draft','publish','undo'],true));
     $db->beginTransaction();
     $state=metaRow('storefront',true);
@@ -169,7 +170,7 @@ function contentEditor(){
             echo '<article class="slide" data-slide="'.$id.'"><div class="heading"><button class="drag" type="button" draggable="true" aria-label="Kéo banner '.$id.'">⠿</button><b>Banner '.$id.'</b><span class="pill '.($pos===false?'inactive':'live').'">'.h($status).'</span><button type="button" class="up" aria-label="Đưa lên '.$id.'">↑</button><button type="button" class="down" aria-label="Đưa xuống '.$id.'">↓</button></div>';
             echo '<div class="studio-grid"><div><div class="device"><button type="button" class="light wide">Desktop</button> <button type="button" class="light narrow">Mobile 390px</button></div>';
             echo '<div class="sample"><img src="'.h($img).'" data-default="'.h(MOOZ_ASSETS.'/hero.webp').'" alt="Ảnh xem trước"><strong>'.h($s['headline']).'</strong><p>'.h($s['description']).'</p><a class="btn" href="'.h($s['target']).'" target="_blank" rel="noreferrer" '.(!$s['cta']?'hidden':'').'>'.h($s['cta']).'</a></div>';
-            echo '<small class="image-status">'.($s['photo']?'Ảnh đã chọn':'Ảnh bìa MooZ mặc định').'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
+            echo '<small class="image-status">'.(str_starts_with($s['photo'],'img:')?'Ảnh trên hosting · '.substr($s['photo'],4,12):($s['photo']?'Ảnh từ URL':'Ảnh bìa MooZ mặc định')).'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><label class="original-choice" hidden><input type="checkbox" class="keep-original"> Giữ ảnh gốc · tối đa 350 KB</label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
             $prefix="slides[$id]";
             echo '<label class="toggle-line"><input type="checkbox" name="'.$prefix.'[enabled]" '.($s['enabled']?'checked':'').'> Hiển thị khi xuất bản</label>';
             foreach(['headline'=>'Tiêu đề','description'=>'Mô tả','cta'=>'Chữ trên nút','target'=>'Liên kết đích','photo'=>'URL ảnh HTTPS'] as $k=>$label)field($prefix."[$k]",$label,$k==='photo'&&str_starts_with($s[$k],'img:')?'':$s[$k],'text',false);

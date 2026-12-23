@@ -1,0 +1,133 @@
+MooZ PHP 1.7.3 local Chromium touch emulation, PHP 8.4
+=== verified ===
+Customer already open, no manual reload. Publish visible after 9.24s
+Single click undo, no manual reload. Previous content restored after 8.73s
+hero.webp 45848 original and browser bytes identical SHA256 10c0f6dceb03b42f3dd9177e96d04e54d85e356f08b92363b09d79813ac3efcb
+fashion.jpg 82252 original and browser bytes identical SHA256 f734e51a3c258df2f6fbbc9217a94a2547097eaf7b8b750f76c939fc604433e2
+portrait.jpg 27645 original and browser bytes identical SHA256 2249f1af10fb2cd02e0d154f5dee35d4cfbea8d2086ff95645a5ab6b5ad74cfd
+hero.webp 45848 original and browser bytes identical SHA256 10c0f6dceb03b42f3dd9177e96d04e54d85e356f08b92363b09d79813ac3efcb
+fashion.jpg 82252 original and browser bytes identical SHA256 f734e51a3c258df2f6fbbc9217a94a2547097eaf7b8b750f76c939fc604433e2
+portrait.jpg 27645 original and browser bytes identical SHA256 2249f1af10fb2cd02e0d154f5dee35d4cfbea8d2086ff95645a5ab6b5ad74cfd
+Three distinct original banners persisted and served OK
+fashion.jpg 82252 original and browser bytes identical SHA256 f734e51a3c258df2f6fbbc9217a94a2547097eaf7b8b750f76c939fc604433e2
+Private offer survives photo edit. Other owner denied. Price change invalidates old grant OK
+=== changes ===
+Two independent contexts: publish visible on next GET, actor/time private, draft private, one click undo preserves draft OK
+JS disabled: true multipart upload via PHP slots 2+3, persisted images both decode OK
+Incomplete quote -> admin upload and supplier facts -> refreshed customer sees decoded photo, shop, origin, MOQ and freight OK
+=== extra ===
+Logo upload, separate contact and warehouse, rollback OK
+Broken HTTPS fallback, file chooser uploads slots 2/3, reload and publish, both decoded 1000px OK
+Touch menu, keyword, tracked 1688 link, image, shop, MOQ, freight, single-line price and unknown fallback OK
+Remaining after deposit 5512 visible on initial cart, full badge, touch order detail OK
+=== proof ===
+Banner upload WebP, compact, drag, draft isolation, publish, CTA, audit and rollback OK
+Public content immediate OK
+Two accounts same URL, private offer + detail and chat isolation OK
+deposit zero selection posts, single submit, replay count 1
+later zero selection posts, single submit, replay count 2
+full zero selection posts, single submit, replay count 3
+Direct cross-owner code blocked, ship edit, deposit, cancel, restore, reject, full, note privacy OK
+Zalo simulation, address, same-browser account swap, recovery code replay denied OK
+Order isolation, admin logout OK
+=== t ===
+320 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+360 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+390 banner held, inline image before load, no gray label OK
+390 HTML instead of JSON after add, counter 1 and toast OK
+390 failed POST, counter unchanged and button enabled OK
+390 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+430 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+=== after ===
+setup {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-login {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+empty {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+unknown-register {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+unknown-support {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+login {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+register {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+empty-cart {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+invalid-link {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+waiting {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-queue {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-draft {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-pending-draft {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+Repeated URL, resume matching draft, no unpublished customer price OK
+admin-products {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+Waiting customer tab updated without manual reload
+quote-live {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+Quote CTA opens matching product OK
+quoted {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+home {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+Vietnamese uppercase and unaccented search OK
+filtered {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+quick {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+no-photo {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+added {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+cart-no-photo {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+broken-photo {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+detail {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+checkout {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+invalid-phone {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+Checkout form retained OK
+orders {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+chat {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-orders {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-links {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-chat {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-settings {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-banners {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-updates {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+admin-1 {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+banner {'overflow': 0, 'broken': 0, 'smallButtons': 0, 'clipped': 0, 'tiny': 0, 'logo': 'MooZ'}
+hover ['rgb(255, 255, 255)', 'rgb(84, 51, 235)', 'none']
+focus ['rgb(255, 255, 255)', 'rgb(84, 51, 235)', 'solid']
+disabled ['rgb(51, 47, 45)', 'rgb(235, 235, 235)', 'none']
+Screens: 72 PHP issues: 0 JS or HTTP 5xx: 0
+=== upgrade ===
+JSON default, JS disabled, open_basedir=htdocs, direct requests return no data, no SQLite files OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login, protected updates, CSRF 403 OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, owner isolation, role isolation, chat reply, logout OK
+Upgrade 1.4.0 -> 1.7.3: config and encrypted snapshot byte-identical after extraction
+Banner, status filters, retained order and chat OK
+Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock
+Outdated raw branch ignored, API version pinned to head commit, content digest checked
+Latest after check, reload and install, new version unlocks install OK
+4 private history rows, failures, install, rollback, auto and manual cleanup, unknown files and backup retained OK
+Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.
+Truncated JSON rejected without overwriting; restored snapshot opens OK
+=== sqlite ===
+SQLite without MySQL fields, private database outside document root OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login email guidance, HTTP 404 for /admin/links/, register, support OK
+Admin login, protected updates, CSRF 403 OK
+Two guest sessions, one quote queue row, correct count OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+Customer and admin order VN timestamps match OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, owner isolation, role isolation, chat reply, logout OK
+Quote after sign-in, TUI/TÚI, Đặng, %, _ storefront/admin/recipient search OK
+Shop PDF p7-8: canvas, body, violet submit 36px, finder 48px, pill, borderless 28px card, double shadow, 4 columns, 12px gap, 64px section OK
+Menu, marketplace, product search, quick variant add without navigation, cart, owner-scoped orders, phone search, drafts, pending quotes, seller mobile OK
+Banner, status filters, retained order and chat OK
+=== json ===
+JSON default, JS disabled, open_basedir=htdocs, direct requests return no data, no SQLite files OK
+Setup requires file proof, creates schema, removes proof and locks installer OK
+Admin login email guidance, HTTP 404 for /admin/links/, register, support OK
+Admin login, protected updates, CSRF 403 OK
+Two guest sessions, one quote queue row, correct count OK
+Unreviewed source listing denied; reviewed listing and cart edit OK
+Stale checkout blocked, shipping 12000+8000 once per order OK
+Customer and admin order VN timestamps match OK
+GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK
+Customer signup, owner isolation, role isolation, chat reply, logout OK
+Quote after sign-in, TUI/TÚI, Đặng, %, _ storefront/admin/recipient search OK
+Shop PDF p7-8: canvas, body, violet submit 36px, finder 48px, pill, borderless 28px card, double shadow, 4 columns, 12px gap, 64px section OK
+Menu, marketplace, product search, quick variant add without navigation, cart, owner-scoped orders, phone search, drafts, pending quotes, seller mobile OK
+Banner, status filters, retained order and chat OK
+Truncated JSON rejected without overwriting; restored snapshot opens OK

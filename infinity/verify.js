@@ -313,6 +313,9 @@ document.querySelectorAll('.slide').forEach(slide=>{
         note.textContent=url?'Ảnh từ URL':'Ảnh bìa MooZ mặc định';
     };
     get('.clear-image').onclick=()=>{field('photo').value='';field('photo').oninput();};
+    const original=get('.keep-original');
+    original.parentElement.hidden=false;
+    original.onchange=()=>file.onchange();
     get('.pick-photo').hidden=false;
     get('.pick-photo').onclick=()=>file.click();
     file.form.addEventListener('formdata',e=>{
@@ -320,11 +323,24 @@ document.querySelectorAll('.slide').forEach(slide=>{
     });
     file.onchange=async()=>{
         if(!file.files.length)return;
+        field('upload').value='';
+        if(original.checked){
+            const chosen=file.files[0];
+            get('.crop').hidden=true;
+            if(chosen.size>350000){
+                note.textContent='Ảnh vượt 350 KB. Bỏ chọn giữ ảnh gốc để nén.';
+                file.setCustomValidity(note.textContent);return;
+            }
+            file.setCustomValidity('');
+            image.src=URL.createObjectURL(chosen);
+            note.textContent='Ảnh gốc · '+chosen.size+' byte';
+            return;
+        }
         file.setCustomValidity('Chờ xử lý ảnh.');
         try{
             const chosen=file.files[0];
             const bitmap=await createImageBitmap(chosen);
-            if(chosen!==file.files[0])return;
+            if(chosen!==file.files[0]||original.checked)return;
             const canvas=document.createElement('canvas');
             canvas.width=1000;canvas.height=500;
             const crop=()=>{
@@ -398,4 +414,25 @@ if(productFile){
     };
     productFile.onchange=refreshPreview;
     url.oninput=refreshPreview;
+}
+
+// Only refresh an idle storefront. Never interrupt a form, open dialog or checkout.
+const home=document.querySelector('.discover[data-revision]');
+if(home){
+    let edited=false,busy=false;
+    document.addEventListener('input',()=>{edited=true;});
+    const idle=()=>!document.hidden&&!edited&&!document.querySelector('dialog[open],input:focus,textarea:focus,select:focus');
+    const refresh=async()=>{
+        if(busy||!idle())return;
+        busy=true;
+        try{
+            const response=await fetch('/?public_revision=1',{cache:'no-store'});
+            if(!response.ok)return;
+            const data=await response.json();
+            if(Number.isInteger(data.revision)&&data.revision>Number(home.dataset.revision)&&idle())location.reload();
+        }catch{/* Keep the current page when offline. */}
+        finally{busy=false;}
+    };
+    document.addEventListener('visibilitychange',refresh);
+    setInterval(refresh,10000);
 }

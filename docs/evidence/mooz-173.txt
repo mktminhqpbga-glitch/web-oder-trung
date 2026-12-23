@@ -1,0 +1,20 @@
+Reference code locations only, not behavioral tests. mooz-test @ 0ce8aaa834116960b36262a34bf487dfbd2f4eac
+P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php#L83 qAction
+P0 · Tách phí, cọc và trả đủ | app/quotes.php#L40 qTotals
+P0 · Tìm link, tên sản phẩm | app/quotes.php#L23 qUrl
+P0 · Tìm theo tên shop, tags và link mobile tương đương | app/quotes.php#L33 qMatch
+P0 · Shop, nơi gửi, MOQ, ship nội địa | app/quotes.php#L60 qSave
+P0 · Bắt buộc số lượng tối thiểu | app/quote-ui.php#L2 qFormFields
+P0 · Ảnh và liên hệ báo giá | app/quote-ui.php#L19 qCard
+P0 · Nội dung có lịch sử và hoàn tác | app/quote-profile.php#L33 qpChange
+P1 · Banner, logo và bố cục | app/home-layout.php#L4 home_layout_sorted
+P1 · Đơn, thanh toán, ghi chú và lịch sử | app/order-workflow.php#L9 workflow_history
+P1 · Sửa nhiều đơn, in hàng loạt, nhãn | admin/batch-print.php#L1 (file)
+P1 · Kiểm hàng, đổi trả, hoàn cọc | app/postpurchase.php#L49 postpurchase_exchange_request
+P1 · Sao lưu tự động, phục hồi dữ liệu | app/backup-automation.php#L3 backup_schedule_config
+P1 · Cập nhật từ GitHub | app/github_updater.php#L10 zungza_updater_root
+P1 · Đăng nhập hai lớp | admin/login-2fa.php#L1 (file)
+P2 · CRM, báo cáo ngày | app/analytics.php#L8 analytics_daily_range
+P2 · Đối soát vận chuyển | app/shipping-reconciliation.php#L4 reconciliation_carrier
+P2 · Nhập catalog, AI ảnh và mô tả | app/product_importer.php#L177 import_product_from_url
+P2 · Telegram, chủ đề, giám sát | app/telegram.php#L4 telegram_events

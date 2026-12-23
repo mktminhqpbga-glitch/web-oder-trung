@@ -113,3 +113,19 @@ function sendOffer($id,$pid,$link){
     putMeta('offer:'.$pid.':'.$r['owner'],['expires'=>$expires,'product'=>hash('sha256',json_encode($p))]);
     sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$r['owner'],'BG-'.$id.' đã có báo giá. Mở Dán link để xem '.$p['title'].'.']);
 }
+
+// Refresh only grants that still match the unmodified offer and have not expired.
+function syncOfferPhoto($before,$after){
+    if(!$before||!$after||$after['active']||$before['photo']===$after['photo'])return;
+    $previous=$after;
+    $previous['photo']=$before['photo'];
+    if($previous!==$before)return;
+    $digest=hash('sha256',json_encode($before));
+    $keys=sql('SELECT k FROM mz_meta WHERE k LIKE ?', ['offer:'.$before['id'].':%'])->fetchAll(PDO::FETCH_COLUMN);
+    foreach($keys as $key){
+        $grant=metaRow($key,true);
+        if(($grant['expires']??0)<time()||!hash_equals($digest,$grant['product']??''))continue;
+        $grant['product']=hash('sha256',json_encode($after));
+        putMeta($key,$grant);
+    }
+}

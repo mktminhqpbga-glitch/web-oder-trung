@@ -50,7 +50,12 @@ if($admin){
         }
         // A private quote must never overwrite a public listing or another buyer’s quote.
         $id=$send?0:num('id');
-        if($id)sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);
+        if($id){
+            $before=sql('SELECT * FROM mz_products WHERE id=?'.(usingSqlite()?'':' FOR UPDATE'),[$id])->fetch();
+            check($before,'Không tìm thấy sản phẩm.');
+            sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);
+            syncOfferPhoto($before,sql('SELECT * FROM mz_products WHERE id=?',[$id])->fetch());
+        }
         else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
         if(!$id)$id=(int)$db->lastInsertId();
         putMeta('product:'.$id,['shop'=>val('shop',180),'moq'=>val('moq',80),'freight'=>val('freight',80),'origin'=>val('origin',120)]);

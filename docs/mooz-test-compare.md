@@ -1,8 +1,8 @@
-# Kiểm kê MooZ PHP 1.7.2 và mooz-test
+# Kiểm kê MooZ PHP 1.7.3 và mooz-test
 
 Đối chiếu mã ở [mooz-test 0ce8aaa](https://github.com/mktminhqpbga-glitch/mooz-test/tree/0ce8aaa834116960b36262a34bf487dfbd2f4eac) với gói PHP InfinityFree trong infinity/. Cột kết quả áp dụng cho gói PHP. “Có” kèm tên kiểm thử là kết quả trên máy thử. Với phần chưa có, đây là rà soát mã nguồn theo nhóm nghiệp vụ, chưa chạy toàn bộ nút của mooz-test.
 
-| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.7.2 và bằng chứng |
+| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.7.3 và bằng chứng |
 |---|---|---|
 | P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php qAction | Có · tests/php_release170.py thử 2 tài khoản, mã đơn, chat, gửi lặp |
 | P0 · Tách phí, cọc và trả đủ | app/quotes.php qTotals, app/quote-ui.php qBill | Có · tests/php_release170.py, php_release171.py |
@@ -23,3 +23,11 @@
 | P2 · Đối soát vận chuyển | app/shipping-reconciliation.php | Chưa có · hiện cấu hình hai khoản ship |
 | P2 · Nhập catalog, AI ảnh và mô tả | app/product_importer.php, admin/views/ai-product-image.php, app/ai-description.php | Chưa có trong PHP · nhập tay, không suy diễn ảnh hay giá |
 | P2 · Telegram, chủ đề, giám sát | app/telegram.php, app/ui-theme.php, app/observability.php | Chưa có các tích hợp này trong gói PHP |
+
+## Kiểm chứng 1.7.3
+
+Chạy `python3 tests/compare_mooz.py ../mooz-test` để xác định vị trí mã tham chiếu của 19 dòng trên. [Kết quả đối chiếu](evidence/mooz-173.txt). Phép kiểm tra này xác nhận tệp và hàm tại commit đã ghim. Kết quả hành vi ở bản PHP được ghi riêng trong [log thử](evidence/php-173.txt).
+
+- Nội dung và banner được thử trong hai ngữ cảnh trình duyệt. Sau khi shop xuất bản hoặc quay lại, trang chủ khách đang mở kiểm tra phiên bản 10 giây một lần khi rảnh. Có kiểm thử tách nháp giữa hai mục.
+- `tests/php_release173.py` so sánh từng byte ảnh gốc với ảnh khách nhận. Kiểm tra riêng cập nhật ảnh sau khi gửi báo giá, khách khác bị chặn, đổi giá làm mất hiệu lực báo cũ. Dữ liệu thử không xác thực nhà cung cấp thực tế.
+- Còn thiếu so với luồng báo giá mooz-test gồm tìm theo shop và tag, chuẩn hóa link mobile và kiểm tra MOQ theo phân loại. Các mục chưa đạt khác trong bảng vẫn mở.

@@ -124,7 +124,7 @@ function linkRows($admin,$owner,$pending,$q,$asc){
         }
         if($pending&&$quoted)continue;
         if($q!==''&&!str_contains(searchKey('BG-'.$id.' '.$url.' '.implode(' ',$m)),searchKey($q)))continue;
-        $key=$admin?$url.'|'.(int)$quoted:$id;
+        $key=$admin?$url.'|'.(int)$quoted.($quoted?'|'.$p['id']:''):$id;
         if(!isset($groups[$key]))$groups[$key]=['latest'=>$id,'url'=>$url,'product'=>$p,'quoted'=>$quoted,'meta'=>$m,'rows'=>[]];
         $groups[$key]['rows'][]=[$r,$m];
     }

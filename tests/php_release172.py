@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(n,'admin/?p=banners')
         for i in [2,3]:
             slide=n.locator('[data-slide="'+str(i)+'"]')
-            slide.locator('input[type=checkbox]').check()
+            slide.locator('.toggle-line input[type=checkbox]').check()
             slide.locator('[name$="[headline]"]').fill('TEST '+str(i))
             slide.locator('input[type=file]').set_input_files(d/'hero.webp')
         with n.expect_request(lambda r:r.method=='POST') as req:click(n,'Xuất bản')

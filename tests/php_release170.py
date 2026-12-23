@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(a,'admin/?p=banners')
         snap(a,'studio')
         row=a.locator('[data-slide="2"]')
-        row.locator('input[type=checkbox]').check()
+        row.locator('.toggle-line input[type=checkbox]').check()
         for k,t in dict(headline='Test 02',cta='Đến báo giá',description='Bản thử',target='/?p=links').items():
             row.locator('[name$="['+k+']"]').fill(t)
         row.locator('input[type=file]').set_input_files(str(d/'hero.webp'))
