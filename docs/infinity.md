@@ -1,6 +1,14 @@
-# MooZ PHP 1.7.4 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.7.5 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.7.5
+
+- Trong Sản phẩm, mở món cần sửa rồi tới **Ảnh bìa thẻ sản phẩm**. Chọn file JPEG, PNG, WebP tối đa 350 KB hoặc URL HTTPS, căn vùng ảnh và kiểm tra bản xem trước. Ảnh bìa độc lập với ảnh gốc. Chép chữ Trung để nhận gợi ý từ từ điển nhỏ hoặc Translator của trình duyệt nếu có. Shop duyệt chú thích trước khi lưu. Không tự OCR hay xóa chữ trong ảnh.
+- Trong Nội dung, mở **Logo**, **Thông báo**, **Nội dung** hoặc **Banner**. Mỗi mục có nháp, xuất bản, quay lại và 20 dòng lịch sử riêng. Nhật ký cũ giữ tên nhóm cũ, không suy đoán tác giả riêng của từng trường.
+- Ảnh báo giá ưu tiên ảnh riêng đúng mã, tiếp theo là ảnh sản phẩm được phép xem, cuối cùng là ảnh bìa sản phẩm đó. Nếu chưa có, vào Link khách → Bổ sung ảnh đúng mã. Không lấy ảnh riêng từ mã khác dù cùng URL.
+- Kho JSON thử nghiệm giới hạn 950.000 byte cho toàn bộ bản ghi đã mã hóa. Nhiều ảnh lớn có thể khiến ghi tiếp bị từ chối. Dùng ảnh nhẹ và sao lưu, dùng SQLite hoặc MySQL cho kho nhiều ảnh. Cập nhật mã không chuyển dữ liệu sang kho khác.
+- [Log kiểm thử](evidence/php-175.txt). Chạy python tests/php_cards175.py MooZ-InfinityFree.zip /tmp/cards ../mooz-test, python tests/php_sections175.py MooZ-InfinityFree.zip /tmp/sections và python tests/php_migrate175.py /tmp/original174.zip MooZ-InfinityFree.zip. Cần Playwright, Chromium, PHP 8.4 và ZIP gốc 1.7.4 để thử nâng cấp.
 
 ## Bản 1.7.4
 

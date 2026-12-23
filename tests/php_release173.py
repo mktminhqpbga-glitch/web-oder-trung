@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             received=base64.b64decode(node.get_attribute('src').split(',',1)[1],validate=True)
             assert original==received
             print(path.name,len(received),'original and browser bytes identical SHA256',hashlib.sha256(received).hexdigest())
-        go(a,'admin/?p=content')
+        go(a,'admin/?p=announcement')
         go(u)
         snap(u,'before')
         fill(a,announcement='MooZ · Thông báo thử 173')

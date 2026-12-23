@@ -154,7 +154,8 @@ root.querySelectorAll('main img').forEach(image => {
         image.addEventListener('load', () => image.classList.remove('loading'), {once:true});
     }
     const fallback = () => {
-        if (!image.isConnected || image.id==="item-preview" || image.closest(".studio")) return;
+        if (!image.isConnected || image.id==="item-preview" || image.id==="cover-preview" || image.closest(".studio")) return;
+        if(image.dataset.fallback){const src=image.dataset.fallback;delete image.dataset.fallback;image.src=src;return;}
         if (image.matches('.cover,.secondary-cover') && !image.dataset.retry) {
             image.dataset.retry = '1';
             image.src = new URL('hero.webp', document.querySelector('link[rel=stylesheet]').href).href;
@@ -442,4 +443,50 @@ if(publishConfig){
         publishConfig.disabled=true;
         publishConfig.textContent='Xem trước lại để xuất bản';
     });
+}
+
+const editor=document.querySelector('.cover-editor');
+if(editor){
+    const fields=editor.closest('form').elements;
+    const preview=editor.querySelector('#cover-preview');
+    const original=document.querySelector('#item-preview');
+    const saved=preview.dataset.custom?preview.getAttribute("src"):null;
+    const savedUrl=fields.cover_url.value;
+    const status=editor.querySelector('[role=status]');
+    let uploaded='';
+    function renderCover(){
+        const reset=fields.reset_cover.checked;
+        const chosen=uploaded||fields.cover_url.value.trim()||(!savedUrl&&saved?.startsWith('data:')?saved:'');
+        const src=(!reset&&chosen)||(!original.hidden&&original.src);
+        preview.hidden=!src;
+        if(src&&preview.getAttribute('src')!==src)preview.src=src;
+        preview.parentElement.className='tile-media crop-'+(reset?'center':fields.cover_position.value);
+        editor.querySelector('.tile-caption').textContent=reset?'':fields.cover_vi.value;
+    }
+    fields.cover_file.onchange=()=>{
+        if(uploaded)URL.revokeObjectURL(uploaded);
+        const file=fields.cover_file.files[0];
+        fields.cover_file.setCustomValidity(file?.size>350000?'Ảnh tối đa 350 KB.':'');
+        uploaded=file?URL.createObjectURL(file):'';
+        renderCover();
+    };
+    editor.addEventListener('input',renderCover);
+    new MutationObserver(renderCover).observe(original,{attributes:true,attributeFilter:['src','hidden']});
+    preview.onerror=()=>status.textContent='Không tải được ảnh bìa. Hãy kiểm tra ảnh.';
+    editor.querySelector('#cover-translate').onclick=async()=>{
+        const text=editor.querySelector('#cover-zh').value.trim();
+        const terms=new Map([['收纳盒','Hộp đựng đồ'],['透明收纳盒','Hộp đựng trong suốt'],['防水','Chống nước'],['纯棉','Cotton nguyên chất'],['大容量','Dung tích lớn']]);
+        let vi=terms.get(text);
+        if(!text){status.textContent='Nhập chữ trên ảnh để dịch.';return;}
+        try{
+            if(!vi&&window.Translator){
+                const translator=await window.Translator.create({sourceLanguage:'zh',targetLanguage:'vi'});
+                try{vi=await translator.translate(text);}finally{translator.destroy();}
+            }
+        }catch{/* Manual captions work even without a local language model. */}
+        if(!vi||vi.length>60){status.textContent='Chưa có gợi ý phù hợp. Nhập bản dịch bên dưới.';return;}
+        fields.cover_vi.value=vi;
+        status.textContent='Kiểm tra bản dịch trước khi lưu.';
+        renderCover();
+    };
 }

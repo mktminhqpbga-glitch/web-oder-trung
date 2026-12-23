@@ -62,25 +62,43 @@ function uploadedImage($upload){
     putMeta($id,['src'=>$upload]);
     return $id;
 }
-function sectionData($data,$banner){
-    return $banner?['slides'=>$data['slides']]:array_diff_key($data,['slides'=>true]);
+function contentSections(){
+    return ['content'=>'Nội dung','logo'=>'Logo','announcement'=>'Thông báo','banners'=>'Banner'];
+}
+function sectionData($data,$tab){
+    return match($tab){
+        'banners'=>array_intersect_key($data,['slides'=>true]),
+        'logo','announcement'=>array_intersect_key($data,[$tab=>true]),
+        'content'=>array_diff_key($data,['slides'=>true,'logo'=>true,'announcement'=>true])
+    };
 }
 function contentVersions($state,$live){
-    // Split existing shared snapshots on first use, preserving both sets of edits.
+    // Migrate legacy snapshots without rolling back unrelated shop settings.
     foreach(['draft','previous'] as $key){
-        if(!isset($state[$key]))continue;
-        foreach(['banners','content'] as $section){
-            $part=sectionData($state[$key],$section==='banners');
-            if($part!==sectionData($live,$section==='banners'))$state[$section][$key]=$part;
+        $old=$state[$key]??($state['content'][$key]??[]);
+        foreach(contentSections() as $tab=>$title){
+            $part=sectionData($old,$tab);
+            if(!$part)continue;
+            if($tab==='content'&&isset($state['content'][$key]))$state['content'][$key]=$part;
+            elseif($part!==sectionData($live,$tab))$state[$tab][$key]??=$part;
         }
         unset($state[$key]);
     }
+    foreach($state['history']??[] as $entry){
+        foreach(contentSections() as $tab=>$title){
+            if(!str_ends_with($entry,' · '.$title))continue;
+            $state[$tab]['history'][]=$entry;
+            if(!isset($state[$tab]['liveRev'])&&!str_contains($entry,' · Lưu nháp · '))
+                $state[$tab]['liveRev']=(int)substr($entry,1);
+        }
+    }
+    unset($state['history']);
     return $state;
 }
 function saveContent(){
     global $db,$tab;
     $mode=val('mode');$isBanner=$tab==='banners';
-    check(in_array($tab,['content','banners'],true));
+    check(isset(contentSections()[$tab]));
     check(in_array($mode,['draft','publish','undo'],true));
     $db->beginTransaction();
     $state=metaRow('storefront',true);
@@ -88,17 +106,19 @@ function saveContent(){
     $live=$state['published']??initialContent();
     $state=contentVersions($state,$live);
     $data=($state[$tab]['draft']??[])+$live;
-    $state['history']??=[];
+    $state[$tab]['history']??=[];
     if($mode==='undo'){
         check(!empty($state[$tab]['previous']));
         $data=$state[$tab]['previous']+$live;
     }elseif(!$isBanner){
         $previousLogo=$data['logo'];
-        foreach(contentFields() as $key=>$label)$data[$key]=val($key,800);
+        foreach(sectionData(contentFields(),$tab) as $key=>$label)$data[$key]=val($key,800);
         check($data['name']!==''&&strlen($data['name'])<=48,'Tên shop dài tối đa 48 byte.');
-        check(!$data['logo']||(str_starts_with($data['logo'],'https://')&&filter_var($data['logo'],FILTER_VALIDATE_URL)),'Logo cần URL HTTPS.');
-        if($upload=val('logo_upload',100000))$data['logo']=uploadedImage($upload);
-        elseif(!$data['logo']&&val('keep_logo')&&str_starts_with($previousLogo,'img:'))$data['logo']=$previousLogo;
+        if($tab==='logo'){
+            check(!$data['logo']||(str_starts_with($data['logo'],'https://')&&filter_var($data['logo'],FILTER_VALIDATE_URL)),'Logo cần URL HTTPS.');
+            if($upload=val('logo_upload',100000))$data['logo']=uploadedImage($upload);
+            elseif(!$data['logo']&&val('keep_logo')&&str_starts_with($previousLogo,'img:'))$data['logo']=$previousLogo;
+        }
     }else{
         $ids=array_keys($_POST['slides']??[]);
         $sorted=$ids;sort($sorted);check($sorted===[1,2,3]);
@@ -123,20 +143,20 @@ function saveContent(){
             $data['slides'][]=$row;
         }
     }
-    if($mode==='draft')$state[$tab]['draft']=sectionData($data,$isBanner);
+    if($mode==='draft')$state[$tab]['draft']=sectionData($data,$tab);
     else{
-        $state[$tab]['previous']=sectionData($live,$isBanner);
+        $state[$tab]['previous']=sectionData($live,$tab);
         $state['published']=$data;
         if($mode!=='undo')unset($state[$tab]['draft']);
     }
     $label=['draft'=>'Lưu nháp','publish'=>'Xuất bản','undo'=>'Quay lại'][$mode];
     $state['rev']=($state['rev']??0)+1;
-    if($mode!=='draft')$state['liveRev']=$state['rev'];
-    array_unshift($state['history'],'#'.$state['rev'].' · '.auditStamp().' · '.$label.' · '.($isBanner?'Banner':'Nội dung'));
-    $state['history']=array_slice($state['history'],0,20);
+    if($mode!=='draft')$state[$tab]['liveRev']=$state['liveRev']=$state['rev'];
+    array_unshift($state[$tab]['history'],'#'.$state['rev'].' · '.auditStamp().' · '.$label.' · '.contentSections()[$tab]);
+    $state[$tab]['history']=array_slice($state[$tab]['history'],0,20);
     putMeta('storefront',$state);
     $keep=[];
-    foreach([$state['published']??$live,$state['banners']['previous']??[],$state['content']['previous']??[],
+    foreach([$state['published']??$live,$state['logo']['previous']??[],$state['logo']['draft']??[],$state['banners']['previous']??[],$state['content']['previous']??[],
         $state['banners']['draft']??[],$state['content']['draft']??[]] as $part){
         $keep[]=$part['logo']??'';
         foreach($part['slides']??[] as $s)$keep[]=$s['photo'];
@@ -144,16 +164,20 @@ function saveContent(){
     foreach(sql("SELECT k FROM mz_meta WHERE k LIKE 'img:%'")->fetchAll(PDO::FETCH_COLUMN) as $k)
         if(!in_array($k,$keep,true))sql('DELETE FROM mz_meta WHERE k=?',[$k]);
     commitShop();$_SESSION['message']=$label.($mode==='draft'?' · Khách vẫn xem bản đang chạy.':' · Đã cập nhật cửa hàng.');
-    go('/admin/?p='.($isBanner?'banners':'content'));
+    go('/admin/?p='.$tab);
 }
 function contentEditor(){
     global $contentState,$public,$tab;
     $b=$tab==='banners';$contentState=contentVersions($contentState,$public);
     $data=($contentState[$tab]['draft']??[])+$public;
     $data+=array_fill_keys(array_keys(contentFields()),'');
-    echo '<div class="heading"><h1>'.($b?'Banner trang chủ':'Nội dung cửa hàng').'</h1><a class="link-action" href="/admin/?p='.($b?'content':'banners').'">'.($b?'Nội dung cửa hàng':'Banner trang chủ').' →</a></div>';
+    $titles=['content'=>'Nội dung cửa hàng','banners'=>'Banner trang chủ','logo'=>'Logo cửa hàng','announcement'=>'Thông báo đầu trang'];
+    echo '<h1>'.$titles[$tab].'</h1><nav class="studio-tabs" aria-label="Nội dung công khai">';
+    foreach(contentSections() as $key=>$label)
+        echo '<a href="/admin/?p='.$key.'"'.($tab===$key?' aria-current="page"':'').'>'.$label.'</a>';
+    echo '</nav>';
     echo '<p>'.(isset($contentState[$tab]['draft'])?'Đang sửa bản nháp. ':'').'Xuất bản và quay lại chỉ áp dụng cho mục này. Lịch sử chỉ dành cho shop.</p>';
-    echo '<section class="revision"><div><b>Đang công khai · v'.(int)($contentState['liveRev']??0).'</b><p>'.h($contentState['history'][0]??'Chưa có thao tác được ghi nhận. Lưu nháp hoặc xuất bản để bắt đầu lịch sử.').'</p><a href="#journal">Xem lịch sử ↓</a></div>';
+    echo '<section class="revision"><div><b>Đang công khai · v'.(int)($contentState[$tab]['liveRev']??0).'</b><p>'.h($contentState[$tab]['history'][0]??'Chưa có thao tác được ghi nhận. Lưu nháp hoặc xuất bản để bắt đầu lịch sử.').'</p><a href="#journal">Xem lịch sử ↓</a></div>';
     if(isset($contentState[$tab]['previous'])){
         form('content');hidden('rev',$contentState['rev']);
         echo '<button name="mode" value="undo">Quay lại bản trước</button></form>';
@@ -185,7 +209,7 @@ function contentEditor(){
         echo '<article class="studio-grid"><div>';
         $logo=$data['logo'];
         if(str_starts_with($logo,'img:'))$data['logo']='';
-        foreach(contentFields() as $k=>$label){
+        foreach(sectionData(contentFields(),$tab) as $k=>$label){
             field($k,$label,$data[$k],'text',$k==='name');
             if($k==='logo'){
                 hidden('logo_upload','');hidden('keep_logo','1');
@@ -193,14 +217,42 @@ function contentEditor(){
             }
         }
         echo '</div><div class="content-sample"><small>Xem trước · Nội dung công khai</small><div class="device"><button type="button" class="wide">Desktop</button> <button type="button" class="narrow">Mobile 390px</button></div><div class="sample">';
-        echo '<img id="logo-preview" alt="Logo" '.($logo?'src="'.h(slideUrl($logo)).'"':'hidden').'>';
-        foreach(contentFields() as $k=>$label)if($k!=='logo')echo '<p data-copy="'.$k.'">'.h($data[$k]).'</p>';
+        if($tab==='logo')echo '<img id="logo-preview" alt="Logo" '.($logo?'src="'.h(slideUrl($logo)).'"':'hidden').'>';
+        foreach(sectionData(contentFields(),$tab) as $k=>$label)if($k!=='logo')echo '<p data-copy="'.$k.'">'.h($data[$k]).'</p>';
         echo '</div></div></article>';
     }
     echo '<div class="publish"><button name="mode" value="draft">Lưu nháp</button> <button name="mode" value="publish">Xuất bản</button>';
 
     echo '</div></form><details id="journal" open><summary>Lịch sử chỉnh sửa nội bộ</summary>';
-    if(empty($contentState['history']))echo '<p>Chưa có lịch sử. Các thay đổi mới sẽ ghi người sửa và giờ Việt Nam.</p>';
-    foreach($contentState['history']??[] as $log)echo '<p>'.h($log).'</p>';
+    if(empty($contentState[$tab]['history']))echo '<p>Chưa có lịch sử. Các thay đổi mới sẽ ghi người sửa và giờ Việt Nam.</p>';
+    foreach($contentState[$tab]['history']??[] as $log)echo '<p>'.h($log).'</p>';
     echo '</details>';
+}
+
+function saveCover($id){
+    if(!isset($_POST['cover_position']))return;
+    $key='cover:'.$id;
+    if(isset($_POST['reset_cover'])){putMeta($key,[]);return;}
+    $position=val('cover_position');
+    check(in_array($position,['top','center','bottom'],true));
+    $url=val('cover_url',1000);
+    check(!$url||preg_match('~^https://~i',$url)&&filter_var($url,FILTER_VALIDATE_URL),'Ảnh bìa cần URL HTTPS.');
+    $previous=metaRow($key)['src']??'';
+    $src=mediaFile('cover_file','pic:')?:($url?:(str_starts_with($previous,'pic:')?$previous:''));
+    putMeta($key,['src'=>$src,'position'=>$position,'vi'=>val('cover_vi',240)]);
+}
+
+function coverForm($id,$photo){
+    $cover=metaRow('cover:'.$id);
+    $src=$cover['src']??'';
+    $pos=$cover['position']??'center';
+    echo '<section class="cover-editor"><h3>Ảnh bìa thẻ sản phẩm</h3><p>Ưu tiên ảnh rõ sản phẩm, ít chữ, không có bao bì che khuất. Ảnh gốc vẫn ở trang chi tiết.</p>';
+    echo '<div class="tile-media crop-'.$pos.'"><img id="cover-preview" '.($src?'data-custom="1"':'').' alt="Xem trước bìa" '.($src||$photo?'src="'.h(productImage($src?:$photo)).'"':'hidden').'><span class="tile-caption">'.h($cover['vi']??'').'</span></div>';
+    echo '<label>Thay ảnh bìa · tối đa 350 KB<input type="file" name="cover_file" accept="image/png,image/jpeg,image/webp"></label>';
+    field('cover_url','Hoặc URL bìa HTTPS',str_starts_with($src,'pic:')?'':$src,'url',false);
+    echo '<label>Vùng ảnh ưu tiên<select name="cover_position">';
+    foreach(['center'=>'Giữa','top'=>'Trên','bottom'=>'Dưới'] as $k=>$v)echo '<option value="'.$k.'" '.($pos===$k?'selected':'').'>'.$v.'</option>';
+    echo '</select></label><label>Chữ Trung trên ảnh (chép để dịch)<input id="cover-zh" maxlength="60"></label><button type="button" id="cover-translate">Gợi ý dịch</button><small role="status"></small>';
+    echo '<label>Chú thích tiếng Việt trên bìa<input name="cover_vi" maxlength="60" value="'.h($cover['vi']??'').'"></label>';
+    echo '<label><input type="checkbox" name="reset_cover"> Dùng lại ảnh gốc và bỏ chú thích khi lưu</label></section>';
 }

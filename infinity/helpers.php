@@ -24,7 +24,7 @@ function basket($lock=false){
             $fen+=$p['fen']*$q;
         }
         $sum+=$amount;
-        $photos[$k]=productImage($p["photo"]??"");
+        $photos[$k]=productImage($valid?requestPhoto([],$p):'');
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
     }
@@ -34,16 +34,28 @@ function basket($lock=false){
     return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
-function listing($p,$bg=0){
+function listing($p,$bg=0,$catalog=false){
     global $settings,$admin;
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
-    if($p['photo'])echo '<img alt="" src="'.h(productImage($p['photo'])).'">';
+    $cover=$catalog?metaRow('cover:'.$p['id']):[];
+    $photo=($cover['src']??'')?:$p['photo'];
+    $fallback=$photo!==$p['photo']&&$p['photo']&&!str_starts_with($photo,'pic:')?' data-fallback="'.h(productImage($p['photo'])).'"':'';
+    if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
+    if($photo)echo '<img alt="" src="'.h(productImage($photo)).'"'.$fallback.'>';
     else productPlaceholder();
-    echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b>';priceNote($p);echo '</a>';
+    if($catalog){
+        echo '<span class="market">'.marketLabel($p['source']).'</span>';
+        if(!empty($cover['vi']))echo '<span class="tile-caption">'.h($cover['vi']).'</span>';
+        echo '</span>';
+    }
+    echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b>';
+    if(!$catalog)priceNote($p);
+    echo '</a>';
     if(!$admin){
-        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'">+</button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
-        if($p['photo'])echo '<img alt="" src="'.h(productImage($p['photo'])).'">';
+        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
+        if($photo)echo '<img alt="" src="'.h(productImage($photo)).'"'.$fallback.'>';
         echo '<b>'.money(price($p,$settings)).'</b>';
+        if($catalog)priceNote($p);
         buyForm($p);
         echo '</dialog>';
     }

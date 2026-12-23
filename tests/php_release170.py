@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         u.reload()
         expect(u.locator('h1')).to_have_text('MooZ')
         print('Banner upload WebP, compact, drag, draft isolation, publish, CTA, audit and rollback OK')
-        go(a,'admin/?p=content')
+        go(a,'admin/?p=announcement')
         fill(a,announcement='TEST shop')
         snap(a,'content')
         click(a,'Xuất bản');u.reload()

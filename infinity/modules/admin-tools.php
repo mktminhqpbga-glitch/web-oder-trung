@@ -10,6 +10,13 @@ function photoRequest($id,$lock=false){
     }
     return [$r,$m,$p];
 }
+// Use only this request or its authorized product. Never borrow another buyer's image.
+function requestPhoto($meta,$product){
+    if(!empty($meta['request_photo']))return $meta['request_photo'];
+    if(!$product)return '';
+    if($product['photo'])return $product['photo'];
+    return metaRow('cover:'.$product['id'])['src']??'';
+}
 function photoRevision($state){
     return hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
 }
@@ -37,13 +44,15 @@ function requestImagePage(){
     $state=photoRequest($id);
     if(!$state){echo '<p>Không tìm thấy yêu cầu.</p>';return;}
     [$r,$m,$p]=$state;
-    $image=$m['request_photo']??($p['photo']??'');
+    $image=requestPhoto($m,$p);
     echo '<a class="link-action" href="/admin/?p=links&amp;q=BG-'.$id.'">← Link khách</a><h1>Bổ sung ảnh · BG-'.$id.'</h1>';
     echo '<article class="photo-desk"><div><h2>'.h($p['title']??'Chờ báo giá').'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
     echo '<p class="locked">Giá chỉ đọc · '.($p?money(price($p,$settings)):'Chưa có giá').'</p><p>Ảnh chỉ dùng cho BG-'.$id.'. Sản phẩm chung và yêu cầu khác không thay đổi.</p>';
     form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
     echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp" required></label><button>Lưu ảnh BG-'.$id.'</button></form></div>';
     echo '<div><img id="item-preview" alt="Ảnh BG-'.$id.'" '.($image?'src="'.h(productImage($image)).'"':'hidden').'>';
+    if(!$image)echo '<p>Chưa có ảnh cho BG-'.$id.'. Mở link nguồn ở trên và tải ảnh đúng mẫu lên đây.</p>';
+    elseif(empty($m['request_photo']))echo '<p>Đang dùng ảnh từ sản phẩm đã liên kết.</p>';
     if(!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(substr($image,4,12)).'</p><small>'.h($m['photo_by']).'</small>';
     echo '</div></article>';
 }
