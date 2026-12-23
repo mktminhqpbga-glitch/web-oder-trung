@@ -28,6 +28,10 @@ if($a==='login'||$a==='register'){
 if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
+    if($tab==='photo'){
+        check($a==='request_image','Trang này chỉ nhận ảnh.');
+        saveRequestImage();
+    }
     manageAction($a);
     if($a==='save'){
         $send=isset($_POST['send_offer']);
@@ -64,11 +68,7 @@ if($admin){
         if($send){$_SESSION['message']='Đã gửi báo giá cho đúng yêu cầu.';go('/admin/?p=links');}
         go('/admin/?p=products');
     }
-    if($a==='settings'){
-        sql('UPDATE mz_settings SET rate=?,fee=?,deposit=?,minimum=?,china=?,local_fee=? WHERE id=1',
-          [num('rate',1,100000),num('fee',0,100),num('deposit',0,100),num('minimum'),num('china'),num('local_fee')]);
-        go('/admin/?p=settings');
-    }
+    if($a==='settings')changeConfig();
     check($a==='message');
 }
 if($a==='message'){
