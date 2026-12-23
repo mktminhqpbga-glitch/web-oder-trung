@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 assert x.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
                 x.screenshot(path=out/f'{n}-{w}.png',full_page=True)
         for x,n in [(u,'buyer_a'),(v,'buyer_b')]:
-            go(x,'?p=login');x.locator('summary').click()
+            go(x,'?p=login');x.get_by_text('Tạo tài khoản',exact=True).click()
             for k,t in dict(login=n,password=password).items():x.locator('details [name='+k+']').fill(t)
             click(x,'Đăng ký')
             go(x,'?p=links')

@@ -144,3 +144,9 @@ Giữ hệ thống Shop light 1.8.2 và cách tách báo giá công khai với y
 - Phối hợp với phần luồng để thống nhất cờ nội bộ, chặn POST, số lượng giỏ, kiểm kê và nhật ký từng BG. Cần nguồn ảnh, trạng thái, lý do thiếu và thời điểm đồng bộ từ máy chủ để trình bày chính xác. Không suy diễn các trường này từ việc ảnh tải được.
 
 [Xem các màn hình mới và kiểm thử](evidence/php-184/report.md).
+
+## PHP 1.8.6 · Mua hộ theo mooz-test
+
+Giữ màu, lưới, chữ và nút chính của 1.8.4 trên nền luồng 1.8.5. Dùng danh sách có thứ tự cho ba bước mua hộ, tách bốn khoản tham khảo khỏi biểu mẫu yêu cầu và giữ nguyên tỷ lệ banner. Ở 390px các bước xếp dọc, bốn khoản chia hai cột. Nhãn mô phỏng đặt cạnh thao tác, hướng dẫn ở chân trang dùng ba khối mở bằng phím hoặc chạm. Cảnh báo thanh toán không thay đổi việc gửi đơn cho shop.
+
+[Đối chiếu từng màn hình và giới hạn tích hợp](mooz-ui-186.md) · [Bằng chứng 1.8.6](evidence/php-186/report.md)

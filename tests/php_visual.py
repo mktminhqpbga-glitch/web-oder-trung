@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             if revised:assert response.status==404
             snap(u,'unknown-'+query)
         go(u,'?p=login');snap(u,'login')
-        u.locator('summary').click();snap(u,'register')
+        u.get_by_text('Tạo tài khoản',exact=True).click();snap(u,'register')
         go(u,'?p=cart');snap(u,'empty-cart')
         if cart_ui:expect(u.locator('article .link-action')).to_be_visible()
         go(u,'?p=links')

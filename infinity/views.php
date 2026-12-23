@@ -46,7 +46,19 @@ if($admin&&$manager){
     echo '</nav><a class="bag"'.($current==='cart'?' aria-current="page"':'').' aria-live="polite" href="/?p=cart">'.viewIcon('bag').'Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
-echo '</header><main><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);
+echo '</header><main id="main-content" tabindex="-1"><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);
+if($admin && in_array($tab,['products','links'],true)){
+    echo '<aside class="guide"><strong>1688 · Admin nhập thủ công</strong><span>Kiểm tra đúng mẫu trên trang nguồn. Tự nhập giá, ảnh, số lượng tối thiểu và phí vận chuyển trước khi duyệt.</span></aside>';
+}
+if(!$admin && in_array($tab,['quotes','links'],true)){
+    echo '<ol class="quote-path" aria-label="Các bước mua hộ"><li>Tìm báo giá</li><li>Shop kiểm tra mẫu</li><li>Chọn hàng và đặt</li></ol>';
+}
+if($tab==='orders' || ($admin && $tab==='settings')){
+    echo '<aside class="guide"><strong>Thanh toán mô phỏng</strong><span>Trạng thái do shop ghi nhận. Hệ thống không thu tiền hoặc xác nhận giao dịch ngân hàng.</span></aside>';
+}
+if($tab==='chat' || ($admin && $tab==='links') || ($admin && $tab==='orders')){
+    echo '<p class="service-note">Zalo mô phỏng · Thông tin liên hệ chỉ lưu tại shop. Không gửi tin qua Zalo.</p>';
+}
 if(!$admin&&announcementText($public))echo '<aside class="shop-alert">'.h(announcementText($public)).'</aside>';
 if(!$admin&&$tab==='account'){accountPage();return;}
 if(!$admin&&$tab==='reset'){
@@ -76,7 +88,7 @@ if($admin&&$updates){
         foreach(['title','photo','source','description','variants'] as $key)$p[$key]=submitted($key);
         $p['active']=isset($_POST['active']);
     }
-    echo '<h1>Sản phẩm</h1><a class="btn" href="/admin/?p=ai">Cấu hình AI</a> <a class="link-action" href="#product-list">Danh sách sản phẩm ↓</a><div class="split"><article id="product-editor"><h2>Thông tin sản phẩm</h2>';
+    echo '<h1>Sản phẩm</h1><a class="btn" href="/admin/?p=ai">Cấu hình AI</a> <a class="link-action" href="#product-list">Danh sách sản phẩm ↓</a><div class="split"><article id="product-editor"><h2>Thông tin sản phẩm</h2><p class="service-note">Dùng tên tiếng Việt và ảnh đúng mẫu. Link gốc dành cho nội bộ.</p>';
     form('save');hidden('id',$p['id']??0);field('title','Tên sản phẩm',sampleTitle($p['title']??'')?'':($p['title']??''));
     field('price','Giá CNY (ví dụ 20.50)',submitted('price',isset($p['fen'])?(string)($p['fen']/100):''));
     $photo=$p['photo']??'';
@@ -86,6 +98,7 @@ if($admin&&$updates){
     if(str_starts_with($photo,'pic:'))echo '<small>Ảnh gốc trên hosting · '.h(substr($photo,4,12)).'</small><label><input type="checkbox" name="remove_photo"> Bỏ ảnh đã tải khi lưu</label>';
     echo '</div>';
     coverForm($p["id"]??0,$photo);
+    echo '<h3>Nguồn hàng · Nội bộ</h3>';
     field('source','Link gốc',$p['source']??(is_string($_GET['url']??null)?$_GET['url']:''),'url',false);
     $req=(int)queryText('request');
     $info=!empty($p['id'])?productFacts($p):[];
@@ -118,9 +131,22 @@ if($admin&&$updates){
 }elseif($tab==='links'||$tab==='quotes'){
     echo '<h1>'.($admin?'Link khách gửi':($tab==='quotes'?'Báo giá':'Đặt theo link')).'</h1>';
     if(!$admin){
-        if($tab==='quotes')quoteSearch();
+        if($tab==='quotes'){
+            echo '<section class="quote-cover"><div><strong>Mua hộ · 1688</strong><p>'.h($public['quote']).'</p></div>';
+            foreach($public['slides'] as $slide){
+                if(!$slide['enabled']||internalDisplayItem(['title'=>$slide['headline']]))continue;
+                echo '<img src="'.imageAttr(slideUrl($slide['photo'])).'" alt="">';
+                break;
+            }
+            echo '</section><div class="quote-costs">
+                <span>1 CNY = '.money($settings['rate']).'</span>
+                <span>Phí '.$settings['fee'].'%</span>
+                <span>Cọc '.$settings['deposit'].'%</span>
+                <span>Ship '.money($settings['china']+$settings['local_fee']).' / đơn</span></div>';
+            quoteSearch();
+        }
         else echo '<a class="link-action" href="/?p=quotes">Tìm báo giá theo từ khóa hoặc link →</a>';
-        echo '<section class="quote request-form"><div><h2>Gửi yêu cầu mới</h2><span>'.h($public['quote']).'</span></div>';
+        echo '<section class="quote request-form"><div><h2>Gửi yêu cầu mới</h2><p class="service-note">Shop kiểm tra và nhập giá thủ công. Zalo mô phỏng, không gửi tin.</p>'.($tab==='quotes'?'':'<span>'.h($public['quote']).'</span>').'</div>';
         form('link');
         $pendingUrl=$tab==='quotes'?queryText('keyword'):'';
         if(sourceCandidate($pendingUrl)){
@@ -299,6 +325,7 @@ if($admin&&$updates){
     if($p['photo'])echo '<button type="button" class="zoom-photo"><img'.imageFallback(alternatePhoto($p['photo'],$original)).' src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh</button>';
     else productPlaceholder();
     echo '<div><h1>'.h(productLabel($p)).'</h1><h2>'.money(price($p,$settings)) .'</h2>';
+    echo '<p class="service-note">Kiểm tra mẫu và số lượng trước khi thêm vào giỏ.</p>';
     priceNote($p);
     quoteFacts($p,$quoteMeta);
     echo '<p>1 CNY = '.money($settings['rate']).' · Ship hai chặng '.money($settings['china']+$settings['local_fee']).' / đơn</p>';
@@ -378,7 +405,7 @@ if($admin&&$updates){
     hidden('group',$group);
     hidden('sort',$sort);
     echo '<button aria-label="Tìm"><span>'.viewIcon('search').'</span></button></form></div></section>';
-    echo '<section id="by-link" class="quote"><div><h2>Đặt theo link</h2><span>Dán link sản phẩm để shop báo giá.</span></div>';
+    echo '<section id="by-link" class="quote"><div><h2>Đặt theo link</h2><span>Shop kiểm tra và nhập giá thủ công sau khi nhận link.</span></div>';
     form('link');
     echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form></section>
         <div class="grid facts">

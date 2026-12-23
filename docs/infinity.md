@@ -1,6 +1,14 @@
-# MooZ PHP 1.8.5 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.6 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.6 · Giao diện mua hộ
+
+Đã tích hợp bản luồng 1.8.5. Báo giá hiển thị banner, các bước, tỷ giá, phí, cọc và ship theo cấu hình. Admin kiểm tra và nhập tay 1688. Khách gửi đơn đến shop, Zalo và thanh toán chỉ mô phỏng. Ba mục hướng dẫn ở chân trang dùng thời gian giao và chính sách hiện hành.
+
+Sao lưu dữ liệu, cấu hình và khóa trước khi vào Admin → Cập nhật → Kiểm tra phiên bản và cài 1.8.6. Tải lại trang rồi đối chiếu Báo giá, Giỏ hàng, Đơn hàng và Admin → Link khách. Không cần nhập lại giá hay đồng bộ thủ công để đổi giao diện. Bản này không thay đổi cơ chế ghép ảnh.
+
+[Bảng đối chiếu](mooz-ui-186.md) · [Ảnh và kiểm thử](evidence/php-186/report.md)
 
 ## Bản 1.8.5 · Luồng đặt hàng
 

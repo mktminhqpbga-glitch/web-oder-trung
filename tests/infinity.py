@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.5')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.6')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -202,7 +202,7 @@ def test(d):
         expect(user.locator('h2')).to_contain_text('Xác nhận đơn')
         print('GET / 200 mobile, 1688 manual quote, variant, 20 CNY x 2 = 147000, 50% = 73500, order and status OK')
         user.goto(url+'?p=login')
-        user.locator('summary').click()
+        user.get_by_text('Tạo tài khoản',exact=True).click()
         cust=dict(login='test_buyer',password=secrets.token_hex(16))
         for k,v in cust.items():user.locator('details [name='+k+']').fill(v)
         click(user,'Đăng ký')
@@ -306,8 +306,8 @@ def test(d):
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
             if admin.locator("[name=login]").count():fill(admin,**credentials);click(admin,"Đăng nhập");admin.goto(url+"admin/updates/")
-            expect(admin.locator('body')).to_contain_text('1.8.5')
-            print(f'Upgrade {old_version} -> 1.8.5: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.8.6')
+            print(f'Upgrade {old_version} -> 1.8.6: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         admin.locator('[name="slides[1][headline]"]').fill("Bộ sưu tập MooZ");click(admin,"Xuất bản")
         user.goto(url)

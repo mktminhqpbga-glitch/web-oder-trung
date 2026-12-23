@@ -28,6 +28,7 @@ def snap(page,name,region=None):
                     && c.offsetHeight===cards[0].offsetHeight
             })""")
         args=dict(path=out/f'{name}-{w}.png',scale='css')
+        page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
         if region:page.locator(region).screenshot(**args)
         else:page.screenshot(full_page=True,**args)
     print('PASS',name,'1366 / 390')
@@ -81,11 +82,25 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert not u.locator('main a[href*="detail&id=5"]').count()
         print('PASS category, query, quote search, direct detail and stale cart presentation')
         u.goto(url)
+        for browser_page in (u,a):
+            browser_page.goto(url+('admin/' if browser_page==a else ''))
+            browser_page.keyboard.press('Tab')
+            expect(browser_page.locator('.skip-main')).to_be_focused()
+            browser_page.keyboard.press('Enter')
+            expect(browser_page.locator('main')).to_be_focused()
+        u.goto(url)
         snap(u,'shop')
+        for item in u.locator('.contact summary').all():
+            item.click()
+            expect(item.locator('..').locator('p')).to_be_visible()
+        expect(u.locator('.contact details[open]')).to_have_count(3)
+        snap(u,'guide')
         snap(u,'cards','.catalog')
         u.goto(url+'?p=detail&id=4')
+        expect(u.locator('body')).to_contain_text('Zalo mô phỏng')
         snap(u,'detail')
         with u.expect_navigation():u.locator('[name=buy_now]').tap()
+        expect(u.locator('body')).to_contain_text('Thanh toán mô phỏng')
         snap(u,'cart')
         for field,value in [('name','Khách mua hàng'),('phone','0000000000'),('address','Hà Nội')]:
             u.fill('[name='+field+']',value)
@@ -94,10 +109,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         snap(u,'order')
         u.goto(url+'?p=quotes&keyword=tai+nghe')
         expect(u.locator('.offer')).to_have_count(1)
+        expect(u.locator('.quote-path li')).to_have_count(3)
+        expect(u.locator('.quote-costs > span')).to_have_count(4)
         snap(u,'quote')
-        for tab in ('orders','products','inventory','ai','logo','content','banners'):
+        u.goto(url+'?p=chat')
+        snap(u,'chat')
+        for tab in ('orders','products','inventory','ai','logo','content','banners','links','settings','chat'):
             a.goto(url+'admin/?p='+tab)
             if tab=='products':
+                expect(a.locator('body')).to_contain_text('1688 · Admin nhập thủ công')
                 expect(a.locator('.internal-tag')).to_have_count(4)
                 snap(a,'admin-list','#product-list')
             snap(a,'admin-'+tab)

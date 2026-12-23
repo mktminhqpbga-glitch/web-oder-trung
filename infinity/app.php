@@ -68,7 +68,7 @@ function money($n){
 function price($p,$s){return intdiv($p['fen']*$s['rate']*(100+$s['fee'])+5000,10000);}
 function page($title){
     global $public;
-    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body class="'.($title==='Quản trị'?'seller':'store').'"><header><a class="logo" href="/">'.(isset($public)&&$title!=='Quản trị'?brand($public):'MooZ').'</a>';
+    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body class="'.($title==='Quản trị'?'seller':'store').'"><a class="skip-main" href="#main-content">Đến nội dung chính</a><header><a class="logo" href="/">'.(isset($public)&&$title!=='Quản trị'?brand($public):'MooZ').'</a>';
 }
 function finish(){
     global $admin,$install;
@@ -207,10 +207,10 @@ if(!is_file($config)){
         $error=$step.($code?' ('.($sqlite?'SQLite':'MySQL').' '.$code.')':'').' — '.($e instanceof DomainException?$e->getMessage():$hint);
     }
     page('Cài đặt');
-    echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.8.5</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    echo '</header><main id="main-content" tabindex="-1" class="small"><h1>Cài đặt cửa hàng</h1>';
+    if($json)echo '<h2>JSON · 1.8.6</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.5</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.6</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -253,7 +253,7 @@ $validPaths=['/','/index.php','/admin','/admin/','/admin/index.php','/admin/upda
 if(!in_array($path,$validPaths,true)||isset($_GET['p'])&&!in_array($_GET['p'],$routes,true)){
     http_response_code(404);
     page('Không tìm thấy trang');
-    echo '</header><main class="small"><article><small>404</small><h1>Không tìm thấy trang</h1><p>Đường dẫn không tồn tại hoặc đã thay đổi.</p>';
+    echo '</header><main id="main-content" tabindex="-1" class="small"><article><small>404</small><h1>Không tìm thấy trang</h1><p>Đường dẫn không tồn tại hoặc đã thay đổi.</p>';
     echo $admin&&$manager?'<a class="btn" href="/admin/?p=links">Mở link khách gửi</a>':'<a class="btn" href="/">Về trang chủ</a>';
     echo '</article>';finish();
 }

@@ -36,7 +36,10 @@ function storeFooter(){
     global $public;
     echo '<section class="contact"><div><h3>Liên hệ</h3>';
     foreach(['contact','address','warehouse','hours'] as $k)if(!empty($public[$k]))echo '<p>'.($k==='warehouse'?'Kho · ':'').h($public[$k]).'</p>';
-    echo '<a class="link-action" href="/?p=chat&amp;zalo=1">Gửi liên hệ cho shop'.($public['zalo']?' · '.h($public['zalo']):'').'</a></div><div><h3>Đặt hàng và hoàn cọc</h3><p>'.h($public['eta']).'</p><p>'.h($public['policy']).'</p><p>'.h($public['footer']).'</p></div></section>';
+    echo '<a class="link-action" href="/?p=chat&amp;zalo=1">Gửi liên hệ cho shop'.($public['zalo']?' · '.h($public['zalo']):'').'</a><p class="service-note">Zalo mô phỏng · Liên hệ qua chat của shop.</p></div><div><h3>Hướng dẫn mua hộ</h3>
+        <details><summary>Đặt hàng</summary><p>Tìm báo giá đã duyệt hoặc gửi link để shop kiểm tra. Chọn mẫu, số lượng rồi xác nhận đơn trong giỏ. Thanh toán mô phỏng, không thu tiền trực tuyến.</p></details>
+        <details><summary>Vận chuyển</summary><p>'.h($public['eta']?:'Liên hệ shop để xác nhận thời gian giao hàng.').'</p></details>
+        <details><summary>Hoàn cọc</summary><p>'.h($public['policy']?:'Liên hệ shop để hỏi về điều kiện hoàn cọc.').'</p></details><p>'.h($public['footer']).'</p></div></section>';
 }
 function slideUrl($value){
     if(str_starts_with($value,'img:'))return metaRow($value)['src']??'';

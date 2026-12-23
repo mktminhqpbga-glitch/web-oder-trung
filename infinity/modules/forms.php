@@ -3,6 +3,7 @@ if(!defined('MOOZ_ROOT'))exit;
 function checkoutPlans($total,$deposit,$bill,$blocked=false){
     echo '<p class="deposit-example">Nếu đặt cọc '.money($deposit).' · Còn lại sau cọc '.money($total-$deposit).'</p>';
     $_SESSION['checkout']??=bin2hex(random_bytes(20));
+    echo '<aside class="guide"><strong>Thanh toán mô phỏng</strong><span>Chốt đơn gửi yêu cầu đến shop. Chọn phương thức chỉ để tính số tiền, không trừ tiền.</span></aside>';
     echo '<label>Phương thức thanh toán<select name="plan">';
     foreach(['later'=>'Trả sau khi nhận','deposit'=>'Đặt cọc '.$bill['deposit'].'%','full'=>'Trả đủ 100%'] as $k=>$label)
         echo '<option value="'.$k.'" '.(submitted('plan','later')===$k?'selected':'').'>'.$label.'</option>';
@@ -74,6 +75,7 @@ function accountPage(){
     form('recovery');field('password','Mật khẩu hiện tại','','password');echo '<button>Tạo mã khôi phục</button></form>';
 }
 function zaloForm($p){
+    echo '<p class="service-note"><strong>Zalo mô phỏng</strong> · Chỉ lưu liên hệ trong chat của shop. Không gửi tin qua Zalo.</p>';
     form('zalo');hidden('id',$p['id']);field('contact','Mã Zalo','');
     echo '<button>Gửi liên hệ cho shop</button></form>';
 }
@@ -104,7 +106,7 @@ function quoteFacts($p,$meta=[],$showSource=true){
 }
 function quoteSearch(){
     $q=trim(queryText('keyword'));
-    echo '<p>Tìm trong sản phẩm shop đã duyệt. Giá đã gồm phí dịch vụ.</p>
+    echo '<p>Tìm trong sản phẩm shop đã duyệt. Giá đã gồm phí dịch vụ. Tìm theo tên, shop, thẻ hoặc link. Ship nội địa nguồn chỉ để tham khảo.</p>
         <form method="get" class="search"><input type="hidden" name="p" value="quotes">
         <input aria-label="Từ khóa hoặc link" name="keyword" value="'.h($q).'" placeholder="Từ khóa hoặc link 1688" required><button>Tìm báo giá</button></form>';
     if($q==='')return;

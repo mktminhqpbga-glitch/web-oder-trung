@@ -7,7 +7,7 @@ out=Path(sys.argv[2])
 out.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     d=Path(tmp)
-    zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show","40db086:MooZ-InfinityFree.zip"]))).extractall(d)
+    zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show","6bb24c7:MooZ-InfinityFree.zip"]))).extractall(d)
     with socket.socket() as s:
         s.bind(('127.0.0.1',0));addr='127.0.0.1:'+str(s.getsockname()[1])
     srv=subprocess.Popen(['php8.4','-d','extension=curl','-d','session.save_path=/tmp','-S',addr],cwd=d,stderr=subprocess.DEVNULL)
@@ -45,10 +45,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         zipfile.ZipFile(sys.argv[1]).extractall(d)
         assert before==[x.read_bytes() for x in files]
         a.goto(url+'admin/updates/')
-        expect(a.locator('body')).to_contain_text('1.8.5')
+        expect(a.locator('body')).to_contain_text('1.8.6')
         u.reload()
         expect(u.locator('.request')).to_have_count(1)
-        print('PASS 1.8.4 -> 1.8.5 config and encrypted JSON byte-identical, customer link retained')
+        print('PASS 1.8.5 -> 1.8.6 config and encrypted JSON byte-identical, customer link retained')
         exercise_updates(a,u,d,url,data,output=out)
     finally:
         srv.terminate()
