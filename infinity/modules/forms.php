@@ -79,11 +79,14 @@ function zaloForm($p){
 }
 function quoteFacts($p){
     $info=metaRow('product:'.$p['id']);
-    echo '<dl class="supplier">';
+    $missing=[];$facts='';
     foreach(['shop'=>'Shop nguồn','origin'=>'Nơi gửi','moq'=>'MOQ tối thiểu','freight'=>'Ship nội địa Trung Quốc'] as $key=>$label){
-        echo '<div><dt>'.$label.'</dt><dd>'.h(($info[$key]??'')!==''?$info[$key]:'Chờ xác nhận').'</dd></div>';
+        if(($info[$key]??'')==='')$missing[]=$label;
+        else $facts.='<div><dt>'.$label.'</dt><dd>'.h($info[$key]).'</dd></div>';
     }
-    echo '</dl>';
+    if($facts)echo '<dl class="supplier">'.$facts.'</dl>';
+    if($missing)echo '<p class="pending-info">Shop cần xác minh thêm · '.h(implode(', ',$missing)).'</p>';
+    if($p['source'])echo '<a class="link-action" rel="noreferrer" target="_blank" href="'.h($p['source']).'">Xem nguồn sản phẩm ↗</a>';
     if($p['description'])echo '<p>'.h($p['description']).'</p>';
 }
 function quoteSearch(){
@@ -97,7 +100,7 @@ function quoteSearch(){
         try{$q=source($q);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
         $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 20',[$q])->fetchAll();
     }else{
-        echo '<a class="link-action" rel="noreferrer" target="_blank" href="https://s.1688.com/selloffer/offer_search.htm?keywords='.rawurlencode($q).'">Mở tìm kiếm trên 1688 ↗</a>';
+        echo '<a class="link-action" rel="noreferrer" target="_blank" href="https://s.1688.com/selloffer/offer_search.htm?keywords='.rawurlencode($q).'">Mở tìm kiếm trên 1688 →</a>';
         $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC LIMIT 20',[searchTerm($q)])->fetchAll();
     }
     if(!$rows)echo '<p>Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';

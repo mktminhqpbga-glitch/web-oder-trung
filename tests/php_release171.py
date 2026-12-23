@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         for t in ['TEST CONTACT','TEST WAREHOUSE']:expect(u.locator('.contact')).to_contain_text(t)
         assert u.locator('.brand-img').last.evaluate('i=>i.naturalWidth')>0
         snap(a,'logo')
-        click(a,'Quay lại bản trước');click(a,'Xác nhận')
+        click(a,'Quay lại bản trước')
         u.reload();expect(u.locator('.contact')).not_to_contain_text('TEST WAREHOUSE')
         print('Logo upload, separate contact and warehouse, rollback OK')
         go(a,'admin/?p=banners')
