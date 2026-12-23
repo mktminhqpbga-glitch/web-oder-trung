@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(u.locator('.brand-img').last).to_be_visible()
         for tab,label in [('content','Nội dung'),('banners','Banner'),('logo','Logo'),('announcement','Thông báo')]:
             a.goto(url+'admin/?p='+tab)
-            logs=a.locator('#journal p').all_text_contents()
+            logs=a.locator('#journal > p').all_text_contents()
             assert len(logs)==1 and logs[0].endswith(' · '+label),logs
             expect(a.locator('.revision')).to_contain_text(logs[0])
         a.locator('[value=undo]').click()

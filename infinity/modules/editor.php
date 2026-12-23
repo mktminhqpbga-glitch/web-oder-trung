@@ -137,7 +137,7 @@ function saveContent(){
     global $db,$tab;
     $mode=val('mode');$isBanner=$tab==='banners';
     check(isset(contentSections()[$tab]));
-    check(in_array($mode,['draft','publish','undo'],true));
+    check(in_array($mode,['draft','publish','undo'],true)||($isBanner&&$mode==='restore_banner'));
     $db->beginTransaction();
     $state=metaRow('storefront',true);
     check(val('rev')===(string)($state['rev']??0),'Có thay đổi mới. Tải lại trước khi lưu.');
@@ -145,7 +145,12 @@ function saveContent(){
     $state=contentVersions($state,$live);
     $data=($state[$tab]['draft']??[])+$live;
     $state[$tab]['history']??=[];
-    if($mode==='undo'){
+    $restore=$mode==='restore_banner';
+    if($restore){
+        $entry=$state['banner_archive'][val('snapshot')]??null;
+        check($entry,'Bản banner không còn trong lịch sử.');
+        $data=['slides'=>$entry['slides']]+$live;
+    }elseif($mode==='undo'){
         check(!empty($state[$tab]['previous']));
         $data=$state[$tab]['previous']+$live;
     }elseif(!$isBanner){
@@ -185,19 +190,39 @@ function saveContent(){
             $data['slides'][]=$row;
         }
     }
+    if($isBanner&&$mode!=='draft'){
+        $ids=array_column($data['slides'],'id');sort($ids);
+        check($ids===[1,2,3],'Dữ liệu banner thiếu hoặc trùng vị trí.');
+        foreach($data['slides'] as $slide){
+            $ref=$slide['photo']??'';
+            if(str_starts_with($ref,'img:'))check(slideUrl($ref)!=='','Không còn tệp ảnh banner. Giữ nguyên bản hiện tại.');
+            check(empty($slide['enabled'])||!sampleBanner($slide['headline']),'Không khôi phục banner nội bộ.');
+        }
+        $archive=$state['banner_archive']??[];
+        // Preserve a legacy previous version before replacing it. Only store references.
+        foreach([$state['banners']['previous']['slides']??[],$live['slides']] as $slides){
+            if(!$slides)continue;
+            $fingerprint=hash('sha256',json_encode($slides,JSON_THROW_ON_ERROR));
+            $archive=[$fingerprint=>($archive[$fingerprint]??['slides'=>$slides,'saved'=>auditStamp()])]+$archive;
+        }
+        $state['banner_archive']=array_slice($archive,0,5,true);
+    }
     if($mode==='draft')$state[$tab]['draft']=sectionData($data,$tab);
     else{
         $state[$tab]['previous']=sectionData($live,$tab);
         $state['published']=$data;
-        if($mode!=='undo')unset($state[$tab]['draft']);
+        if($mode!=='undo'||$isBanner)unset($state[$tab]['draft']);
     }
-    $label=['draft'=>'Lưu nháp','publish'=>'Xuất bản','undo'=>'Quay lại'][$mode];
+    $label=['draft'=>'Lưu nháp','publish'=>'Xuất bản','undo'=>'Quay lại','restore_banner'=>'Khôi phục banner'][$mode];
     $state['rev']=($state['rev']??0)+1;
     if($mode!=='draft')$state[$tab]['liveRev']=$state['liveRev']=$state['rev'];
     array_unshift($state[$tab]['history'],'#'.$state['rev'].' · '.auditStamp().' · '.$label.' · '.contentSections()[$tab]);
-    $state[$tab]['history']=array_slice($state[$tab]['history'],0,20);
+    $state[$tab]['history']=array_slice($state[$tab]['history'],0,30);
     putMeta('storefront',$state);
+    logAdmin($label.' · '.contentSections()[$tab].' #'.$state['rev']);
     $keep=[];
+    foreach($state['banner_archive']??[] as $record)
+        foreach($record['slides'] as $slide)$keep[]=$slide['photo']??'';
     foreach([$state['published']??$live,$state['logo']['previous']??[],$state['logo']['draft']??[],$state['banners']['previous']??[],$state['content']['previous']??[],
         $state['banners']['draft']??[],$state['content']['draft']??[]] as $part){
         $keep[]=$part['logo']??'';
@@ -286,6 +311,11 @@ function contentEditor(){
     echo '</div></form><details id="journal" open><summary>Lịch sử chỉnh sửa nội bộ</summary>';
     if(empty($contentState[$tab]['history']))echo '<p>Chưa có lịch sử. Các thay đổi mới sẽ ghi người sửa và giờ Việt Nam.</p>';
     foreach($contentState[$tab]['history']??[] as $log)echo '<p>'.h($log).'</p>';
+    if($b)foreach($contentState['banner_archive']??[] as $fingerprint=>$entry){
+        if($entry['slides']===$public['slides'])continue;
+        form('content');hidden('rev',$contentState['rev']);hidden('snapshot',$fingerprint);
+        echo '<p>'.h(implode(' / ',array_column($entry['slides'],'headline'))).' · '.h($entry['saved']).'</p><button name="mode" value="restore_banner">Khôi phục banner</button></form>';
+    }
     echo '</details>';
 }
 

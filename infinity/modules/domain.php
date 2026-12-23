@@ -19,6 +19,7 @@ function depositFor($total,$s){
 }
 function billView($b,$total){
     echo '<dl class="bill">';
+    if(isset($b['qty']))echo '<dt>Tổng số lượng</dt><dd>'.(int)$b['qty'].'</dd>';
     foreach(['Tiền hàng · '.number_format($b['fen']/100,2,',','.').' CNY × '.number_format($b['rate'],0,',','.')=>$b['base'],
         'Phí dịch vụ '.$b['fee'].'%'=>$b['service'],'Điều chỉnh'=>$b['adjustment'],'Ship Trung → Việt'=>$b['china'],'Ship kho → khách'=>$b['local_fee'],
         'Tổng cộng'=>$total,'Cọc '.$b['deposit'].'% (áp dụng mức tối thiểu nếu có)'=>depositFor($total,$b)] as $label=>$value){

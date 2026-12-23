@@ -5,6 +5,8 @@ if(!defined('MOOZ_ROOT'))exit;
 function mediaUrl($url){
     if(!is_string($url)||!filter_var($url,FILTER_VALIDATE_URL))return false;
     $parts=parse_url($url);
+    if(preg_match('~(^|\.)(placehold\.co|placehold\.it|placeholder\.com|picsum\.photos|dummyimage\.com|placekitten\.com)\.?$~i',$parts['host']??''))return false;
+    if(preg_match('~(?:^|/)(?:placeholder|dummy|no[-_]image)(?:[-_.][^/]*)?$~i',rawurldecode($parts['path']??'')))return false;
     return ($parts['scheme']??'')==='https'&&!isset($parts['user'])&&!isset($parts['pass'])
         &&!preg_match('~(^|\.)(1688|taobao|tmall)\.com\.?$~i',$parts['host']??'');
 }
@@ -58,7 +60,10 @@ function productFacts($p,$lock=false){
     if(!$p['active']&&($catalog=publicProductFor($p['source']))){
         $public=productFacts($catalog,$lock);
         foreach(['shop','origin','moq','freight'] as $field){
-            if(trim((string)($facts[$field]??''))==='')$facts[$field]=$public[$field]??'';
+            if(trim((string)($facts[$field]??''))===''){
+                $facts[$field]=$public[$field]??'';
+                if(!empty($public[$field.'_vi']))$facts[$field.'_vi']??=$public[$field.'_vi'];
+            }
         }
     }
     return $facts;
@@ -120,8 +125,12 @@ function listingIdentity($url){
     if(($parts['scheme']??'')!=='https'||isset($parts['user'])||isset($parts['port']))return '';
     $host=strtolower($parts['host']??'');
     $path=$parts['path']??'';
-    if(in_array($host,['detail.1688.com','m.1688.com','detail.m.1688.com'],true)
-        &&preg_match('~^/offer/([0-9]+)\.html$~D',$path,$m))return '1688:'.$m[1];
+    if(in_array($host,['detail.1688.com','m.1688.com','m.detail.1688.com','detail.m.1688.com'],true)
+        &&preg_match('~^/offer/([0-9]{1,24})\.html/?$~D',$path,$m))return '1688:'.$m[1];
+    if(in_array($host,['detail.1688.com','m.1688.com','detail.m.1688.com','m.detail.1688.com'],true)
+        &&in_array($path,['/offer/offer_detail.htm','/offer/offer_detail.html'],true)
+        &&preg_match_all('~(?:^|&)offerId=([0-9]{1,24})(?=&|$)~D',$parts['query']??'',$ids)===1)
+        return '1688:'.$ids[1][0];
     if(in_array($host,['item.taobao.com','h5.m.taobao.com','detail.tmall.com','detail.m.tmall.com'],true)
         &&in_array($path,['/item.htm','/item.htm/','/awp/core/detail.htm'],true)){
         parse_str($parts['query']??'',$query);
@@ -131,19 +140,27 @@ function listingIdentity($url){
     return '';
 }
 function quoteImage($meta,$product,$url){
-    $src=requestPhoto($meta,$product);
-    if($src)return $src;
+    return bgImageStatus($meta,$product,$url)[0];
+}
+// Never infer a SKU from a title, a different request, order, draft or row position.
+function bgImageStatus($meta,$product,$url){
+    if($src=requestPhoto($meta,null))return [$src,'Ảnh riêng'];
+    if($src=requestPhoto([],$product))return [$src,'Sản phẩm #'.(int)$product['id']];
     $key=listingIdentity($url);
-    if(!$key)return '';
+    if(!$key)return ['','Thiếu mã tham chiếu'];
     static $index=null;
     if($index===null){
         $index=[];
         foreach(sql('SELECT * FROM mz_products WHERE active=1') as $item){
             $id=listingIdentity($item['source']);
             if(!$id||internalDisplayItem($item))continue;
-            $index[$id][]=$item;
+            $index[$id]??=[];
+            $image=requestPhoto([],$item);
+            if($image)$index[$id][$image]=true;
         }
     }
     $matches=$index[$key]??[];
-    return count($matches)===1?requestPhoto([],$matches[0]):'';
+    if(count($matches)===1)return [array_key_first($matches),'Ghép theo '.$key];
+    if(count($matches)>1)return ['','Nhiều ảnh khác nhau · cần đối chiếu'];
+    return ['',isset($index[$key])?'Sản phẩm chưa có ảnh':'Chưa có nguồn đã duyệt'];
 }

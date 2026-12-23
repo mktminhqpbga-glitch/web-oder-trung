@@ -45,10 +45,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         zipfile.ZipFile(sys.argv[1]).extractall(d)
         assert before==[x.read_bytes() for x in files]
         a.goto(url+'admin/updates/')
-        expect(a.locator('body')).to_contain_text('1.8.7')
+        expect(a.locator('body')).to_contain_text('1.8.8')
         u.reload()
         expect(u.locator('.request')).to_have_count(1)
-        print('PASS 1.8.5 -> 1.8.7 config and encrypted JSON byte-identical, customer link retained')
+        print('PASS 1.8.5 -> 1.8.8 config and encrypted JSON byte-identical, customer link retained')
         exercise_updates(a,u,d,url,data,output=out)
     finally:
         srv.terminate()

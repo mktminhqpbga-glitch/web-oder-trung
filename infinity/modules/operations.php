@@ -32,11 +32,40 @@ function accountAction($a){
         putMeta('book:'.$owner,$book);go('/?p=account');
     }
     if($a==='zalo'){
-        $p=sql('SELECT * FROM mz_products WHERE id=?',[num('id',1)])->fetch();
+        $db->beginTransaction();
+        if($user&&!usingSqlite())sql('SELECT id FROM mz_users WHERE id=? FOR UPDATE',[$user['id']])->fetch();
+        $p=sql('SELECT * FROM mz_products WHERE id=?'.(usingSqlite()?'':' FOR UPDATE'),[num('id',1)])->fetch();
         check(available($p));
-        $body='Zalo · '.val('contact',64).' · #'.$p['id'].' '.$p['title'].' · '.moneyText(price($p,$GLOBALS['settings']));
+        $version=verifyOfferVersion($p);
+        $qty=isset($_POST['zalo_qty'])?num('zalo_qty',1,999):minimumQty($p);
+        requireMinimum($p,$qty);
+        $contact=val('contact',64);
+        $snapshot=['id'=>$p['id'],'title'=>$p['title'],'fen'=>$p['fen'],'unit'=>price($p,$GLOBALS['settings']),
+            'terms'=>$GLOBALS['settings'],'version'=>$version,'photo'=>requestPhoto([],$p)];
+        $meta=['qty'=>$qty,'model'=>val('zalo_model',120),'note'=>val('zalo_note',250),'zalo'=>$contact,
+            'client'=>$user['login']??'Khách vãng lai','zalo_snapshot'=>$snapshot,'contact_mode'=>'simulation'];
+        $key='zalo:'.hash('sha256',serialize([$owner,$meta]));
+        $ref=metaRow($key,true);
+        if($ref){
+            commitShop();
+            $_SESSION['message']='Đã có BG-'.$ref['id'].' · Zalo mô phỏng, không gửi tin.';go('/?p=chat');
+        }
+        $url=$p['source']?:'/?p=detail&id='.$p['id'];
+        sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
+        $id=(int)$db->lastInsertId();
+        $meta['quote_request_id']=$id;
+        if($p['active']){$meta['public_id']=$p['id'];$meta['public_source']=$p['source'];}
+        else{
+            $grant=metaRow('offer:'.$p['id'].':'.$owner,true);
+            $meta['product_id']=$p['id'];$meta['expires']=$grant['expires'];
+            $meta['contact_only']=true;
+        }
+        putMeta('link:'.$id,$meta);
+        putMeta($key,['id'=>$id]);
+        $body='Zalo mô phỏng · BG-'.$id.' · '.$contact.' · #'.$p['id'].' '.$p['title'].' × '.$qty.' · '.moneyText($snapshot['unit']*$qty);
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,0,?)',[$owner,$body]);
-        $_SESSION['message']='Đã gửi thông tin liên hệ vào chat của shop.';go('/?p=chat');
+        commitShop();
+        $_SESSION['message']='BG-'.$id.' · Zalo mô phỏng, chỉ lưu nội bộ, không gửi tin.';go('/?p=chat');
     }
 }
 function manageAction($a){
@@ -48,7 +77,7 @@ function manageAction($a){
         $db->beginTransaction();
         $m=metaRow('link:'.$id,true);
         $m['staff']=val('staff',100);$m['deadline']=val('deadline',24);
-        putMeta('link:'.$id,$m);commitShop();go('/admin/?p=links');
+        putMeta('link:'.$id,$m);logAdmin('Phân công BG-'.$id);commitShop();go('/admin/?p=links');
     }
     if(!in_array($a,['advance','manage'],true))return;
     $db->beginTransaction();
@@ -57,8 +86,10 @@ function manageAction($a){
     $key='order:'.$o['code'];
     $m=metaRow($key,true);
     check(val('revision')===orderRevision($o,$m),'Đơn đã thay đổi, vui lòng tải lại.');
+    // Keep real/legacy payment records intact. All new confirmations are simulation events.
+    $simulated=(int)($m['simulated_paid']??0);
     $op=$a==='advance'?'next':val('op');
-    $labels=['next'=>'Tiến một bước','back'=>'Lùi một bước','cancel'=>'Đã hủy','reject'=>'Đã từ chối','restore'=>'Mở lại','deposit'=>'Ghi nhận cọc','full'=>'Ghi nhận đủ','edit'=>'Chỉnh tiền','note'=>'Ghi chú nội bộ','contact'=>'Nhắn khách'];
+    $labels=['next'=>'Tiến một bước','back'=>'Lùi một bước','cancel'=>'Đã hủy','reject'=>'Đã từ chối','restore'=>'Mở lại','deposit'=>'Ghi nhận cọc','full'=>'Ghi nhận đủ','edit'=>'Chỉnh tiền','confirm_shipping'=>'Xác nhận phí vận chuyển','note'=>'Ghi chú nội bộ','contact'=>'Nhắn khách'];
     check(isset($labels[$op]));
     $stage=(int)$o['stage'];
     $total=(int)$o['total'];$due=(int)$o['due'];
@@ -75,22 +106,31 @@ function manageAction($a){
         else{
             check(isset($m['bill']),'Đơn cũ chưa có bảng giá tách khoản. Hãy đối soát trước.');
             $b=$m['bill'];
-            if($op==='edit'){
-                check($memo!=='','Cần ghi lý do chỉnh tiền.');
-                $b['china']=num('china');$b['local_fee']=num('local_fee');
-                $b['adjustment']=num('adjustment',-10000000,10000000);
+            if($op==='edit'||$op==='confirm_shipping'){
+                if($op==='edit'){
+                    check($memo!=='','Cần ghi lý do chỉnh tiền.');
+                    $b['adjustment']=num('adjustment',-10000000,10000000);
+                }
+                $china=num('china');$local=num('local_fee');
+                if($op==='confirm_shipping'&&!empty($m['shipping_confirmed']))
+                    check($china!==(int)$b['china']||$local!==(int)$b['local_fee'],'Phí vận chuyển đã xác nhận.');
+                $b['china']=$china;$b['local_fee']=$local;
+                $m['shipping_confirmed']=true;
                 $total=$b['base']+$b['service']+$b['china']+$b['local_fee']+$b['adjustment'];
-                check($total>0&&$total>=$m['paid'],'Tổng mới không hợp lệ.');
+                check($total>0&&$total>=max($m['paid'],$simulated),'Tổng mới không hợp lệ.');
                 $m['bill']=$b;$due=dueNow($m['payment_method'],$total,depositFor($total,$b));
             }else{
                 $paid=$op==='full'?$total:depositFor($total,$b);
-                check($paid>$m['paid'],'Khoản này đã được ghi nhận.');$m['paid']=$paid;
+                check(empty($m['paid']),'Đơn cũ đã có khoản thu. Không trộn với mô phỏng.');
+                check($paid>$simulated,'Khoản này đã được ghi nhận.');
+                $m['payment_mode']='simulation';$m['simulated_paid']=$paid;
+                $labels[$op].=' · mô phỏng';
             }
         }
     }
-    $m['audit'][]=[auditStamp(),$labels[$op],$memo,$stage,$total,$m['paid']??null];
+    $m['audit'][]=[auditStamp(),$labels[$op],$memo,$stage,$total,$m['simulated_paid']??$m['paid']??null];
     sql('UPDATE mz_orders SET stage=?,total=?,due=? WHERE id=?',[$stage,$total,$due,$o['id']]);
-    putMeta($key,$m);commitShop();
+    putMeta($key,$m);logAdmin($labels[$op].' · '.$o['code']);commitShop();
     $_SESSION['message']='Đã cập nhật '.$o['code'].' · '.$labels[$op];
     go('/admin/?p=orders&code='.$o['code']);
 }
@@ -104,11 +144,13 @@ function available($p){
 }
 function sendOffer($id,$pid,$link){
     $r=sql('SELECT * FROM mz_links WHERE id=?',[$id])->fetch();
-    check($r&&$link!==''&&source($r['url'])===$link,'Link phải khớp yêu cầu gốc.');
+    check($r&&$link!=='','Cần link nguồn cho báo giá.');
     $p=sql('SELECT * FROM mz_products WHERE id=?',[$pid])->fetch();
     $m=metaRow('link:'.$id,true);
+    check(!empty($m['query'])||source($r['url'])===$link,'Link phải khớp yêu cầu gốc.');
+    $m['offer_source']=$link;
     // Replacing this request also invalidates its previous private price in open carts.
-    if(isset($m['product_id'])&&(int)$m['product_id']!==$pid){
+    if(empty($m['contact_only'])&&isset($m['product_id'])&&(int)$m['product_id']!==$pid){
         $key='offer:'.$m['product_id'].':'.$r['owner'];
         $previous=metaRow($key,true);
         if($previous){
@@ -116,6 +158,7 @@ function sendOffer($id,$pid,$link){
             putMeta($key,$previous);
         }
     }
+    unset($m['contact_only'],$m['draft_id']);
     $expires=time()+num('hours',1,720)*3600;
     $m['product_id']=$pid;$m['expires']=$expires;$m['quote_request_id']=$id;
     putMeta('link:'.$id,$m);

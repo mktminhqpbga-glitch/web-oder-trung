@@ -19,12 +19,16 @@ function orderTools($o,$m){
     $code=$o['code'];
     if(isset($m['payment_method'])){
         $b=$m['bill'];$mode=$m['payment_method'];
-        $left=$o['total']-$m['paid'];
-        echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($m['paid']?'Đã nhận một phần':'Chưa thu')).' (shop xác nhận thủ công)</p>';
-        echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($m['paid']).' · Dư nợ '.money($left).'</p>';
+        $simulation=($m['payment_mode']??'')==='simulation';
+        $received=$simulation?($m['simulated_paid']??0):$m['paid'];
+        $left=$o['total']-$received;
+        echo '<p>'.(!empty($m['shipping_confirmed'])?'Đã xác nhận phí vận chuyển':'Phí vận chuyển chờ xác nhận').'</p>';
+        foreach(array_unique($m['bg_codes']??[]) as $bg)echo '<a class="link-action" href="?p=links&amp;q=BG-'.(int)$bg.'">BG-'.(int)$bg.'</a> ';
+        echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($received?'Đã nhận một phần':'Chưa thu')).($simulation?' · Thanh toán mô phỏng, không thu tiền thật':' · Dữ liệu cũ, chưa xác minh').'</p>';
+        echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($received).' · Dư nợ '.money($left).'</p>';
         echo '<details class="payment" '.(queryText('code')?'open':'').'><summary>Chi tiết tiền và hướng dẫn</summary>';
         billView($b,$o['total']);
-        $now=max(0,$o['due']-$m['paid']);
+        $now=max(0,$o['due']-$received);
         if(empty($m['closed'])){
             echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
             if($now){
@@ -43,7 +47,7 @@ function orderTools($o,$m){
     else{
         if($o['stage']>0)$options['back']='Quay lại bước trước';
         $options+=['cancel'=>'Hủy đơn','reject'=>'Từ chối đơn'];
-        if(isset($b))$options+=['deposit'=>'Đã nhận cọc','full'=>'Đã nhận đủ','edit'=>'Chỉnh ship và giá'];
+        if(isset($b))$options+=['deposit'=>'Đã nhận cọc · mô phỏng','full'=>'Đã nhận đủ · mô phỏng','edit'=>'Chỉnh ship và giá','confirm_shipping'=>'Xác nhận phí vận chuyển'];
     }
     foreach($options as $k=>$label)echo '<option value="'.$k.'">'.$label.'</option>';
     echo '</select></label>';
@@ -75,8 +79,12 @@ function accountPage(){
     form('recovery');field('password','Mật khẩu hiện tại','','password');echo '<button>Tạo mã khôi phục</button></form>';
 }
 function zaloForm($p){
-    echo '<p class="service-note"><strong>Zalo mô phỏng</strong> · Chỉ lưu liên hệ trong chat của shop. Không gửi tin qua Zalo.</p>';
-    form('zalo');hidden('id',$p['id']);field('contact','Mã Zalo','');
+    echo '<p class="service-note"><strong>Zalo mô phỏng</strong> · Chỉ lưu yêu cầu và liên hệ trong shop. Không gửi tin qua Zalo.</p>';
+    form('zalo');hidden('id',$p['id']);hidden('offer_version',offerVersion($p));
+    field('contact','Zalo mô phỏng · Không nhập số thật','','text',false);
+    field('zalo_qty','Số lượng liên hệ',minimumQty($p),'number');
+    field('zalo_model','Mẫu liên hệ','','text',false);
+    field('zalo_note','Ghi chú liên hệ','','text',false);
     echo '<button>Gửi liên hệ cho shop</button></form>';
 }
 function freightNote($info,$meta=[]){
@@ -85,19 +93,24 @@ function freightNote($info,$meta=[]){
     if($raw==='')$raw=trim((string)($info['freight']??''));
     if(in_array($raw,['包邮','免运费'],true))$raw='Miễn phí';
     $raw=preg_replace('/^¥\s*/u','',$raw);
-    $text=h($raw?:'Chờ shop xác nhận');
+    $text=h($raw!==''?$raw:'Chờ shop xác nhận');
     if(preg_match('/^([0-9]{1,6}(?:[.,][0-9]{1,2})?)\s*(?:CNY|RMB|元|¥)?$/iuD',$raw,$matches)){
         $fen=(int)round((float)str_replace(',','.',$matches[1])*100);
         $text=number_format($fen/100,2,',','.').' CNY ≈ '.money(intdiv($fen*$settings['rate']+50,100));
     }
+    if(preg_match('/^(?:[0-9]+(?:[.,][0-9]+)?(?:\s*(?:CNY|RMB|元|¥))?|Miễn phí)$/iuD',$raw))$text='Đã xác nhận · '.$text;
     echo '<p class="cn-freight">Ship nội địa Trung Quốc · <b>'.$text.'</b><small>Tham khảo, chưa cộng vào tổng đơn.</small></p>';
 }
 function quoteFacts($p,$meta=[],$showSource=true){
     $info=productFacts($p);
     $missing=[];$facts='';
     foreach(['shop'=>'Shop nguồn','origin'=>'Nơi gửi','moq'=>'MOQ tối thiểu'] as $key=>$label){
+        if(!empty($info[$key.'_vi']))$info[$key]=$info[$key.'_vi'];
         if(($info[$key]??'')==='')$missing[]=$label;
-        else $facts.='<div><dt>'.$label.'</dt><dd>'.h(shopText($info[$key],'Đã có dữ liệu gốc · chờ shop dịch')).'</dd></div>';
+        else{
+            $text=empty($GLOBALS['admin'])&&preg_match('/\p{sc=Han}/u',$info[$key])?'Đã có dữ liệu gốc · chờ shop dịch':shopText($info[$key],'Đã có dữ liệu gốc · chờ shop dịch');
+            $facts.='<div><dt>'.$label.'</dt><dd>'.h($text).'</dd></div>';
+        }
     }
     freightNote($info,$meta);
     if($facts)echo '<dl class="supplier">'.$facts.'</dl>';
@@ -109,7 +122,7 @@ function quoteSearch(){
     echo '<p>Tìm trong sản phẩm shop đã duyệt. Giá đã gồm phí dịch vụ. Tìm theo tên, shop, thẻ hoặc link. Ship nội địa nguồn chỉ để tham khảo.</p>
         <form method="get" class="search"><input type="hidden" name="p" value="quotes">
         <input aria-label="Từ khóa hoặc link" name="keyword" value="'.h($q).'" placeholder="Từ khóa hoặc link 1688" required><button>Tìm báo giá</button></form>';
-    if($q==='')return;
+    if($q===''||bgNumber($q))return;
     $link=preg_match('~^https?://~i',$q);
     if($link){
         try{$q=source($q);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
@@ -119,10 +132,10 @@ function quoteSearch(){
         foreach(sql('SELECT * FROM mz_products WHERE active=1 ORDER BY id DESC') as $item){
             if(internalDisplayItem($item))continue;
             if($item['source']===$q)$rows[]=$item;
-            elseif($identity!==''&&count($related)<20&&listingIdentity($item['source'])===$identity)$related[]=$item;
-            if(count($rows)===20)break;
+            elseif($identity!==''&&count($related)<30&&listingIdentity($item['source'])===$identity)$related[]=$item;
+            if(count($rows)===30)break;
         }
-        $rows=array_slice(array_merge($rows,$related),0,20);
+        $rows=array_slice(array_merge($rows,$related),0,30);
     }else{
         $needle=searchKey($q);
         $ranked=[[],[],[],[]];
@@ -131,17 +144,17 @@ function quoteSearch(){
             $name=searchKey(shopText($item['title']));
             $pos=strpos($name,$needle);
             if($pos===false){
-                if(count($ranked[3])>=20)continue;
+                if(count($ranked[3])>=30)continue;
                 $info=productFacts($item);
-                $shop=searchKey(shopText($info['shop']??''));
+                $shop=searchKey(shopText($info['shop_vi']??$info['shop']??''));
                 $description=searchKey(shopText($info['description']??''));
-                if(!str_contains($shop,$needle)&&!str_contains($description,$needle))continue;
+                if(!str_contains($shop,$needle)&&!str_contains($description,$needle)&&!str_contains(searchKey(shopText($info['tags']??'')),$needle))continue;
                 $rank=3;
             }else $rank=$name===$needle?0:($pos===0?1:2);
-            if(count($ranked[$rank])<20)$ranked[$rank][]=$item;
-            if(count($ranked[0])===20)break;
+            if(count($ranked[$rank])<30)$ranked[$rank][]=$item;
+            if(count($ranked[0])===30)break;
         }
-        $rows=array_slice(array_merge(...$ranked),0,20);
+        $rows=array_slice(array_merge(...$ranked),0,30);
     }
     if(!$rows)echo '<p class="empty" role="status">Không tìm thấy sản phẩm phù hợp. Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
     foreach($rows as $p){
@@ -150,21 +163,36 @@ function quoteSearch(){
         echo '</article>';
     }
 }
+function bgNumber($text){
+    return preg_match('/^BG[- ]?([1-9][0-9]{0,17})$/iD',trim($text),$match)?(int)$match[1]:0;
+}
 function linkRows($admin,$owner,$pending,$q,$asc){
-    $rows=sql('SELECT * FROM mz_links '.($admin?'':'WHERE owner=?').' ORDER BY id '.($asc?'ASC':'DESC'),$admin?[]:[$owner]);
+    $filters=$admin?[]:['owner=?'];$args=$admin?[]:[$owner];
+    if($number=bgNumber($q)){$filters[]='id=?';$args[]=$number;$q='';}
+    elseif(!$admin&&$q!=='')return [];
+    $rows=sql('SELECT * FROM mz_links '.($filters?'WHERE '.implode(' AND ',$filters):'').' ORDER BY id '.($asc?'ASC':'DESC'),$args);
     $groups=[];
     foreach($rows as $r){
         $id=$r['id'];$url=$r['url'];$m=metaRow('link:'.$id);
         $p=null;
         if(isset($m['product_id']))$p=sql('SELECT * FROM mz_products WHERE id=?',[$m['product_id']])->fetch();
         $quoted=$p&&$m['expires']>=time()&&($admin||available($p));
+        if($quoted&&$admin&&!$p['active']){
+            $grant=metaRow('offer:'.$p['id'].':'.$r['owner']);
+            $quoted=($grant['expires']??0)>=time()&&hash_equals($grant['product']??'',hash('sha256',json_encode($p)));
+        }
+        if(!$quoted&&!empty($m['public_id'])){
+            $p=sql('SELECT * FROM mz_products WHERE id=? AND active=1',[$m['public_id']])->fetch();
+            $quoted=$p&&$p['source']===$m['public_source']&&!internalDisplayItem($p);
+        }
         if(!$quoted){
             $p=sql('SELECT * FROM mz_products WHERE '.(usingSqlite()?'':'BINARY ').'source=? '.($admin?'':'AND active=1').' ORDER BY active DESC,id DESC LIMIT 1',[$url])->fetch();
             $quoted=$p&&$p['active'];
         }
-        if($p&&sampleTitle($p['title'])){$p=null;$quoted=false;}
+        if($admin&&!$quoted&&!empty($m['draft_id']))$p=sql('SELECT * FROM mz_products WHERE id=?',[$m['draft_id']])->fetch();
+        if($p&&internalDisplayItem($p)){$p=null;$quoted=false;}
         if($pending&&$quoted)continue;
-        if($q!==''&&!str_contains(searchKey('BG-'.$id.' '.$url.' '.implode(' ',$m)),searchKey($q)))continue;
+        if($q!==''&&!str_contains(searchKey('BG-'.$id.' '.$url.' '.implode(' ',array_filter($m,'is_scalar'))),searchKey($q)))continue;
         $key=$admin?$url.'|'.(int)$quoted.($quoted?'|'.$p['id']:''):$id;
         if(!isset($groups[$key]))$groups[$key]=['latest'=>$id,'url'=>$url,'product'=>$p,'quoted'=>$quoted,'meta'=>$m,'rows'=>[]];
         $groups[$key]['rows'][]=[$r,$m];
@@ -173,13 +201,19 @@ function linkRows($admin,$owner,$pending,$q,$asc){
 }
 function requestInfo($r,$m,$admin){
     $id=$r['id'];
+    if(!$admin)echo '<a class="link-action" href="/?p=links&amp;q=BG-'.(int)$id.'">BG-'.(int)$id.'</a>';
     echo '<details><summary>BG-'.$id.' · '.h(vietnamTime($r['created'])).' · SL&nbsp;'.(int)($m['qty']??1).'</summary>';
     echo '<p>'.h(implode(' · ',array_filter([$m['client']??'', $admin?($m['phone']??''):maskPhone($m['phone']??''),$m['zalo']??'',$m['model']??'',$m['note']??'']))).'</p>';
-    echo '<p>Hạn xử lý: '.h(($m['deadline']??'')?:'Chờ shop xác nhận').'</p>';
+    if(!empty($m['query']))echo '<p>Từ khóa: '.h($m['query']).'</p>';
+    if(isset($m['zalo_snapshot'])){
+        $snap=$m['zalo_snapshot'];
+        if(!internalDisplayItem($snap))echo '<p>Zalo mô phỏng · '.h($snap['title']).' × '.(int)$m['qty'].' · '.money($snap['unit']*$m['qty']).'</p>';
+    }elseif(!empty($m['zalo']))echo '<p>Zalo mô phỏng · Không gửi tin.</p>';
+    if(!empty($m['deadline']))echo '<p>Hạn xử lý: '.h($m['deadline']).'</p>';
     if($admin){
         form('assign');hidden('request',$id);field('staff','Phụ trách',$m['staff']??'','text',false);field('deadline','Hạn xử lý (giờ VN)',$m['deadline']??'','datetime-local',false);
         echo '<button>Lưu phân công</button></form>';
-        echo '<a class="btn" href="/admin/?p=products&amp;request='.$id.'&amp;url='.rawurlencode($r['url']).'">Báo riêng BG-'.$id.'</a>';
+        echo '<a class="btn" href="/admin/?p=products&amp;request='.$id.'&amp;url='.rawurlencode(sourceCandidate($r['url'])?$r['url']:'').'">Báo riêng BG-'.$id.'</a>';
     }
     echo '</details>';
 }

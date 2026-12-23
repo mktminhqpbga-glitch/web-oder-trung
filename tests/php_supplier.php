@@ -32,3 +32,7 @@ foreach([
 if(!sampleBanner('TEST 02')||!sampleTitle('TEST/Balo')||!sampleTitle('TEST')||sampleTitle('Balo đi học')||!sampleBanner('TEST/Balo'))
     throw new RuntimeException('Unexpected sample classification');
 echo "PASS eight item identity cases and five sample classifications\n";
+foreach(['https://via.placeholder.com/150','https://placehold.co/300x200','https://picsum.photos/200','https://img.example.com/placeholder.webp'] as $image){
+    if(mediaUrl($image))throw new RuntimeException('Sample image accepted');
+}
+echo "PASS four placeholder URL cases\n";

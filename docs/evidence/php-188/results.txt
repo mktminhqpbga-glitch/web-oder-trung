@@ -1,0 +1,110 @@
+043505ad6078c550d8be5490ad5a47af56298970af225a10657dacc9ca4deb0c  MooZ-InfinityFree.zip
+PASS PHP lint, ZIP CRC, release 1.8.8 13 feed files match SHA-256 and ZIP
+PASS six supplier descriptions and four URL checks
+PASS eight item identity cases and five sample classifications
+PASS four placeholder URL cases
+PASS Khách 50 PHP entries referenced
+PASS Admin 20 PHP entries referenced
+PASS Khối Admin 22 PHP entries referenced
+PASS 39 Admin view keys referenced
+PASS quote pilot screen names referenced (document coverage only)
+PASS 144 ZIP price/deposit cases vs mooz-test qTotals, deposit/later/full due
+
+python tests/php_host188.py MooZ-InfinityFree.zip /tmp/final188/php_host188
+PASS 1.8.5 real JSON installer, 4 catalog photos, 16 mobile URLs, buyer/Admin 0/16
+PASS 1.8.8 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants
+PASS automatic BG-16 decoded on touch Chromium 390x844 for owner and Admin
+PASS exact BG lookup both paths, no cross-owner link, guest denied inventory
+PASS missing reference, absent approved source and missing image remain empty
+PASS pending translation -> reviewed shop and origin, owner only, source freight confirmed as reference
+PASS order BG-16, 7350 + 12000 + 8000 = 27350, due 13675, stale/duplicate denied, correction 15350, both roles
+PASS legacy banner A -> B, publish C, restore A, undo C, one cover, admin logs persist through 1.8.5 rollback/re-upgrade
+PASS seven inventory actions linked
+PASS duplicate identical photo retained, conflicting photos withheld for Admin review
+
+python tests/php_banner187.py MooZ-InfinityFree.zip /tmp/final188/php_banner187
+PASS 1366 slow hero 1600ms, load and failure shift 0, repeated URL reduced to one secondary
+PASS 390 slow hero 1600ms, load and failure shift 0, repeated URL reduced to one secondary
+PASS distinct retained, missing and broken secondaries omitted, quote and home report failed image
+
+python tests/php_pilot186.py MooZ-InfinityFree.zip /tmp/final188/php_pilot186
+PASS guest keyword, duplicate BG, privacy, manual 1688 draft, review, publish, keyword linked
+PASS tag, mobile equivalent, supplier, platform filters
+PASS simulated Zalo BG owner, price snapshot, MOQ, duplicate, no cross-account chat
+PASS manual edit invalidates old form and reloaded stale cart while preserving Zalo snapshot
+PASS 3 x (5250 + 263) = 16539, simulated 8270 -> 16539, paid stays zero, inventory
+
+python tests/php_boundaries186.py MooZ-InfinityFree.zip /tmp/final188/php_boundaries186
+PASS missing CSRF 403 and guest product write denied
+PASS 32 publications retain last 30 journal entries, undo to previous public value
+PASS 30 of 32 approved matches, ascending and descending prices
+PASS private keyword quote, wrong owner BG cannot attach to public product
+
+python tests/php_flow185.py MooZ-InfinityFree.zip /tmp/final188/php_flow185
+PASS numbered TEST banner blocked
+PASS mobile accounts, same link, private chat, quote replacement, stale checkout, MOQ
+deposit zero selection posts, single submit, replay count 1
+later zero selection posts, single submit, replay count 2
+full zero selection posts, single submit, replay count 3
+Direct cross-owner code blocked, ship edit, deposit, cancel, restore, reject, full, note privacy OK
+PASS buyer/admin Đã đặt
+PASS buyer/admin Xác nhận đơn hoặc cọc
+PASS buyer/admin Shop đã đặt
+PASS buyer/admin Hàng về kho
+PASS buyer/admin Đang giao
+PASS buyer/admin Đã giao
+PASS catalog, title, shop, tag, exact/mobile link, origin, MOQ and freight
+
+python tests/php_release183.py MooZ-InfinityFree.zip /tmp/final188/php_release183
+PASS 1.8.2 reproduced 0/16 pending images
+PASS 12/16 via unambiguous mobile offer IDs after upgrade
+PASS 4/4 submitted by reference, pending customer tab updated without reload
+PASS 16/16 buyer and 16/16 Admin, including BG-16, exact decoded bytes, no price grants
+PASS stale upload rejected, failed batch rolled back, demo excluded and four catalog cards retained
+PASS release seed scan, visible text/attributes and sample publishing guard
+
+python tests/php_ui184.py MooZ-InfinityFree.zip /tmp/final188/php_ui184
+PASS internal products blocked on checkout replay and direct add
+PASS old-cart 1366 / 390
+PASS category, query, quote search, direct detail and stale cart presentation
+PASS shop 1366 / 390
+PASS guide 1366 / 390
+PASS cards 1366 / 390
+PASS detail 1366 / 390
+PASS cart 1366 / 390
+PASS order 1366 / 390
+PASS quote 1366 / 390
+PASS chat 1366 / 390
+PASS admin-orders 1366 / 390
+PASS admin-list 1366 / 390
+PASS admin-products 1366 / 390
+PASS admin-inventory 1366 / 390
+PASS admin-ai 1366 / 390
+PASS admin-logo 1366 / 390
+PASS admin-content 1366 / 390
+PASS admin-banners 1366 / 390
+PASS admin-links 1366 / 390
+PASS admin-settings 1366 / 390
+PASS admin-chat 1366 / 390
+
+python tests/php_upgrade185.py MooZ-InfinityFree.zip /tmp/final188/php_upgrade185
+PASS 1.8.5 -> 1.8.8 config and encrypted JSON byte-identical, customer link retained
+Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock
+Outdated raw branch ignored, API version pinned to head commit, content digest checked
+Latest after check, reload and install, new version unlocks install OK
+4 private history rows, failures, install, rollback, auto and manual cleanup, unknown files and backup retained OK
+Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.
+
+python tests/php_sections175.py MooZ-InfinityFree.zip /tmp/final188/php_sections175
+PASS 4 isolated journals and revision summaries, announcement undo retains logo
+
+python tests/php_release171.py MooZ-InfinityFree.zip /tmp/final188/php_release171
+Logo upload, separate contact and warehouse, rollback OK
+Broken HTTPS fallback, file chooser uploads slots 2/3, reload and publish, one unique 1000px banner OK
+Touch menu, keyword, tracked 1688 link, image, shop, MOQ, freight, single-line price and unknown fallback OK
+Remaining after deposit 5512 visible on initial cart, full badge, touch order detail OK
+
+python tests/php_release172.py MooZ-InfinityFree.zip /tmp/final188/php_release172
+Two independent contexts: publish visible on next GET, actor/time private, draft private, one click undo preserves draft OK
+JS disabled: true multipart upload via PHP slots 2+3, both saved, public duplicates of hero omitted
+Incomplete quote -> admin upload and supplier facts -> refreshed customer sees decoded photo, shop, origin, MOQ and freight OK
