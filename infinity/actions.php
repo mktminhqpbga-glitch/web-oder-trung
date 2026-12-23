@@ -42,6 +42,12 @@ if($admin){
         check($values[0]!=='');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         $db->beginTransaction();
+        $upload=mediaFile('product_file','pic:');
+        if($upload)$values[2]=$upload;
+        elseif(!$pic&&num('id')&&!isset($_POST['remove_photo'])){
+            $old=sql('SELECT photo FROM mz_products WHERE id=?',[num('id')])->fetchColumn();
+            if(is_string($old)&&str_starts_with($old,'pic:'))$values[2]=$old;
+        }
         // A private quote must never overwrite a public listing or another buyer’s quote.
         $id=$send?0:num('id');
         if($id)sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);

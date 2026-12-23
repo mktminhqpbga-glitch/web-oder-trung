@@ -154,7 +154,7 @@ root.querySelectorAll('main img').forEach(image => {
         image.addEventListener('load', () => image.classList.remove('loading'), {once:true});
     }
     const fallback = () => {
-        if (!image.isConnected || image.closest(".studio")) return;
+        if (!image.isConnected || image.id==="item-preview" || image.closest(".studio")) return;
         if (image.matches('.cover,.secondary-cover') && !image.dataset.retry) {
             image.dataset.retry = '1';
             image.src = new URL('hero.webp', document.querySelector('link[rel=stylesheet]').href).href;
@@ -232,7 +232,7 @@ document.addEventListener('submit', event => {
     const form = event.target;
     const button = event.submitter;
     const action = form.elements.namedItem('action')?.value;
-    if (!button || !['advance','manage','forget','remove','release'].includes(action) && button.value !== 'undo') return;
+    if (!button || !['advance','manage','forget','remove','release'].includes(action)) return;
     if (action === 'release' && !['rollback','clean'].includes(button.value)) return;
     if (form.dataset.approved) { delete form.dataset.approved; return; }
     event.preventDefault();
@@ -307,18 +307,24 @@ document.querySelectorAll('.slide').forEach(slide=>{
         catch{link.href='#';}
     };
     field('photo').oninput=()=>{
-        get('.upload-draft').hidden=true;file.value='';file.setCustomValidity('');field('keep').value='';field('upload').value='';get('.crop').hidden=true;
+        file.value='';file.setCustomValidity('');field('keep').value='';field('upload').value='';get('.crop').hidden=true;
         const url=field('photo').value.trim();
         image.src=url.startsWith('https://')?url:image.dataset.default;
         note.textContent=url?'Ảnh từ URL':'Ảnh bìa MooZ mặc định';
     };
     get('.clear-image').onclick=()=>{field('photo').value='';field('photo').oninput();};
+    get('.pick-photo').hidden=false;
     get('.pick-photo').onclick=()=>file.click();
+    file.form.addEventListener('formdata',e=>{
+        if(field('upload').value)e.formData.delete(file.name);
+    });
     file.onchange=async()=>{
         if(!file.files.length)return;
         file.setCustomValidity('Chờ xử lý ảnh.');
         try{
-            const bitmap=await createImageBitmap(file.files[0]);
+            const chosen=file.files[0];
+            const bitmap=await createImageBitmap(chosen);
+            if(chosen!==file.files[0])return;
             const canvas=document.createElement('canvas');
             canvas.width=1000;canvas.height=500;
             const crop=()=>{
@@ -333,7 +339,14 @@ document.querySelectorAll('.slide').forEach(slide=>{
             get('.crop').hidden=false;zoom.value=1;
             zoom.oninput=()=>{try{crop();}catch{file.setCustomValidity('Chọn ảnh nhỏ hơn.');}};
             crop();
-        }catch{note.textContent='Chọn ảnh khác hoặc dùng URL HTTPS.';file.setCustomValidity(note.textContent);}
+        }catch{
+            field('upload').value='';
+            get('.crop').hidden=true;
+            if(file.files[0]?.size<=350000){
+                image.src=URL.createObjectURL(file.files[0]);
+                file.setCustomValidity('');note.textContent='Dùng tệp gốc, không cắt ảnh.';
+            }else{note.textContent='Chọn ảnh dưới 350 KB hoặc dùng URL HTTPS.';file.setCustomValidity(note.textContent);}
+        }
     };
 });
 const logoFile=document.querySelector('#logo-file');
@@ -371,4 +384,18 @@ if(logoFile){
             show(data);logoFile.setCustomValidity('');
         }catch{logoFile.setCustomValidity('Chọn logo PNG, JPEG hoặc WebP nhỏ hơn.');logoFile.reportValidity();}
     };
+}
+const productFile=document.querySelector('input[name=product_file]');
+if(productFile){
+    const preview=document.querySelector('#item-preview');
+    const url=productFile.form.elements.photo;
+    const refreshPreview=()=>{
+        const file=productFile.files[0];
+        productFile.setCustomValidity(file?.size>350000?'Ảnh tối đa 350 KB.':'');
+        const src=file?URL.createObjectURL(file):(url.value.startsWith('https://')?url.value:'');
+        preview.hidden=!src;
+        if(src)preview.src=src;
+    };
+    productFile.onchange=refreshPreview;
+    url.oninput=refreshPreview;
 }

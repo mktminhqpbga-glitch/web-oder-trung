@@ -91,3 +91,7 @@ Hiển thị hình xem trước cạnh nội dung trên màn hình rộng và ph
 ## Báo giá và nội dung 1.7.1
 
 Thẻ báo giá giữ giá VND trên một dòng. Trên điện thoại, đưa dòng quy đổi và phí xuống dưới ảnh. Đặt thông tin nhà cung cấp thành hai cột có nhãn. Tránh dùng số 0 để thay thông tin chưa xác nhận. Phân biệt lựa chọn thanh toán và khoản thực thu. Hiển thị ảnh bìa mặc định trong lúc chờ ảnh mạng. Đặt nút chọn tệp ngay dưới ảnh xem trước.
+
+## Phiên bản 1.7.2
+
+Đặt phiên bản công khai và thao tác gần nhất ngay trên biểu mẫu. Chỉ hiển thị nút quay lại khi có bản trước. Tách nút này khỏi biểu mẫu chỉnh sửa để tệp đang chọn và dữ liệu chưa lưu không gửi kèm. Tách nháp Banner và Nội dung. Đặt vùng chọn tệp ngay dưới ảnh xem trước. Với thẻ báo giá, ghi rõ thiếu ảnh và nhóm thông tin cần xác minh thành một dòng. Không dùng ảnh bìa làm ảnh thay thế sản phẩm.

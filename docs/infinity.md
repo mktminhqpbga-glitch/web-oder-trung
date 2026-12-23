@@ -1,6 +1,15 @@
-# MooZ PHP 1.7.1 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.7.2 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Nâng từ 1.7.1 lên 1.7.2
+
+Sao lưu trước khi dùng /admin/updates/. Kiểm tra nhãn phiên bản sau khi cập nhật.
+
+- Trong /admin/?p=banners chọn tệp bên dưới khung ảnh từng vị trí, kiểm tra xem trước, lưu nháp rồi xuất bản. Khi JavaScript tắt vẫn tải được tệp gốc JPEG, PNG hoặc WebP tối đa 350 KB và 16 megapixel bằng multipart. Ảnh gốc không được xóa metadata, nên loại bỏ thông tin vị trí trước khi tải. Ảnh được lưu trong kho dữ liệu hosting. Xem trước trực tiếp và cắt ảnh cần JavaScript.
+- /admin/?p=content và Banner tách riêng nháp, xuất bản và quay lại. Quay lại áp dụng ngay cho mục đang xem và giữ bản nháp đã lưu. Thay đổi chưa lưu trên form sẽ mất khi chuyển trang. Lịch sử chung có người sửa, hành động và giờ Việt Nam. Không dựng lại lịch sử chưa được ghi. Khách thấy bản mới ở lần tải trang tiếp theo.
+- /admin/?p=products nhận URL hoặc tệp ảnh tối đa 350 KB. Tệp được ưu tiên nếu nhập cả hai. Nhập thông tin nhà cung cấp đã kiểm chứng rồi lưu. Dữ liệu cũ thiếu thông tin cần shop bổ sung. Với báo giá riêng, gửi lại theo đúng yêu cầu nếu đổi sản phẩm. Ship nội địa và MOQ là thông tin tham khảo.
+- [Kiểm kê mooz-test](mooz-test-compare.md) · [Log thử](evidence/php-172.txt). Chạy python tests/php_release172.py MooZ-InfinityFree.zip /tmp/mooz172 với PHP 8.4, Chromium và Playwright.
 
 ## Từ 1.7.0 lên 1.7.1
 
@@ -9,7 +18,7 @@ Sao lưu trước khi vào /admin/updates/ và chọn Cập nhật từ GitHub. 
 - /?p=quotes nhận từ khóa hoặc link. Tìm trong sản phẩm đã duyệt, có nút mở tìm kiếm 1688. Không tự lấy dữ liệu từ sàn. Link chưa khớp được điền sẵn vào form, khách cần bấm Gửi link. Thông tin shop, MOQ, nơi gửi và ship nội địa do shop xác nhận trong Sản phẩm. Ship nội địa là thông tin tham khảo, không tự cộng vào đơn.
 - Giỏ hiển thị số còn lại sau cọc cho cả ba lựa chọn. Đơn hàng có nhãn phương thức riêng với trạng thái thu tiền. Xem chi tiết đơn để mở một đơn theo mã và tài khoản.
 - /admin/?p=banners → Chọn ảnh tải lên → điều chỉnh cắt → Tải lên hosting và lưu nháp → Xuất bản. Ảnh WebP được lưu trong kho dữ liệu của shop. Không cần FTP. Ảnh bìa mặc định được nhúng vào CSS trong gói phát hành, dùng khi đợi tải banner.
-- /admin/?p=content → chọn logo từ máy hoặc nhập URL, chỉnh riêng địa chỉ liên hệ và địa chỉ kho. Bấm Xuất bản và kiểm tra lịch sử bên dưới. Quay lại bản trước cần xác nhận để tránh ghi đè bản nháp ngoài ý muốn.
+- /admin/?p=content → chọn logo từ máy hoặc nhập URL, chỉnh riêng địa chỉ liên hệ và địa chỉ kho. Bấm Xuất bản và kiểm tra lịch sử bên dưới. Từ 1.7.2, nút quay lại nội dung có hiệu lực ngay.
 
 Kiểm tra bằng python tests/php_release171.py MooZ-InfinityFree.zip /tmp/mooz171 với Chromium, Playwright và PHP 8.4. [Kết quả thử cục bộ](evidence/php-171.txt).
 
@@ -19,7 +28,7 @@ Tạm dừng nhận đơn và sao lưu config.php, dữ liệu, mã và con tr�
 
 **Banner và nội dung.** Vào /admin/?p=banners để xem ảnh bìa hiện hành, đổi URL HTTPS hoặc chọn ảnh và chỉnh phóng. Trình duyệt cần JavaScript và WebP để cắt ảnh 1000 × 500, tối đa 65 KB sau nén. Nếu ảnh quá lớn, chọn ảnh ít chi tiết hơn hoặc dùng URL. Kéo tay nắm hoặc bấm mũi tên. Banner bật đầu tiên làm bìa, các banner tiếp theo hiển thị dưới dạng thẻ. Hai nút xem trước đổi chiều rộng và tỷ lệ minh họa. Kiểm tra cả đường dẫn nút trước khi xuất bản.
 
-Nội dung ở /admin/?p=content và Banner dùng chung bản nháp. Lưu nháp từng trang trước khi chuyển trang. Xuất bản áp dụng cả hai, quay lại phục hồi lần xuất bản liền trước và thay bản nháp. Lịch sử nội bộ lưu 20 thao tác gần nhất kèm người sửa và giờ Việt Nam. Tỷ giá và phí tiếp tục nằm ở Cấu hình, có hiệu lực khi lưu và dùng chung cho giá công khai lẫn giỏ. Đơn đã chốt có bảng giá riêng.
+Từ 1.7.2 nội dung và banner có nháp riêng. Lịch sử nội bộ lưu 20 thao tác gần nhất kèm người sửa và giờ Việt Nam. Tỷ giá và phí tiếp tục nằm ở Cấu hình, có hiệu lực khi lưu và dùng chung cho giá công khai lẫn giỏ. Đơn đã chốt có bảng giá riêng.
 
 **Báo giá và đơn.** Tìm trong danh mục đã duyệt hoặc mở tìm kiếm ngoài trên 1688. Không tự lấy thông tin sàn. Ở Link khách, mở mã BG, chọn Báo riêng, kiểm tra nguồn và gửi báo giá. Mỗi báo giá riêng tạo sản phẩm ẩn gắn với yêu cầu có thời hạn. Đăng bán qua Lưu sản phẩm sẽ công khai. Zalo chỉ tạo tin chat thử, QR chỉ chứa văn bản TEST. Trả sau thu khi nhận, cọc làm tròn lên đến đồng và trả đủ yêu cầu toàn bộ ngay. Đổi lựa chọn chỉ cập nhật dự kiến. Chỉ nút Chốt đơn xác nhận đơn. Tạo mã khôi phục trước tại Hồ sơ và cất riêng.
 
@@ -60,7 +69,7 @@ Vào /admin/ để xem tổng giá trị đơn đã đặt (chưa đối soát t
 
 **Phát hành cho người viết mã.** PHP hỏi GitHub API lấy commit main rồi đọc hosting/php-release.json theo commit đó qua HTTPS. Nếu chỉ đọc được nhánh dự phòng thì chưa thể xác nhận commit mới nhất. Chỉ người tin cậy được ghi vào main. Nên bật bảo vệ nhánh và yêu cầu duyệt mã. SHA-256 trong cùng gói kiểm tra toàn vẹn file, không phải chữ ký độc lập. Khi phát hành, tăng phiên bản x.y.z trong infinity/version.txt và cập nhật thông tin trình cài, chạy python3 hosting/package_php.py, kiểm thử rồi đẩy ZIP, mã PHP và file phát hành lên main cùng commit. Chỉ thay mã trong danh sách cho phép. Thay đổi loader index.php, .htaccess, điểm vào admin/install, cấu trúc kho dữ liệu không tương thích hoặc định dạng gói cần quy trình riêng. Không nhận đường dẫn hay nội dung PHP qua trình duyệt. Không cần token GitHub cho repo công khai. Giới hạn 1,5 MB cho gói JSON.
 
-[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-170.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.7.2 trong test là giả lập cục bộ.
+[Ảnh giao diện](evidence/php-updates.png) · [Log kiểm thử](evidence/php-170.txt). Chạy python tests/infinity.py upgrade php /đường/dẫn/bản-1.4.0.zip. Bản 1.7.3 trong test là giả lập cục bộ.
 
 ## Nâng cấp 1.3.0 lên 1.4.0
 
@@ -77,7 +86,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.1. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.7.2. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

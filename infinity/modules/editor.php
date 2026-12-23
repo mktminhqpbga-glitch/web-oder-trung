@@ -37,6 +37,23 @@ function slideInput($id,$key,$max=250){
     check(is_string($v)&&strlen($v)<=$max,'Thông tin banner quá dài.');
     return trim($v);
 }
+// File bytes never become executable files or use the client-supplied filename.
+function mediaFile($name,$prefix='img:'){
+    $f=$_FILES[$name]??null;
+    if(!$f||$f['error']===UPLOAD_ERR_NO_FILE)return '';
+    check($f['error']===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name']),'Không nhận được ảnh. Kiểm tra giới hạn tải lên.');
+    check($f['size']<=350000,'Chọn ảnh dưới 350 KB hoặc bật JavaScript để nén ảnh.');
+    $raw=file_get_contents($f['tmp_name']);
+    $info=@getimagesizefromstring($raw);
+    check($info&&in_array($info['mime'],['image/webp','image/jpeg','image/png'],true)
+        &&$info[0]*$info[1]<=16000000,'Ảnh cần là JPEG, PNG hoặc WebP hợp lệ, tối đa 16 megapixel.');
+    $key=$prefix.hash('sha256',$raw);
+    putMeta($key,['src'=>'data:'.$info['mime'].';base64,'.base64_encode($raw)]);
+    return $key;
+}
+function productImage($src){
+    return str_starts_with($src,'pic:')?(metaRow($src)['src']??''):$src;
+}
 function uploadedImage($upload){
     check(str_starts_with($upload,'data:image/webp;base64,'),'Ảnh cần định dạng WebP.');
     $bytes=base64_decode(substr($upload,23),true);
@@ -44,6 +61,21 @@ function uploadedImage($upload){
     $id='img:'.hash('sha256',$bytes);
     putMeta($id,['src'=>$upload]);
     return $id;
+}
+function sectionData($data,$banner){
+    return $banner?['slides'=>$data['slides']]:array_diff_key($data,['slides'=>true]);
+}
+function contentVersions($state,$live){
+    // Split existing shared snapshots on first use, preserving both sets of edits.
+    foreach(['draft','previous'] as $key){
+        if(!isset($state[$key]))continue;
+        foreach(['banners','content'] as $section){
+            $part=sectionData($state[$key],$section==='banners');
+            if($part!==sectionData($live,$section==='banners'))$state[$section][$key]=$part;
+        }
+        unset($state[$key]);
+    }
+    return $state;
 }
 function saveContent(){
     global $db,$tab;
@@ -53,11 +85,12 @@ function saveContent(){
     $state=metaRow('storefront',true);
     check(val('rev')===(string)($state['rev']??0),'Có thay đổi mới. Tải lại trước khi lưu.');
     $live=$state['published']??initialContent();
-    $data=$state['draft']??$live;
+    $state=contentVersions($state,$live);
+    $data=($state[$tab]['draft']??[])+$live;
     $state['history']??=[];
     if($mode==='undo'){
-        check(!empty($state['previous']));
-        $data=$state['previous'];
+        check(!empty($state[$tab]['previous']));
+        $data=$state[$tab]['previous']+$live;
     }elseif(!$isBanner){
         $previousLogo=$data['logo'];
         foreach(contentFields() as $key=>$label)$data[$key]=val($key,800);
@@ -79,29 +112,33 @@ function saveContent(){
             $upload=slideInput($id,'upload',100000);
             if($upload!==''){
                 $photo=uploadedImage($upload);
+            }elseif($file=mediaFile('banner_'.$id)){
+                $photo=$file;
             }elseif(!$photo&&slideInput($id,'keep')){
-                foreach(($state['draft']??$live)['slides'] as $old)if($old['id']===$id&&str_starts_with($old['photo'],'img:'))$photo=$old['photo'];
+                foreach(($state[$tab]['draft']??$live)['slides'] as $old)if($old['id']===$id&&str_starts_with($old['photo'],'img:'))$photo=$old['photo'];
             }else check(!$photo||(str_starts_with($photo,'https://')&&filter_var($photo,FILTER_VALIDATE_URL)),'Ảnh cần URL HTTPS.');
             $row['photo']=$photo;
             check(!$row['enabled']||$row['headline']!=='','Nhập tiêu đề cho banner được bật.');
             $data['slides'][]=$row;
         }
     }
-    if($mode==='draft')$state['draft']=$data;
+    if($mode==='draft')$state[$tab]['draft']=sectionData($data,$isBanner);
     else{
-        $state['previous']=$live;
+        $state[$tab]['previous']=sectionData($live,$isBanner);
         $state['published']=$data;
-        unset($state['draft']);
+        if($mode!=='undo')unset($state[$tab]['draft']);
     }
     $label=['draft'=>'Lưu nháp','publish'=>'Xuất bản','undo'=>'Quay lại'][$mode];
     $state['rev']=($state['rev']??0)+1;
-    array_unshift($state['history'],auditStamp().' · '.$label.' · '.($isBanner?'Banner':'Nội dung'));
+    if($mode!=='draft')$state['liveRev']=$state['rev'];
+    array_unshift($state['history'],'#'.$state['rev'].' · '.auditStamp().' · '.$label.' · '.($isBanner?'Banner':'Nội dung'));
     $state['history']=array_slice($state['history'],0,20);
     putMeta('storefront',$state);
     $keep=[];
-    foreach(['published','previous','draft'] as $part){
-        $keep[]=$state[$part]['logo']??'';
-        foreach($state[$part]['slides']??[] as $s)$keep[]=$s['photo'];
+    foreach([$state['published']??$live,$state['banners']['previous']??[],$state['content']['previous']??[],
+        $state['banners']['draft']??[],$state['content']['draft']??[]] as $part){
+        $keep[]=$part['logo']??'';
+        foreach($part['slides']??[] as $s)$keep[]=$s['photo'];
     }
     foreach(sql("SELECT k FROM mz_meta WHERE k LIKE 'img:%'")->fetchAll(PDO::FETCH_COLUMN) as $k)
         if(!in_array($k,$keep,true))sql('DELETE FROM mz_meta WHERE k=?',[$k]);
@@ -110,11 +147,17 @@ function saveContent(){
 }
 function contentEditor(){
     global $contentState,$public,$tab;
-    $b=$tab==='banners';$data=$contentState['draft']??$public;
+    $b=$tab==='banners';$contentState=contentVersions($contentState,$public);
+    $data=($contentState[$tab]['draft']??[])+$public;
     $data+=array_fill_keys(array_keys(contentFields()),'');
     echo '<div class="heading"><h1>'.($b?'Banner trang chủ':'Nội dung cửa hàng').'</h1><a class="link-action" href="/admin/?p='.($b?'content':'banners').'">'.($b?'Nội dung cửa hàng':'Banner trang chủ').' →</a></div>';
-    echo '<p>'.(isset($contentState['draft'])?'Đang sửa bản nháp. ':'').'Xuất bản áp dụng cả banner và nội dung đã lưu nháp. Lịch sử chỉ dành cho shop.</p>';
-    echo '<form method="post" class="studio">';
+    echo '<p>'.(isset($contentState[$tab]['draft'])?'Đang sửa bản nháp. ':'').'Xuất bản và quay lại chỉ áp dụng cho mục này. Lịch sử chỉ dành cho shop.</p>';
+    echo '<section class="revision"><div><b>Đang công khai · v'.(int)($contentState['liveRev']??0).'</b><p>'.h($contentState['history'][0]??'Chưa có thao tác được ghi nhận. Lưu nháp hoặc xuất bản để bắt đầu lịch sử.').'</p><a href="#journal">Xem lịch sử ↓</a></div>';
+    if(isset($contentState[$tab]['previous'])){
+        form('content');hidden('rev',$contentState['rev']);
+        echo '<button name="mode" value="undo">Quay lại bản trước</button></form>';
+    }else echo '<small>Chưa có bản trước để khôi phục.</small>';
+    echo '</section><form method="post" enctype="multipart/form-data" class="studio">';
     hidden('csrf',$_SESSION['csrf']);hidden('action','content');hidden('rev',$contentState['rev']??0);
     if($b){
         echo '<p class="sort-tip">Kéo ⠿ hoặc dùng ↑ ↓ để sắp xếp. Banner bật đầu tiên là ảnh bìa, các banner tiếp theo nằm dưới danh sách sản phẩm.</p><div class="slide-list">';
@@ -126,12 +169,12 @@ function contentEditor(){
             echo '<article class="slide" data-slide="'.$id.'"><div class="heading"><button class="drag" type="button" draggable="true" aria-label="Kéo banner '.$id.'">⠿</button><b>Banner '.$id.'</b><span class="pill '.($pos===false?'inactive':'live').'">'.h($status).'</span><button type="button" class="up" aria-label="Đưa lên '.$id.'">↑</button><button type="button" class="down" aria-label="Đưa xuống '.$id.'">↓</button></div>';
             echo '<div class="studio-grid"><div><div class="device"><button type="button" class="light wide">Desktop</button> <button type="button" class="light narrow">Mobile 390px</button></div>';
             echo '<div class="sample"><img src="'.h($img).'" data-default="'.h(MOOZ_ASSETS.'/hero.webp').'" alt="Ảnh xem trước"><strong>'.h($s['headline']).'</strong><p>'.h($s['description']).'</p><a class="btn" href="'.h($s['target']).'" target="_blank" rel="noreferrer" '.(!$s['cta']?'hidden':'').'>'.h($s['cta']).'</a></div>';
-            echo '<small class="image-status">'.($s['photo']?'Ảnh đã chọn':'Ảnh bìa MooZ mặc định').'</small><button type="button" class="pick-photo">Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft" hidden>Tải lên hosting và lưu nháp</button></div><div>';
+            echo '<small class="image-status">'.($s['photo']?'Ảnh đã chọn':'Ảnh bìa MooZ mặc định').'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
             $prefix="slides[$id]";
             echo '<label class="toggle-line"><input type="checkbox" name="'.$prefix.'[enabled]" '.($s['enabled']?'checked':'').'> Hiển thị khi xuất bản</label>';
             foreach(['headline'=>'Tiêu đề','description'=>'Mô tả','cta'=>'Chữ trên nút','target'=>'Liên kết đích','photo'=>'URL ảnh HTTPS'] as $k=>$label)field($prefix."[$k]",$label,$k==='photo'&&str_starts_with($s[$k],'img:')?'':$s[$k],'text',false);
             hidden($prefix.'[upload]','');hidden($prefix.'[keep]','1');
-            echo '<label>Tải ảnh từ thiết bị<input type="file" accept="image/jpeg,image/png,image/webp"></label><div class="crop" hidden><label>Phóng và cắt giữa<input type="range" min="1" max="3" step=".05" value="1"></label></div><button type="button" class="light clear-image">Dùng ảnh mặc định</button></div></div></article>';
+            echo '<div class="crop" hidden><label>Phóng và cắt giữa<input type="range" min="1" max="3" step=".05" value="1"></label></div><button type="button" class="light clear-image">Dùng ảnh mặc định</button></div></div></article>';
         }
         echo '</div>';
     }else{
@@ -151,8 +194,9 @@ function contentEditor(){
         echo '</div></div></article>';
     }
     echo '<div class="publish"><button name="mode" value="draft">Lưu nháp</button> <button name="mode" value="publish">Xuất bản</button>';
-    if(isset($contentState['previous']))echo ' <button name="mode" value="undo" formnovalidate>Quay lại bản trước</button>';
-    echo '</div></form><details open><summary>Lịch sử chỉnh sửa nội bộ</summary>';
+
+    echo '</div></form><details id="journal" open><summary>Lịch sử chỉnh sửa nội bộ</summary>';
+    if(empty($contentState['history']))echo '<p>Chưa có lịch sử. Các thay đổi mới sẽ ghi người sửa và giờ Việt Nam.</p>';
     foreach($contentState['history']??[] as $log)echo '<p>'.h($log).'</p>';
     echo '</details>';
 }

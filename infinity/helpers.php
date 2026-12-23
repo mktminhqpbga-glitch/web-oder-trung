@@ -24,7 +24,7 @@ function basket($lock=false){
             $fen+=$p['fen']*$q;
         }
         $sum+=$amount;
-        $photos[$k]=$p["photo"]??"";
+        $photos[$k]=productImage($p["photo"]??"");
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
     }
@@ -37,12 +37,12 @@ function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h
 function listing($p){
     global $settings,$admin;
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].'">';
-    if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
+    if($p['photo'])echo '<img alt="" src="'.h(productImage($p['photo'])).'">';
     else productPlaceholder();
     echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b>';priceNote($p);echo '</a>';
     if(!$admin){
         echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'">+</button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
-        if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
+        if($p['photo'])echo '<img alt="" src="'.h(productImage($p['photo'])).'">';
         echo '<b>'.money(price($p,$settings)).'</b>';
         buyForm($p);
         echo '</dialog>';
