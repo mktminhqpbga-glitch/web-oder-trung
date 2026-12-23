@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(a,'admin/?p=banners')
         for i in (2,3):
             row=a.locator('[data-slide="'+str(i)+'"]')
-            row.locator('input[type=checkbox]').check()
+            row.locator('.toggle-line input[type=checkbox]').check()
             row.locator('[name$="[headline]"]').fill('TEST '+str(i))
             row.locator('[name$="[photo]"]').fill('https://img.invalid/broken.webp')
             expect(row.locator('.image-status')).to_contain_text('mặc định')

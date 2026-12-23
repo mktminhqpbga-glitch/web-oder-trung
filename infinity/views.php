@@ -70,7 +70,7 @@ if($admin&&$updates){
     echo '<div class="file-zone"><label>Ảnh sản phẩm · tối đa 350 KB<input type="file" name="product_file" accept="image/png,image/jpeg,image/webp"></label>';
     field('photo','Hoặc URL ảnh HTTPS',str_starts_with($photo,'pic:')?'':$photo,'url',false);
     echo '<img id="item-preview" alt="Xem trước ảnh sản phẩm" '.($photo?'src="'.h(productImage($photo)).'"':'hidden').'>';
-    if(str_starts_with($photo,'pic:'))echo '<label><input type="checkbox" name="remove_photo"> Bỏ ảnh đã tải khi lưu</label>';
+    if(str_starts_with($photo,'pic:'))echo '<small>Ảnh gốc trên hosting · '.h(substr($photo,4,12)).'</small><label><input type="checkbox" name="remove_photo"> Bỏ ảnh đã tải khi lưu</label>';
     echo '</div>';
     field('source','Link gốc',$p['source']??(is_string($_GET['url']??null)?$_GET['url']:''),'url',false);
     $req=(int)queryText('request');
@@ -269,7 +269,7 @@ if($admin&&$updates){
     $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
     $group=queryText('group');
     if(!isset($groups[$group]))$group='';
-    echo '<section class="discover">';
+    echo '<section class="discover" data-revision="'.(int)($contentState['liveRev']??0).'">';
     $photos=array_slice(array_filter($rows,fn($item)=>$item['photo']),0,5);
     if($cover){
         echo '<div class="cover-frame"><img class="cover" fetchpriority="high" src="'.h(slideUrl($cover['photo'])).'" alt=""><span>Đang tải ảnh…</span></div>';

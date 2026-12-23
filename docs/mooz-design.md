@@ -95,3 +95,7 @@ Thẻ báo giá giữ giá VND trên một dòng. Trên điện thoại, đưa d
 ## Phiên bản 1.7.2
 
 Đặt phiên bản công khai và thao tác gần nhất ngay trên biểu mẫu. Chỉ hiển thị nút quay lại khi có bản trước. Tách nút này khỏi biểu mẫu chỉnh sửa để tệp đang chọn và dữ liệu chưa lưu không gửi kèm. Tách nháp Banner và Nội dung. Đặt vùng chọn tệp ngay dưới ảnh xem trước. Với thẻ báo giá, ghi rõ thiếu ảnh và nhóm thông tin cần xác minh thành một dòng. Không dùng ảnh bìa làm ảnh thay thế sản phẩm.
+
+## 1.7.3
+
+Đặt tùy chọn giữ ảnh gốc và giới hạn tệp tại từng vị trí. Hiển thị mã ảnh đã lưu cạnh khung xem trước. Tránh tải lại trang chủ khi khách đang nhập liệu hoặc xem hộp thoại.

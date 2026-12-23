@@ -511,3 +511,5 @@ footer nav{flex-wrap:wrap;font-size:14px;gap:16px}
 .request .pending-photo svg{display:none}
 .request .pending-photo:after{content:"Chưa có ảnh";font-size:13px;text-align:center;line-height:1.3}
 @media(max-width:600px){.file-zone{padding:12px}.file-zone button{max-width:100%;font-size:14px}}
+.original-choice:not([hidden]){display:flex;align-items:center;gap:10px;padding-block:12px;font-weight:500}
+.file-zone small{overflow-wrap:anywhere}
