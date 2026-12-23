@@ -126,7 +126,7 @@ function quoteSearch(){
         }
         $rows=array_slice(array_merge(...$ranked),0,20);
     }
-    $rows=array_filter($rows,fn($item)=>!sampleTitle($item['title']));
+    $rows=array_filter($rows,fn($item)=>!internalDisplayItem($item));
     if(!$rows)echo '<p class="empty" role="status">Không tìm thấy sản phẩm phù hợp. Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
     foreach($rows as $p){
         echo '<article class="request offer">';

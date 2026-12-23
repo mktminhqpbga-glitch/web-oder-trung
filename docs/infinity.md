@@ -1,6 +1,16 @@
-# MooZ PHP 1.8.3 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.4 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.4 · Giao diện
+
+Trang chủ ghép banner và tìm kiếm trên desktop, đặt bộ lọc ở đầu danh mục. Thẻ giữ ảnh vuông và tên hai dòng. Trang chi tiết, báo giá, giỏ, đơn và Admin dùng chung cấp chữ, nhãn và nút. Trạng thái chờ có ảnh đặt mã yêu cầu cạnh ảnh. Nhãn “Nội bộ · TEST” giúp người bán nhận ra hàng mẫu trong Admin → Sản phẩm.
+
+Bản này chỉ thay đổi trình bày. Hàng có từ TEST đứng riêng trong tên, nhãn demo hoặc placeholder bị loại khỏi phần hiển thị cho khách. Khi giỏ cũ chứa hàng đó, trang giỏ yêu cầu bỏ món trước khi hiển thị lại tổng và biểu mẫu thanh toán. Không xóa dữ liệu. Quyền mua qua POST, bộ đếm giỏ và thống kê của cơ sở dữ liệu vẫn theo luồng hiện hữu. Không dùng bộ lọc hiển thị thay cho kiểm soát truy cập. Hãy để hàng nội bộ ở trạng thái nháp.
+
+Sao lưu cấu hình, khóa và dữ liệu. Mở Admin → Cập nhật, kiểm tra phiên bản rồi cài 1.8.4. Tải lại trang khách và Admin để nhận CSS mới. Kiểm tra ở 390px, mở Tất cả và so sánh với Admin → Sản phẩm, đối chiếu ảnh BG-16 với tệp đúng mẫu của shop. Không có migration dữ liệu hay thay đổi cách lấy ảnh trong gói giao diện này. Nếu hosting đã dùng bản cao hơn, không cài lùi.
+
+[Ảnh và kiểm thử 1.8.4](evidence/php-184/report.md) · [Phạm vi phối hợp trong hồ sơ giao diện](mooz-design.md)
 
 ## Bản 1.8.3
 
@@ -174,7 +184,7 @@ Bản PHP chuyển một phần chức năng từ [bản Node 5f1348b](https://g
 Học cách lưu file và khóa ghi từ [mooz-test, JsonStore](https://github.com/mktminhqpbga-glitch/mooz-test/blob/401979a2a3511b10080fa4a518c708d03cddc651/app/Store.php#L167). Định dạng dữ liệu riêng cho web order. Không dùng config.php, dữ liệu hay tài khoản mẫu của mooz-test.
 
 1. Sao lưu riêng các file cũ. Giải nén **MooZ-InfinityFree.zip** trực tiếp vào htdocs đúng tên miền, ghi đè mã nguồn, giữ nguyên dữ liệu và config.php nếu có. Không dùng gói sửa 1.0.
-2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.3. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
+2. Vào [trang cài JSON](https://mooz.gt.tc/install/?db=json), kiểm tra dòng JSON · 1.8.4. Nếu shop đã cài thì giữ nguyên cơ sở dữ liệu cũ, không chuyển đổi tự động.
 3. Tạo file trống tên owner-…txt đúng như trên màn hình nếu chưa có. Giữ nguyên cửa sổ, nhập tên và mật khẩu quản trị riêng, bấm Cài đặt MooZ. Không cần JavaScript, MySQL hay kiểm tra HTTP 403.
 4. Đăng nhập /admin/ và tạo sản phẩm thử.
 

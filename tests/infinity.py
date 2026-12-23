@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.3')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.4')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -151,11 +151,11 @@ def test(d):
             print('Two guest sessions, one quote queue row, correct count OK')
         admin.goto(url+'admin/?p=links')
         admin.get_by_text('Nhập tay').click()
-        fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
+        fill(admin,title='Túi vải',price='20',variants='Kem,Đen')
         if not upgrade or old_version=='1.4.0':
             click(admin,'Lưu sản phẩm')
             expect(admin.locator('body')).to_contain_text('Hãy xác minh nguồn')
-            fill(admin,title='TEST Túi',price='20',variants='Kem,Đen')
+            fill(admin,title='Túi vải',price='20',variants='Kem,Đen')
             admin.locator('[name=reviewed]').check()
             admin.locator('[name=active]').check()
         click(admin,'Lưu sản phẩm')
@@ -189,7 +189,7 @@ def test(d):
         click(user,'Chốt đơn')
         expect(user.locator('body')).to_contain_text('73.500')
         admin.goto(url+'admin/')
-        expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        expect(admin.locator('body')).to_contain_text('Túi vải Đen × 2')
         if not upgrade:expect(admin.locator('.metrics strong').first).to_contain_text('147.000')
         if not upgrade:
             expect(admin.locator('.order small')).to_contain_text('giờ Việt Nam')
@@ -251,7 +251,7 @@ def test(d):
             click(user,'Tìm')
             expect(user.locator('.product')).to_have_count(1)
             original=user.url
-            click(user,'Chọn nhanh TEST Túi')
+            click(user,'Chọn nhanh Túi vải')
             user.locator('dialog select').select_option('Đen')
             with user.expect_request(lambda r:r.method=='POST') as added:
                 click(user,'Thêm vào giỏ')
@@ -306,14 +306,14 @@ def test(d):
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
             if admin.locator("[name=login]").count():fill(admin,**credentials);click(admin,"Đăng nhập");admin.goto(url+"admin/updates/")
-            expect(admin.locator('body')).to_contain_text('1.8.3')
-            print(f'Upgrade {old_version} -> 1.8.3: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.8.4')
+            print(f'Upgrade {old_version} -> 1.8.4: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
-        admin.locator('[name="slides[1][headline]"]').fill("TEST MooZ 1.4");click(admin,"Xuất bản")
+        admin.locator('[name="slides[1][headline]"]').fill("Bộ sưu tập MooZ");click(admin,"Xuất bản")
         user.goto(url)
-        expect(user.locator('h1')).to_have_text('TEST MooZ 1.4')
+        expect(user.locator('h1')).to_have_text('Bộ sưu tập MooZ')
         admin.goto(url+'admin/?stage=1')
-        expect(admin.locator('body')).to_contain_text('TEST Túi Đen × 2')
+        expect(admin.locator('body')).to_contain_text('Túi vải Đen × 2')
         if not upgrade:expect(admin.locator('.metrics strong').first).to_contain_text('147.000')
         admin.goto(url+'admin/?stage=0')
         expect(admin.locator('body')).to_contain_text('Chưa có đơn hàng')

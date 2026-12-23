@@ -695,3 +695,214 @@ body{background:#fff;letter-spacing:-.018em;line-height:1.45}
 .batch button{grid-column:1/-1;justify-self:start}
 .request .quote-photo{width:min(100%,220px);aspect-ratio:1;object-fit:contain;background:#f5f6f7}
 .no-quote-image{color:#504e4b}
+
+/* 1.8.4 — Shop light. Keep the imagery dominant, use one depth for surfaces. */
+:root{
+ --line:#e3e4e6;--soft:#f6f6f7;--secondary:#54555e;
+ --shadow-card:0 1px 2px #191b2110,0 5px 18px #191b2107;
+ --shadow-pill:0 1px 2px #1819200b
+}
+body{font-size:16px;line-height:1.5;letter-spacing:-.015em;color:#161618}
+body :is(h1,h2,h3){text-wrap:pretty;line-height:1.24;font-weight:650;letter-spacing:-.035em}
+body small,.store .price-note,.seller .image-status{font-size:14px;line-height:1.5}
+body :is(button,.btn,.link-action,.bag,summary,.tabs a){min-height:44px}
+body :is(button,.btn,.bag,.link-action){font-weight:600}
+body :is(input:not([type=checkbox],[type=range]),select,textarea){background:var(--soft);border-color:var(--line);font-size:16px;line-height:1.45}
+body :is(input,textarea,select):focus-visible{background:white;outline-offset:2px}
+body :is(button,.btn,.link-action,a,summary):focus-visible{outline:3px solid #5433eb;outline-offset:3px}
+body :is(button,.btn):disabled{color:#63656a;background:#e5e6e8;opacity:1}
+body button[aria-busy=true]{cursor:progress;opacity:.78;white-space:normal}
+body :is(.empty,.cart-item,.receipt,.checkout>article,.request,.request-form,.desk,.ai-settings,.detail>div:last-child,.metrics a,.contact>div,.studio article,#product-editor){border:1px solid var(--line);box-shadow:var(--shadow-card)}
+body .empty{padding:36px 20px;color:var(--secondary);background:#fafafa}
+body [role=alert]{padding:14px 18px;border-radius:16px;background:#fff4f3}
+body main>p[role=status]{padding:16px 20px;background:#f4f2ff;border-radius:18px;box-shadow:none}
+body header{border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:24px}
+.store header .bag,.hero-link{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.store header .bag b{margin-inline:-7px}
+.store header .logo{font-size:32px}
+.store .shop-alert{color:#41404a;background:var(--soft);font-size:14px;line-height:1.5;padding:10px 16px;margin-bottom:18px}
+.store .discover{background:#f6f4f1;border-radius:28px;overflow:hidden}
+.store .intro{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:36px;margin:0}
+.store .intro h1{font-size:clamp(36px,4vw,56px);line-height:1.08;letter-spacing:-.055em;margin:0;text-wrap:balance}
+.store .intro p{font-size:17px;margin:12px 0 0}
+.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;margin-top:20px}
+.hero-link{font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.store .intro .finder{width:100%;margin:22px 0 0;padding:0 3px 0 6px;box-shadow:0 2px 6px #0000000b}
+.store .intro .finder input{background:white;text-align:left;margin:0;padding:6px 12px}
+.finder button span{display:grid;place-items:center}
+.store .discover .cover-frame,.store .discover .cover{border-radius:0;box-shadow:none}
+.store .discover .showcase{padding:26px 16px 0}
+.store .discover+.quote{align-items:center;gap:12px 28px;padding:22px 26px;border-radius:24px;border:1px solid var(--line);box-shadow:none;margin-bottom:0}
+#by-link{scroll-margin:16px}
+#by-link h2{font-size:22px;margin:0 0 3px}
+#by-link span{font-size:15px;color:var(--secondary)}
+#by-link input{margin:0}
+.store .facts{border-radius:0;box-shadow:none;margin:16px 0 0}
+.store .facts article{padding:8px 20px;gap:4px}
+.store .facts b{font-size:19px}
+.store .inspection{font-size:15px;box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+.store #shop{margin:30px 0 14px;align-items:center}
+.store #shop h2{font-size:32px}
+.store .sources{justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:0;overflow:visible}
+.store .sources a{padding:10px 18px;font-size:15px;box-shadow:none}
+.store .catalog .product .card{box-shadow:0 2px 8px #17191c0b,0 0 0 1px #17191c10}
+.catalog .product .card h3{font-size:18px;font-weight:550;letter-spacing:-.02em}
+.catalog .product .card b{font-size:24px;letter-spacing:-.035em}
+.catalog .product .card b .money{font:inherit}
+.catalog .card-moq{font-size:14px}
+.catalog .quick span{width:36px;height:36px}
+.store .catalog .market{display:none}
+.store .steps>span{color:var(--secondary);font-weight:550}
+@media(min-width:900px){
+ .store .discover:has(.cover-frame){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0}
+ .store .discover .cover-frame{grid-column:2;grid-row:1;align-self:stretch;height:100%;min-height:324px;max-width:none}
+ .store .discover .cover{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+ .store .discover:has(.cover-frame) .intro{grid-column:1;grid-row:1;padding:clamp(32px,3.3vw,52px)}
+ .store .intro:only-child{align-items:center;text-align:center}
+}
+/* Forms, quotes, checkout and receipts */
+.detail .zoom-photo{padding:0 0 12px;box-shadow:none}
+.detail .zoom-photo img{margin-bottom:12px;background:var(--soft)}
+.store .detail h1{font-size:clamp(26px,3vw,38px)}
+.store .detail h2,.store .receipt h2{font-size:30px;letter-spacing:-.04em}
+.store .detail .price-note{font-size:16px}
+.store .supplier{gap:16px 24px}
+.supplier dd{font-size:17px}
+.store .request .product .card{border-radius:18px}
+.store .request .product .card b{font-size:21px}
+.store .request .product .card h3{font-size:18px}
+.store .request .product .card .price-note{font-size:14px}
+.request .quoted,.order .pill{font-size:14px;font-weight:600}
+.request>details>summary{padding:10px 0;text-decoration:none;font-weight:600}
+.store .request:has(.waiting){align-items:flex-start}
+.store .request:has(.waiting) .quote-photo{border-radius:20px}
+.cart-info strong,.order-line{font-size:17px}
+.checkout .bill,.seller .bill{row-gap:14px;line-height:1.5}
+.checkout .bill dd{font-weight:650}
+.checkout [data-plan]{background:#f5f5f6}
+.store .checkout button[name=confirm_order]{font-size:18px;min-height:54px}
+.desk .order{background:white;border:1px solid var(--line);border-radius:22px}
+.order .heading{background:#f6f6f7;border-bottom:1px solid var(--line)}
+.order .heading h2{font-size:18px;letter-spacing:-.02em}
+.order .items{padding-block:18px}
+.order .order-line{font-size:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.order .order-line:has(img){grid-template-columns:68px minmax(0,1fr);column-gap:14px}
+.order-line img{width:68px;height:68px;grid-row:1/3;object-fit:cover}
+.order-line .money{font-weight:650}
+.order .items>div:last-child{font-size:18px}
+@media(min-width:761px){
+ .order .items>div:nth-child(2){flex:1.5}
+ .order .items>div:last-child{text-align:right}
+}
+.order .pill{background:white;color:#18181a}
+.order .progress li{font-size:14px}
+.cart-edit form button,.studio .publish button{min-height:46px}
+.store form:has([name=buy_now])>button{min-height:48px;font-size:16px}
+.store form:has([name=buy_now])>a{padding-inline:8px}
+.store .detail form:has([name=buy_now])>button{padding-inline:24px}
+/* Seller workspace */
+.seller header nav{box-shadow:none;border:1px solid var(--line)}
+.seller header nav a{font-size:15px;font-weight:550}
+.seller header nav a[aria-current],.seller header nav a[aria-current]:hover{background:#171719;color:white}
+.seller header nav a[aria-current] svg{color:white}
+.seller h1{letter-spacing:-.04em}
+.seller .metrics a{border-radius:22px;padding:20px;font-size:16px;font-weight:550}
+.seller .metrics a strong{line-height:1.16;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.seller .metrics a:first-child{background:#19191b;color:white}
+.seller .metrics a:first-child span{color:white}
+.seller .metrics a span{font-size:14px;color:var(--secondary)}
+.seller .scope>div,.seller .audit-grid>div,.seller .revision,.seller .live-brand,.seller #journal{background:var(--soft);box-shadow:none;border:1px solid var(--line);padding:20px;border-radius:20px}
+.seller .revision{background:white;align-items:flex-start}
+.seller .scope strong,.seller #journal summary,.seller .revision b{font-size:18px}
+.seller .scope p,.seller .revision p,.seller #journal p{color:var(--secondary)}
+.seller .admin-product a{gap:16px;padding:12px 0}
+.admin-product strong{font-size:17px}
+.seller .internal-tag{display:inline-block;font-style:normal;color:#7a3f00;background:#fff0d8;padding:3px 10px;border-radius:10px;font-weight:650;font-size:14px}
+.seller .admin-product:has(.internal-tag){background:#fffaf2}
+.seller .audit-grid h2{font-size:30px;font-variant-numeric:tabular-nums}
+.seller .studio-tabs{gap:8px;margin:22px 0}
+.seller .studio-tabs a{font-weight:600}
+.seller .studio-grid{gap:24px}
+.seller .publish{border:1px solid var(--line)}
+.seller #product-editor label,.seller .studio label{line-height:1.55}
+@media(hover:hover){
+ .catalog .product:hover .card,.seller .metrics a:hover{box-shadow:0 6px 22px #17191c1a,0 0 0 1px #17191c12;text-decoration:none}
+ .tabs a:not([aria-current]):hover,.bag:not([aria-current]):hover{background:#f2f2f4}
+}
+@media(max-width:760px){
+ body{width:calc(100% - 28px)}
+ body header{padding:14px 0;margin-bottom:16px}
+ .store .toggle:not([hidden]){display:grid;place-items:center;width:44px;padding:0}
+ .store header .bag{font-size:14px;padding:8px 12px}
+ .store .discover .cover-frame{max-width:none}
+ .store .discover .cover{height:clamp(148px,43vw,225px)}
+ .store .intro{padding:20px}
+ .store .intro h1{font-size:30px}
+ .store .intro p{font-size:16px}
+ .hero-actions{gap:8px 12px;margin-top:14px}
+ .hero-link,.hero-actions .btn{font-size:15px}
+ .hero-actions .btn{padding:10px 14px}
+ .store .intro .finder{margin-top:16px}
+ .store .discover+.quote{padding:16px;gap:12px;margin-top:16px}
+ .store .facts article{padding:9px 4px}
+ .store .facts b{font-size:16px}
+ .store #shop{margin-top:16px;gap:8px}
+ .store #shop h2{font-size:24px}
+ .store #shop .sort>*{font-size:14px}
+ .store #shop .sort button{padding-inline:13px}
+ .store .sources{gap:6px}
+ .store .sources a{font-size:14px;padding:10px 11px}
+ .store .catalog .product .card h3{font-size:16px;margin:12px 12px 6px}
+ .store .catalog .product .card b{font-size:20px;margin:0 12px}
+ .store .catalog .card-moq{padding-inline:12px}
+ .store .detail form:has([name=buy_now])>button,.store form:has([name=buy_now])>button{padding-inline:14px}
+ .store .request form:has([name=buy_now])>button{font-size:15px}
+ .store .detail h2,.store .receipt h2{font-size:26px}
+ .store .checkout .bill{font-size:15px;column-gap:8px}
+ .order .items,.order .heading{padding:14px}
+ .seller .metrics{gap:10px}
+ .seller .metrics a{padding:14px;font-size:15px}
+ .seller header nav{padding:6px;border-radius:20px}
+ .seller header nav a{font-size:14px;line-height:1.25;min-height:60px;padding:8px 4px;border-radius:14px}
+ .seller header>a:not(.logo),.seller header button{font-size:14px}
+ .store label,.seller label{font-size:16px}
+ .seller .scope,.seller .audit-grid{grid-template-columns:1fr 1fr;gap:10px}
+ .seller .scope>div,.seller .audit-grid>div{padding:14px;font-size:15px}
+ .seller .audit-grid h2{font-size:26px}
+ .seller .scope a{font-size:15px}
+ .seller .studio-tabs{display:grid;grid-template-columns:1fr 1fr}
+ .seller .studio-tabs a{padding:10px;text-align:center}
+ .seller .studio-grid{gap:16px}
+}
+@media(max-width:365px){
+ .seller .scope,.seller .audit-grid{grid-template-columns:1fr}
+ .store .sources a{padding-inline:8px}
+ .store .catalog .product .card b{font-size:18px;margin-inline:8px}
+}
+
+/* Keep the reference, status and photo together, even before pricing. */
+.search:not(.finder) button{background:#171719;box-shadow:none}
+.search:not(.finder) button:hover{background:#38383b}
+.store .request .product .card b .money{font-size:20px}
+.request>details>summary,#audit details>summary,#journal summary{display:flex;justify-content:space-between;gap:12px}
+.request>details>summary::after,#audit details>summary::after,#journal summary::after{
+ content:"";flex:0 0 8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+ transform:rotate(45deg);margin:0 5px 4px 0
+}
+.request>details[open]>summary::after,#audit details[open]>summary::after,#journal[open] summary::after{transform:rotate(225deg)}
+.store .request:has(>.waiting):has(>.quote-photo){
+ display:grid;grid-template-columns:148px minmax(0,1fr);justify-content:start;
+ grid-template-rows:auto auto;gap:8px 24px;align-content:center
+}
+.store .request:has(>.waiting)>.quote-photo{grid-column:1;grid-row:1/3;width:100%;align-self:center}
+.store .request:has(>.waiting)>.waiting{align-self:end;justify-self:start}
+.store .request:has(>.waiting)>details{min-width:0}
+.seller .request .photo-link{background:white;color:#171719;border:1px solid #bfc4c7}
+.seller .request .photo-link:hover{background:#f2f2f4}
+@media(max-width:760px){
+ .store .request:has(>.waiting):has(>.quote-photo){grid-template-columns:min(32%,108px) minmax(0,1fr);gap:4px 14px}
+ .store .request:has(>.waiting)>.waiting{font-size:14px;padding:7px 12px}
+ .request>details>summary{font-size:15px}
+ .store .request:has(>.waiting)>details[open]{grid-column:1/-1}
+ .seller .request .photo-link{font-size:15px}
+}

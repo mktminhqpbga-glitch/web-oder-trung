@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         for i in (2,3):
             row=a.locator('[data-slide="'+str(i)+'"]')
             row.locator('.toggle-line input[type=checkbox]').check()
-            row.locator('[name$="[headline]"]').fill('TEST '+str(i))
+            row.locator('[name$="[headline]"]').fill('Bộ sưu tập '+str(i))
             row.locator('[name$="[photo]"]').fill('https://img.invalid/broken.webp')
             expect(row.locator('.image-status')).to_contain_text('mặc định')
             with a.expect_file_chooser() as picker:click(row,'Chọn ảnh tải lên')

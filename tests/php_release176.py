@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         snap(a,'inventory')
         link='https://detail.1688.com/offer/99174.html'
         go(a,'admin/?p=products')
-        fill(a,title='TEST BG-16',source=link,price='1')
+        fill(a,title='Túi đeo vai BG-16',source=link,price='1')
         a.check('[name=reviewed]');click(a,'Lưu sản phẩm')
         go(u,'?p=links')
         csrf=u.locator('[name=csrf]').first.input_value()

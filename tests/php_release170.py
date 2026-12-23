@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         snap(a,'studio')
         row=a.locator('[data-slide="2"]')
         row.locator('.toggle-line input[type=checkbox]').check()
-        for k,t in dict(headline='Test 02',cta='Đến báo giá',description='Bản thử',target='/?p=links').items():
+        for k,t in dict(headline='Bộ sưu tập mới',cta='Đến báo giá',description='Bản thử',target='/?p=links').items():
             row.locator('[name$="['+k+']"]').fill(t)
         row.locator('input[type=file]').set_input_files(str(d/'hero.webp'))
         expect(row.locator('.image-status')).to_contain_text('1000')
@@ -51,12 +51,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert a.locator('.slide').first.get_attribute('data-slide')=='2'
         click(a,'Lưu nháp')
         go(u)
-        expect(u.locator('h1')).to_have_text('MooZ')
+        expect(u.locator('h1')).to_have_text('Tìm món bạn thích')
+        expect(u.locator('header .logo')).to_have_text('MooZ')
         a.reload()
-        expect(a.locator('.slide').first.locator('.sample strong')).to_have_text('Test 02')
+        expect(a.locator('.slide').first.locator('.sample strong')).to_have_text('Bộ sưu tập mới')
         click(a,'Xuất bản')
         u.reload()
-        expect(u.locator('h1')).to_have_text('Test 02')
+        expect(u.locator('h1')).to_have_text('Bộ sưu tập mới')
         assert u.locator('.cover').get_attribute('src').startswith('data:image')
         assert u.locator('.cover').evaluate('i=>i.naturalWidth')==1000
         expect(u.get_by_text('Đến báo giá',exact=True)).to_have_attribute('href','/?p=links')
@@ -66,7 +67,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         snap(u,'shop')
         click(a,'Quay lại bản trước')
         u.reload()
-        expect(u.locator('h1')).to_have_text('MooZ')
+        expect(u.locator('h1')).to_have_text('Tìm món bạn thích')
+        expect(u.locator('header .logo')).to_have_text('MooZ')
         print('Banner upload WebP, compact, drag, draft isolation, publish, CTA, audit and rollback OK')
         go(a,'admin/?p=announcement')
         fill(a,announcement='TEST shop')
@@ -85,15 +87,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(v.locator('body')).not_to_contain_text('buyer_a private')
         go(a,'admin/?p=links')
         a.get_by_text('Nhập tay',exact=True).first.click()
-        fill(a,title='Test private',price='1')
+        fill(a,title='Áo đặt riêng',price='1')
         a.check('[name=reviewed]')
         a.locator('[name=send_offer]').click()
         for x in [u,v]:go(x,'?p=links')
-        if 'Test private' in v.inner_text('body'):u,v=v,u
-        expect(u.locator('body')).to_contain_text('Test private')
-        expect(v.locator('body')).not_to_contain_text('Test private')
+        if 'Áo đặt riêng' in v.inner_text('body'):u,v=v,u
+        expect(u.locator('body')).to_contain_text('Áo đặt riêng')
+        expect(v.locator('body')).not_to_contain_text('Áo đặt riêng')
         go(v,'?p=detail&id=1')
-        expect(v.locator('body')).not_to_contain_text('Test private')
+        expect(v.locator('body')).not_to_contain_text('Áo đặt riêng')
         snap(u,'quoted-private')
         print('Two accounts same URL, private offer + detail and chat isolation OK')
         from urllib.parse import parse_qsl
@@ -142,7 +144,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(u,'?p=detail&id=1');fill(u,contact='TEST-PRIVATE-CONTACT');click(u,'Gửi liên hệ cho shop')
         expect(u.locator('body')).to_contain_text('TEST-PRIVATE-CONTACT')
         expect(u.locator('body')).not_to_contain_text('99003')
-        expect(u.locator('body')).to_contain_text('Test private')
+        expect(u.locator('body')).to_contain_text('Áo đặt riêng')
         go(u,'?p=account')
         name=u.locator('h1').inner_text().split()[-1]
         u.locator('main summary').first.click()

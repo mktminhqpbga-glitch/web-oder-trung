@@ -11,7 +11,11 @@ assert len(set(images))==4
 labels=['Túi vải quai dài','Cốc gốm','Tai nghe không dây','Túi đeo vai']
 def check_ui(page):
     text=page.evaluate("""()=>[document.body.innerText,...Array.from(document.querySelectorAll('[placeholder],[alt],[title]'),e=>[e.title,e.alt,e.placeholder].join(' '))].join(' ')""")
-    assert not re.search(r'(?<![\w-])(?:TEST|Balo)(?![\w-])',text,re.I),page.url
+    if "/admin/" in page.url and page.locator('.internal-tag').count():
+        expect(page.locator('.admin-product').filter(has_text="TEST/Balo").locator('.internal-tag')).to_have_text('Nội bộ · TEST')
+        assert text.count('TEST')==2
+    else:
+        assert not re.search(r'(?<![\w-])(?:TEST|Balo)(?![\w-])',text,re.I),page.url
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)'")
 def upload(i):
     return dict(name=f'photo{i}.webp',mimeType='image/webp',buffer=images[i])

@@ -132,3 +132,15 @@ Nhóm nút AI tự xuống dòng với vùng chạm tối thiểu 44px. Phản h
 ## PHP 1.8.3 · Ảnh và dữ liệu mẫu
 
 Giữ hệ thống Shop light 1.8.2 và cách tách báo giá công khai với yêu cầu riêng theo mooz-test 0ce8aaa. Ảnh chờ báo giá nằm trong khung vuông tối đa 220px, hiển thị trọn ảnh. Khi thiếu ảnh, dùng thông báo ngắn. Trạng thái đang chờ giữ nguyên dù shop đã thêm ảnh. Bản cập nhật chỉ thay ô ảnh để giữ phần chi tiết đang mở. Admin có thể đối chiếu nguồn và tải tệp theo mã BG trong lưới tự xuống hàng. Vẫn có đường sửa ảnh đơn lẻ. [Trước](evidence/php-182/report.md) · [Sau và phép đo](evidence/php-183/report.md).
+
+## PHP 1.8.4 · Giao diện khách và người bán
+
+Đối chiếu [bản 1.8.3](evidence/php-183/report.md), các quy ước Refero đã ghi trong hồ sơ này và DESIGN.md của mooz-test 0ce8aaa. Chưa truy cập trực tiếp mẫu Refero. Hai hướng được cân nhắc gồm giữ bộ lọc trong banner để truy cập ngay, hoặc đặt bộ lọc cạnh lưới hàng để dễ hiểu phạm vi áp dụng. Chọn cách thứ hai. Giữ banner trên đầu trang, ô tìm và nút đặt theo link trong cùng vùng. Từ 900px ảnh ở bên phải, màn hình hẹp xếp ảnh trên tiêu đề. Bản tải lên giữ trọn nội dung. Giao diện dùng ảnh có sẵn của shop.
+
+- Nền trắng, chữ #161618 và #54555e, nền phụ #f6f6f7. GT Standard khi có phép, tiếp đến Inter và system-ui. Nội dung 16px/1,5, chú thích 14px. Tên thẻ 18px và 16px, giá 24px và 20px ở desktop và 390px. Giữ ảnh vuông, thẻ hai dòng, lưới 4/3/2 và khoảng cách 12px. Khối chính dùng đệm 16–24px, bo 20–28px và bóng nhẹ.
+- Nút chính đen, phụ trắng viền mảnh, nguy hiểm đỏ, nút khóa xám, vùng chạm tối thiểu 44px. Giữ điểm tím của thương hiệu và tìm kiếm trang chủ, viền focus rõ. Trình bày lại trạng thái trống, lỗi và đang gửi. Tab người bán đang mở có nền đậm. Phân biệt giá trị đơn với các số lượng cần xử lý.
+- Giao diện khách bỏ hàng có nhãn nội bộ hoặc từ TEST, demo, placeholder độc lập trong tên. Admin có nhãn riêng. Giỏ cũ hiển thị yêu cầu bỏ món bằng hành động sẵn có. Không thay giá trị lưu, quyền mua hay công thức.
+- Phạm vi nguồn gồm infinity/shop.css, infinity/views.php và bộ lọc hiển thị kết quả trong infinity/modules/forms.php. infinity/app.php chỉ đổi số phiên bản cài đặt. Giữ hợp đồng của listing, linkRows, quoteImage, basket, các đường dẫn và trường biểu mẫu. Không đổi bộ xử lý hành động, điểm cuối JSON, ghép ảnh hay dữ liệu.
+- Phối hợp với phần luồng để thống nhất cờ nội bộ, chặn POST, số lượng giỏ, kiểm kê và nhật ký từng BG. Cần nguồn ảnh, trạng thái, lý do thiếu và thời điểm đồng bộ từ máy chủ để trình bày chính xác. Không suy diễn các trường này từ việc ảnh tải được.
+
+[Xem các màn hình mới và kiểm thử](evidence/php-184/report.md).

@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         for i in [2,3]:
             slide=n.locator('[data-slide="'+str(i)+'"]')
             slide.locator('.toggle-line input[type=checkbox]').check()
-            slide.locator('[name$="[headline]"]').fill('TEST '+str(i))
+            slide.locator('[name$="[headline]"]').fill('Bộ sưu tập '+str(i))
             slide.locator('input[type=file]').set_input_files(d/'hero.webp')
         with n.expect_request(lambda r:r.method=='POST') as req:click(n,'Xuất bản')
         assert 'multipart/form-data' in req.value.headers['content-type']
@@ -75,10 +75,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert u.locator('.secondary-cover').evaluate_all('els=>els.every(i=>i.naturalWidth>0 && i.src.startsWith("data:image/webp"))')
         print('JS disabled: true multipart upload via PHP slots 2+3, persisted images both decode OK')
         go(a,'admin/?p=products')
-        fill(a,title='Áo TEST 172',price='1',source='https://detail.1688.com/offer/99172.html')
+        fill(a,title='Áo len 172',price='1',source='https://detail.1688.com/offer/99172.html')
         a.check('[name=reviewed]');click(a,'Lưu sản phẩm')
         go(u,'?p=quotes&keyword=99172')
-        go(u,'?p=quotes&keyword=TEST')
+        go(u,'?p=quotes&keyword=len')
         expect(u.locator('.pending-info')).to_contain_text('MOQ')
         snap(u,'incomplete')
         go(a,'admin/?p=products&id=1')
