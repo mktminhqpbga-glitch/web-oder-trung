@@ -1,11 +1,5 @@
 <?php
 if(!isset($db))exit;
-// Presentation only. Authorization, product availability and price stay in the domain layer.
-function internalDisplayItem($row){
-    $name=$row['title']??'';
-    return !empty($row['is_internal'])||sampleTitle($name)
-        ||preg_match('/(?<![\pL\pN])(?:test\d*|placeholder|demo)(?![\pL\pN])/iu',$name);
-}
 function viewIcon($key){
     $icons=[
         'bag'=>'M4 7h16l1 14H3L4 7ZM8 9V6a4 4 0 018 0v3',

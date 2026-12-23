@@ -6,12 +6,12 @@ from zipfile import ZipFile
 from playwright.sync_api import expect
 import json,base64,hashlib,fcntl
 
-def exercise_updates(admin,user,d,base,data):
+def exercise_updates(admin,user,d,base,data,output=None):
     root=Path(__file__).resolve().parents[1]
     endpoint=base+'admin/updates/'
     package=json.loads((root/'hosting/php-release.json').read_text())
     upstream='https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/hosting/php-release.json'
-    assert package['version']=='1.8.4'
+    assert package['version']=='1.8.5'
     with ZipFile(root/'MooZ-InfinityFree.zip') as archive:
         for name,item in package['files'].items():
             assert archive.read(name)==base64.b64decode(item['data'])
@@ -51,12 +51,12 @@ def exercise_updates(admin,user,d,base,data):
         updater.write_text(custom)
         put('updater.php',custom.encode())
         admin.goto(endpoint)
-        admin.screenshot(path=root/'docs/evidence/php-updates.png',full_page=True)
+        admin.screenshot(path=(output or root/'docs/evidence')/'php-updates.png',full_page=True)
         before=[p.read_bytes() for p in [data,d/'config.php']]
         assert admin.request.post(endpoint,form={'action':'release','operation':'install'}).status==403
         user.goto(endpoint)
         csrf=user.locator('[name=csrf]').first.input_value()
-        user.request.post(endpoint,form={'action':'release','current':'1.8.4','operation':'install','csrf':csrf})
+        user.request.post(endpoint,form={'action':'release','current':'1.8.5','operation':'install','csrf':csrf})
         unchanged()
         install='Cập nhật từ GitHub'
         button(install);message('Hosting không tải');unchanged()
@@ -65,9 +65,9 @@ def exercise_updates(admin,user,d,base,data):
         expect(admin.locator('[value=install]')).to_have_count(0)
         admin.reload()
         expect(admin.locator('.latest')).to_have_text('Đã mới nhất')
-        package['version']='1.8.5'
-        put('version.txt',b'1.8.5\n')
-        button('Kiểm tra phiên bản');message('Đã có bản 1.8.5')
+        package['version']='1.8.6'
+        put('version.txt',b'1.8.6\n')
+        button('Kiểm tra phiên bản');message('Đã có bản 1.8.6')
         expect(admin.locator('[value=install]')).to_be_enabled()
         package['files']['app.php']['sha256']='0'*64
         button(install);message('SHA-256');unchanged()
@@ -79,7 +79,7 @@ def exercise_updates(admin,user,d,base,data):
             fcntl.flock(lock,fcntl.LOCK_EX)
             button(install);message('lượt cập nhật khác');unchanged()
         print('Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock')
-        button('Kiểm tra phiên bản');message('Đã có bản 1.8.5');unchanged()
+        button('Kiểm tra phiên bản');message('Đã có bản 1.8.6');unchanged()
         message('main @ aaaaaaaaaaaa')
         print('Outdated raw branch ignored, API version pinned to head commit, content digest checked')
         history=admin.locator('#history')
@@ -96,15 +96,15 @@ def exercise_updates(admin,user,d,base,data):
         tmp=d/('mz-release-'+'a'*20+'.tmp')
         tmp.write_bytes(b'tmp')
         button('Bật dọn tự động')
-        button(install);message('Đã chuyển từ 1.8.4 sang 1.8.5')
+        button(install);message('Đã chuyển từ 1.8.5 sang 1.8.6')
         expect(admin.locator('.latest')).to_have_text('Đã mới nhất')
         expect(admin.locator('[value=install]')).to_have_count(0)
         print('Latest after check, reload and install, new version unlocks install OK')
         target=json.loads((d/'mz-release.json').read_text())['active']
-        assert (d/target/'version.txt').read_text().strip()=='1.8.5'
+        assert (d/target/'version.txt').read_text().strip()=='1.8.6'
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         assert not old.exists() and not tmp.exists() and (keep/'config.php').exists()
-        expect(history).to_contain_text('1.8.4 → 1.8.5')
+        expect(history).to_contain_text('1.8.5 → 1.8.6')
         button('Tắt dọn tự động')
         admin.goto(base+'admin/')
         expect(admin.locator('body')).to_contain_text('Túi vải Đen × 2')
@@ -112,15 +112,15 @@ def exercise_updates(admin,user,d,base,data):
         assert user.locator('img').first.evaluate('i=>i.naturalWidth>0')
         assert target in user.locator('link[rel=stylesheet]').get_attribute('href')
         admin.goto(endpoint)
-        button('Quay lại bản trước');message('Đã chuyển từ 1.8.5 sang 1.8.4')
+        button('Quay lại bản trước');message('Đã chuyển từ 1.8.6 sang 1.8.5')
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         old=stale('c')
         button('Dọn dẹp ngay');message('Đã giải phóng 3 byte')
         assert not old.exists() and (d/target/'app.php').exists() and (keep/'app.php').exists()
         expect(history.locator('p')).to_have_count(4)
-        expect(history.locator('p').first).to_contain_text('Quay lại · 1.8.5 → 1.8.4')
+        expect(history.locator('p').first).to_contain_text('Quay lại · 1.8.6 → 1.8.5')
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
-        admin.screenshot(path=root/'docs/evidence/php-updates.png',full_page=True)
+        admin.screenshot(path=(output or root/'docs/evidence')/'php-updates.png',full_page=True)
         print('4 private history rows, failures, install, rollback, auto and manual cleanup, unknown files and backup retained OK')
         print('Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.')
     finally:

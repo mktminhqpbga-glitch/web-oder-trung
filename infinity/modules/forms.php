@@ -111,22 +111,36 @@ function quoteSearch(){
     $link=preg_match('~^https?://~i',$q);
     if($link){
         try{$q=source($q);}catch(DomainException $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
-        $rows=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 20',[$q])->fetchAll();
+        // Equivalent links discover public listings only. Never attach a price to a BG.
+        $identity=listingIdentity($q);
+        $rows=[];$related=[];
+        foreach(sql('SELECT * FROM mz_products WHERE active=1 ORDER BY id DESC') as $item){
+            if(internalDisplayItem($item))continue;
+            if($item['source']===$q)$rows[]=$item;
+            elseif($identity!==''&&count($related)<20&&listingIdentity($item['source'])===$identity)$related[]=$item;
+            if(count($rows)===20)break;
+        }
+        $rows=array_slice(array_merge($rows,$related),0,20);
     }else{
         $needle=searchKey($q);
-        $matches=sql('SELECT * FROM mz_products WHERE active=1 AND '.textMatch('title').' ORDER BY id DESC',[searchTerm($q)]);
-        // Stable order within each rank. Only match text actually visible to the buyer.
-        $ranked=[[],[],[]];
-        foreach($matches as $item){
+        $ranked=[[],[],[],[]];
+        foreach(sql('SELECT * FROM mz_products WHERE active=1 ORDER BY id DESC') as $item){
+            if(internalDisplayItem($item))continue;
             $name=searchKey(shopText($item['title']));
             $pos=strpos($name,$needle);
-            if($pos===false)continue;
-            $rank=$name===$needle?0:($pos===0?1:2);
+            if($pos===false){
+                if(count($ranked[3])>=20)continue;
+                $info=productFacts($item);
+                $shop=searchKey(shopText($info['shop']??''));
+                $description=searchKey(shopText($info['description']??''));
+                if(!str_contains($shop,$needle)&&!str_contains($description,$needle))continue;
+                $rank=3;
+            }else $rank=$name===$needle?0:($pos===0?1:2);
             if(count($ranked[$rank])<20)$ranked[$rank][]=$item;
+            if(count($ranked[0])===20)break;
         }
         $rows=array_slice(array_merge(...$ranked),0,20);
     }
-    $rows=array_filter($rows,fn($item)=>!internalDisplayItem($item));
     if(!$rows)echo '<p class="empty" role="status">Không tìm thấy sản phẩm phù hợp. Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
     foreach($rows as $p){
         echo '<article class="request offer">';

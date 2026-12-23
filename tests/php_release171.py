@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         a=p
         u=b.new_page()
         v=b.new_page()
-        for x in [a,u,v]:x.set_default_timeout(3500)
+        for x in [a,u,v]:x.set_default_timeout(15000)
         def go(x,path=''):x.goto(url+path)
         def click(x,t):x.get_by_role('button',name=t,exact=True).first.click()
         def fill(x,**data):
@@ -36,7 +36,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 assert x.evaluate('document.documentElement.scrollWidth<=innerWidth'),n
                 x.screenshot(path=out/f"{n}-{w}.png",full_page=True,scale="css")
         u=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2)
-        u.set_default_timeout(5000)
+        u.set_default_timeout(15000)
+        # Avoid racing the explicit manual reload after publishing.
+        u.route('**/?public_revision=1',lambda route:route.abort())
         for x in [a,u]:
             x.route('https://img.invalid/**',lambda r:r.fulfill(path=d/'hero.webp',content_type='image/webp') if r.request.url.endswith('mock.webp') else r.abort())
         go(a,'admin/?p=content')

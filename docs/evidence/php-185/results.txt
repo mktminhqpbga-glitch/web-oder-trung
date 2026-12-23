@@ -1,0 +1,69 @@
+PASS PHP lint, ZIP CRC, release 1.8.5 13 feed files match SHA-256 and ZIP
+47ae1559cdfac61ea0c6c688f1cd2ad802723cbd3bd0e500a3d4cea514750ed1  MooZ-InfinityFree.zip
+6b925c5d91cf3800b30650ec663f50a117a4d9f78420c3e3fb19bf7bd57dbe43  hosting/php-release.json
+PASS six supplier descriptions and four URL checks
+PASS eight item identity cases and five sample classifications
+
+php_flow185 exit 0
+PASS numbered TEST banner blocked
+PASS mobile accounts, same link, private chat, quote replacement, stale checkout, MOQ
+deposit zero selection posts, single submit, replay count 1
+later zero selection posts, single submit, replay count 2
+full zero selection posts, single submit, replay count 3
+Direct cross-owner code blocked, ship edit, deposit, cancel, restore, reject, full, note privacy OK
+PASS buyer/admin Đã đặt
+PASS buyer/admin Xác nhận đơn hoặc cọc
+PASS buyer/admin Shop đã đặt
+PASS buyer/admin Hàng về kho
+PASS buyer/admin Đang giao
+PASS buyer/admin Đã giao
+PASS catalog, title, shop, tag, exact/mobile link, origin, MOQ and freight
+
+php_ui184 exit 0
+PASS internal products blocked on checkout replay and direct add
+PASS old-cart 1366 / 390
+PASS category, query, quote search, direct detail and stale cart presentation
+PASS shop 1366 / 390
+PASS cards 1366 / 390
+PASS detail 1366 / 390
+PASS cart 1366 / 390
+PASS order 1366 / 390
+PASS quote 1366 / 390
+PASS admin-orders 1366 / 390
+PASS admin-list 1366 / 390
+PASS admin-products 1366 / 390
+PASS admin-inventory 1366 / 390
+PASS admin-ai 1366 / 390
+PASS admin-logo 1366 / 390
+PASS admin-content 1366 / 390
+PASS admin-banners 1366 / 390
+
+php_release183 exit 0
+PASS 1.8.2 reproduced 0/16 pending images
+PASS 12/16 via unambiguous mobile offer IDs after upgrade
+PASS 4/4 submitted by reference, pending customer tab updated without reload
+PASS 16/16 buyer and 16/16 Admin, including BG-16, exact decoded bytes, no price grants
+PASS stale upload rejected, failed batch rolled back, demo excluded and four catalog cards retained
+PASS release seed scan, visible text/attributes and sample publishing guard
+
+php_sections175 exit 0
+PASS 4 isolated journals and revision summaries, announcement undo retains logo
+
+php_release172 exit 0
+Two independent contexts: publish visible on next GET, actor/time private, draft private, one click undo preserves draft OK
+JS disabled: true multipart upload via PHP slots 2+3, persisted images both decode OK
+Incomplete quote -> admin upload and supplier facts -> refreshed customer sees decoded photo, shop, origin, MOQ and freight OK
+
+php_release171 exit 0
+Logo upload, separate contact and warehouse, rollback OK
+Broken HTTPS fallback, file chooser uploads slots 2/3, reload and publish, both decoded 1000px OK
+Touch menu, keyword, tracked 1688 link, image, shop, MOQ, freight, single-line price and unknown fallback OK
+Remaining after deposit 5512 visible on initial cart, full badge, touch order detail OK
+
+php_upgrade185 exit 0
+PASS 1.8.4 -> 1.8.5 config and encrypted JSON byte-identical, customer link retained
+Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock
+Outdated raw branch ignored, API version pinned to head commit, content digest checked
+Latest after check, reload and install, new version unlocks install OK
+4 private history rows, failures, install, rollback, auto and manual cleanup, unknown files and backup retained OK
+Fixture check, install, storefront assets, existing order, rollback OK. Config and JSON byte-identical.

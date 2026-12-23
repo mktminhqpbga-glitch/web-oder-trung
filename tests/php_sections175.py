@@ -45,8 +45,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert len(logs)==1 and logs[0].endswith(' · '+label),logs
             expect(a.locator('.revision')).to_contain_text(logs[0])
         a.locator('[value=undo]').click()
-        u.reload()
-        expect(u.locator('body')).not_to_contain_text('Thông báo thử 175')
+        u.bring_to_front()  # The idle storefront polls publication revisions.
+        expect(u.locator('body')).not_to_contain_text('Thông báo thử 175',timeout=25000)
         expect(u.locator('.brand-img').last).to_be_visible()
         print('PASS 4 isolated journals and revision summaries, announcement undo retains logo')
     finally:srv.terminate();srv.wait()

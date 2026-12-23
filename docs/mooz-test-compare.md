@@ -1,4 +1,4 @@
-# Kiểm kê MooZ PHP 1.8.3 và mooz-test
+# Kiểm kê MooZ PHP 1.8.5 và mooz-test
 
 Đối chiếu mã ở [mooz-test 0ce8aaa](https://github.com/mktminhqpbga-glitch/mooz-test/tree/0ce8aaa834116960b36262a34bf487dfbd2f4eac) với gói PHP InfinityFree trong infinity/. Cột kết quả áp dụng cho gói PHP. “Có” kèm tên kiểm thử là kết quả trên máy thử. Với phần chưa có, đây là rà soát mã nguồn theo nhóm nghiệp vụ, chưa chạy toàn bộ nút của mooz-test.
 
@@ -7,7 +7,7 @@
 | P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php qAction | Có · tests/php_release170.py thử 2 tài khoản, mã đơn, chat, gửi lặp |
 | P0 · Tách phí, cọc và trả đủ | app/quotes.php qTotals, app/quote-ui.php qBill | Có · tests/php_release170.py, php_release171.py |
 | P0 · Tìm link, tên sản phẩm | app/quotes.php qUrl, qMatch | Có · modules/forms.php quoteSearch, tests/php_release171.py |
-| P0 · Tìm theo tên shop, tags và link mobile tương đương | app/quotes.php dòng 23–37 | Chưa đạt đầy đủ · tìm chính theo tiêu đề và URL, helpers.php source |
+| P0 · Tìm theo tên shop, tags và link mobile tương đương | app/quotes.php dòng 23–37 | Có · tên shop, thẻ trong mô tả và mã hàng công khai trên link mobile được hỗ trợ. tests/php_flow185.py |
 | P0 · Shop, nơi gửi, MOQ, ship nội địa | app/quotes.php qSave, app/quote-ui.php qCard | Có · đọc trường riêng và nhãn trong mô tả, tests/php_release181.py. Chưa có nguồn lấy tự động từ 1688 ở hai luồng này |
 | P0 · Bắt buộc số lượng tối thiểu | app/quote-ui.php dòng 34, app/quotes.php qQuantity | Có · MOQ sản phẩm áp dụng riêng cho từng phân loại khi thêm, sửa giỏ và chốt đơn, tests/php_release181.py |
 | P0 · Ảnh và liên hệ báo giá | app/quotes.php qSave, qAction | Có · URL hoặc file, gửi thông tin liên hệ vào chat. tests/php_release170.py và php_release172.py |

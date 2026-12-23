@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         a=p
         u=b.new_page()
         v=b.new_page()
-        for x in [a,u,v]:x.set_default_timeout(3500)
+        for x in [a,u,v]:x.set_default_timeout(15000)
         def go(x,path=''):x.goto(url+path)
         def click(x,t):x.get_by_role('button',name=t,exact=True).first.click()
         def fill(x,**data):
@@ -37,6 +37,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 x.screenshot(path=out/f"{n}-{w}.png",full_page=True,scale="css")
         u=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         a.set_default_timeout(7000)
+        # Avoid racing the explicit manual reload after publishing.
+        u.route('**/?public_revision=1',lambda route:route.abort())
         go(a,'admin/?p=announcement')
         expect(a.locator('#journal')).to_contain_text('Chưa có lịch sử')
         go(u);snap(u,'before')

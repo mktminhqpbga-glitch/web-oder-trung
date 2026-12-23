@@ -54,7 +54,7 @@ if($admin){
         }
         if($send)$values[6]=0;
         check($values[0]!=='');
-        check(!($send||$values[6])||!sampleTitle($values[0]),'Hãy nhập tên sản phẩm thật trước khi đăng hoặc gửi báo giá.');
+        check(!($send||$values[6])||!internalDisplayItem(['title'=>$values[0]]),'Hãy nhập tên sản phẩm thật trước khi đăng hoặc gửi báo giá.');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         $db->beginTransaction();
         $upload=mediaFile('product_file','pic:');

@@ -62,7 +62,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         u.goto(url+'?p=detail&id=5')
         with u.expect_navigation():u.locator('[name=buy_now]').tap()
         expect(u.locator('.cart-item')).to_contain_text('TEST Túi vải')
+        old={k:u.locator('[name='+k+']').first.get_attribute('value') for k in ['csrf','quote','confirm_order']}
         zipfile.ZipFile(sys.argv[1]).extractall(d)
+        old.update(action='checkout',phone='0000000000',name='An',address='Nhà A',plan='later')
+        assert 'không còn bán' in u.request.post(u.url,form=old,max_redirects=0).text()
+        for pid in range(5,9):
+            res=u.request.post(u.url,form=dict(action='add',id=str(pid),qty='1',variant='',csrf=old['csrf'],response='json'))
+            assert 'error' in res.json()
+        print('PASS internal products blocked on checkout replay and direct add')
         u.reload()
         expect(u.locator('[name=confirm_order]')).to_have_count(0)
         snap(u,'old-cart')

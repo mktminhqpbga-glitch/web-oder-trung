@@ -29,6 +29,6 @@ foreach([
 ] as $url=>$identity){
     if(listingIdentity($url)!==$identity)throw new RuntimeException('Wrong item identity');
 }
-if(!sampleTitle('TEST/Balo')||!sampleTitle('TEST')||sampleTitle('Balo đi học')||!sampleBanner('TEST/Balo'))
+if(!sampleBanner('TEST 02')||!sampleTitle('TEST/Balo')||!sampleTitle('TEST')||sampleTitle('Balo đi học')||!sampleBanner('TEST/Balo'))
     throw new RuntimeException('Unexpected sample classification');
-echo "PASS eight item identity cases and four sample classifications\n";
+echo "PASS eight item identity cases and five sample classifications\n";

@@ -96,10 +96,10 @@ function manageAction($a){
 }
 function orderRevision($o,$m){return hash('sha256',json_encode([$o,$m]));}
 function available($p){
-    global $owner;
-    if(!$p||sampleTitle($p['title']))return false;
+    global $owner,$db;
+    if(!$p||internalDisplayItem($p))return false;
     if($p['active'])return true;
-    $grant=metaRow('offer:'.$p['id'].':'.$owner);
+    $grant=metaRow('offer:'.$p['id'].':'.$owner,$db->inTransaction());
     return $grant&&$grant['expires']>=time()&&hash_equals($grant['product'],hash('sha256',json_encode($p)));
 }
 function sendOffer($id,$pid,$link){
@@ -107,6 +107,15 @@ function sendOffer($id,$pid,$link){
     check($r&&$link!==''&&source($r['url'])===$link,'Link phải khớp yêu cầu gốc.');
     $p=sql('SELECT * FROM mz_products WHERE id=?',[$pid])->fetch();
     $m=metaRow('link:'.$id,true);
+    // Replacing this request also invalidates its previous private price in open carts.
+    if(isset($m['product_id'])&&(int)$m['product_id']!==$pid){
+        $key='offer:'.$m['product_id'].':'.$r['owner'];
+        $previous=metaRow($key,true);
+        if($previous){
+            $previous['expires']=0;
+            putMeta($key,$previous);
+        }
+    }
     $expires=time()+num('hours',1,720)*3600;
     $m['product_id']=$pid;$m['expires']=$expires;$m['quote_request_id']=$id;
     putMeta('link:'.$id,$m);

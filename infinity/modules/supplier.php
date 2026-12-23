@@ -77,7 +77,7 @@ function publicProductFor($url){
     if(!array_key_exists($url,$bySource)){
         $bySource[$url]=sql('SELECT * FROM mz_products WHERE active=1 AND '.(usingSqlite()?'':'BINARY ').'source=? ORDER BY id DESC LIMIT 1',[$url])->fetch()?:null;
     }
-    return $bySource[$url];
+    return internalDisplayItem($bySource[$url])?null:$bySource[$url];
 }
 
 // Older orders only have the original cart line key. Never guess from a similar name.
@@ -99,8 +99,13 @@ function legacyOrderPhoto($key,$title){
 function sampleTitle($title){
     return (bool)preg_match('~^(?:test(?:[ /_-]+balo)?|balo[ /_-]+test)(?:[ _-]*[0-9]+)?$~iD',trim($title));
 }
+function internalDisplayItem($row){
+    $name=$row['title']??'';
+    return !empty($row['is_internal'])||sampleTitle($name)
+        ||preg_match('/(?<![\pL\pN])(?:test\d*|placeholder|demo)(?![\pL\pN])/iu',$name);
+}
 function sampleBanner($headline){
-    return sampleTitle($headline)&&!preg_match('/[0-9]$/D',trim($headline));
+    return internalDisplayItem(['title'=>$headline]);
 }
 function productLabel($p){
     if(sampleTitle($p['title']))return 'Cần cập nhật tên · #'.$p['id'];
@@ -108,7 +113,7 @@ function productLabel($p){
     return shopText($p['title'],'Sản phẩm #'.$p['id']);
 }
 
-// Resolve an image only. A mobile link must never confer a price or a purchase grant.
+// Identify public search results and images only. A mobile link must never confer a price or a purchase grant.
 function listingIdentity($url){
     if(!is_string($url)||!filter_var($url,FILTER_VALIDATE_URL))return '';
     $parts=parse_url($url);
@@ -135,7 +140,7 @@ function quoteImage($meta,$product,$url){
         $index=[];
         foreach(sql('SELECT * FROM mz_products WHERE active=1') as $item){
             $id=listingIdentity($item['source']);
-            if(!$id||sampleTitle($item['title']))continue;
+            if(!$id||internalDisplayItem($item))continue;
             $index[$id][]=$item;
         }
     }
