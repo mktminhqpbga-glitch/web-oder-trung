@@ -73,8 +73,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(a,'admin/?p=announcement')
         fill(a,announcement='TEST shop')
         snap(a,'content')
-        click(a,'Xuất bản');u.reload()
-        expect(u.locator('body')).to_contain_text('TEST shop')
+        # Wait for the storefront's own revision poll instead of racing its navigation.
+        click(a,'Xuất bản')
+        expect(u.locator('body')).to_contain_text('TEST shop',timeout=12000)
         print('Public content immediate OK')
         for x,n in [(u,'buyer_a'),(v,'buyer_b')]:
             go(x,'?p=login');x.get_by_text('Tạo tài khoản',exact=True).click()

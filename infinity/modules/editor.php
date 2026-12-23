@@ -46,6 +46,29 @@ function slideUrl($value){
     if($value&&!mediaUrl($value))return MOOZ_ASSETS.'/hero.webp';
     return $value?:MOOZ_ASSETS.'/hero.webp';
 }
+// Public presentation only. Keep the editor and the published records intact.
+function bannerSource($photo,$primary){
+    if(!$photo)return $primary?MOOZ_ASSETS.'/hero.webp':'';
+    if(str_starts_with($photo,'img:'))return slideUrl($photo);
+    return mediaUrl($photo)?$photo:'';
+}
+function bannerKey($src){
+    if($src===MOOZ_ASSETS.'/hero.webp'){
+        $file=__DIR__.'/hero.webp';
+        return is_file($file)?'img:'.hash_file('sha256',$file):$src;
+    }
+    if(str_starts_with($src,'data:'))return 'img:'.hash('sha256',base64_decode(explode(',',$src,2)[1]??''));
+    $url=parse_url($src);
+    // Keep image selectors, crop parameters and signatures intact.
+    $params=array_filter(explode('&',$url['query']??''),fn($part)=>!preg_match('/^utm_[a-z_]+=/i',$part));
+    return strtolower($url['host']??'').':'.($url['port']??443).($url['path']??'/').'?'.implode('&',$params);
+}
+function bannerFrame($src,$class){
+    echo '<div class="cover-frame '.$class.'">';
+    if($src)echo '<img class="cover loading" fetchpriority="high" src="'.imageAttr($src).'" alt=""><span aria-live="polite">Đang tải ảnh…</span>';
+    else echo '<div class="cover banner-unavailable">Ảnh bìa chưa có sẵn</div>';
+    echo '</div>';
+}
 function slideInput($id,$key,$max=250){
     $v=$_POST['slides'][$id][$key]??'';
     check(is_string($v)&&strlen($v)<=$max,'Thông tin banner quá dài.');
@@ -208,19 +231,28 @@ function contentEditor(){
     echo '</section><form method="post" enctype="multipart/form-data" class="studio">';
     hidden('csrf',$_SESSION['csrf']);hidden('action','content');hidden('rev',$contentState['rev']??0);
     if($b){
-        echo '<p class="sort-tip">Kéo ⠿ hoặc dùng ↑ ↓ để sắp xếp. Banner bật đầu tiên là ảnh bìa, các banner tiếp theo nằm trước danh sách sản phẩm.</p><div class="slide-list" id="preview">';
-        $live=array_values(array_filter($public['slides'],fn($s)=>$s['enabled']));
+        echo '<p class="sort-tip">Kéo ⠿ hoặc dùng ↑ ↓ để sắp xếp. Banner bật đầu tiên là ảnh bìa, banner phụ chỉ hiện khi có ảnh riêng tải được. Ảnh trùng giữ vị trí đầu tiên.</p><div class="slide-list" id="preview">';
+        $live=array_values(array_filter($public['slides'],fn($s)=>$s['enabled']&&!internalDisplayItem(['title'=>$s['headline']])));
+        $seen=[];$omitted=[];
+        foreach($live as $index=>$row){
+            $src=bannerSource($row['photo'],$index===0);
+            if(!$src){$omitted[$row['id']]='Thiếu ảnh · Chọn ảnh riêng';continue;}
+            $key=bannerKey($src);
+            if(isset($seen[$key]))$omitted[$row['id']]='Ẩn do trùng banner '.$seen[$key].' · Đổi ảnh';
+            else $seen[$key]=$row['id'];
+        }
         foreach($data['slides'] as $i=>$s){
             $id=$s['id'];$pos=array_search($id,array_column($live,'id'),true);
             $status=$pos===false?'Đang ẩn':($pos===0?'Ảnh bìa hiện tại':'Đang hiện · '.($pos+1));
+            $status=$omitted[$id]??$status;
             $img=slideUrl($s['photo']);
-            echo '<article class="slide" data-slide="'.$id.'"><div class="heading"><button class="drag" type="button" draggable="true" aria-label="Kéo banner '.$id.'">⠿</button><b>Banner '.$id.'</b><span class="pill '.($pos===false?'inactive':'live').'">'.h($status).'</span><button type="button" class="up" aria-label="Đưa lên '.$id.'">↑</button><button type="button" class="down" aria-label="Đưa xuống '.$id.'">↓</button></div>';
+            echo '<article class="slide" data-slide="'.$id.'"><div class="heading"><button class="drag" type="button" draggable="true" aria-label="Kéo banner '.$id.'">⠿</button><b>Banner '.$id.'</b><span class="pill '.($pos===false||isset($omitted[$id])?'inactive':'live').'">'.h($status).'</span><button type="button" class="up" aria-label="Đưa lên '.$id.'">↑</button><button type="button" class="down" aria-label="Đưa xuống '.$id.'">↓</button></div>';
             echo '<div class="studio-grid"><div><div class="device"><button type="button" class="light wide">Desktop</button> <button type="button" class="light narrow">Mobile 390px</button></div>';
             echo '<div class="sample"><img src="'.h($img).'" data-default="'.h(MOOZ_ASSETS.'/hero.webp').'" alt="Ảnh xem trước"><strong>'.h($s['headline']).'</strong><p>'.h($s['description']).'</p><a class="btn" href="'.h($s['target']).'" target="_blank" rel="noreferrer" '.(!$s['cta']?'hidden':'').'>'.h($s['cta']).'</a></div>';
             $saved=$s['photo'];
             $key=str_starts_with($saved,'img:')?'IMG-'.strtoupper(substr($saved,4,12)):($saved?'URL-'.strtoupper(substr(hash('sha256',$saved),0,12)):'MOOZ-DEFAULT');
             echo '<p class="asset-key">Mã ảnh đã lưu · <strong>'.h($key).'</strong></p>';
-            echo '<small class="image-status">'.(str_starts_with($s['photo'],'img:')?'Ảnh trên hosting · '.substr($s['photo'],4,12):($s['photo']?'Ảnh từ URL':'Ảnh bìa MooZ mặc định')).'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><label class="original-choice" hidden><input type="checkbox" class="keep-original"> Giữ ảnh gốc · tối đa 350 KB</label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
+            echo '<small class="image-status">'.(str_starts_with($s['photo'],'img:')?'Ảnh trên hosting · '.substr($s['photo'],4,12):($s['photo']?'Ảnh từ URL':'Ảnh mặc định chỉ dùng cho bìa chính. Banner phụ cần ảnh riêng.')).'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><label class="original-choice" hidden><input type="checkbox" class="keep-original"> Giữ ảnh gốc · tối đa 350 KB</label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
             $prefix="slides[$id]";
             echo '<label class="toggle-line"><input type="checkbox" name="'.$prefix.'[enabled]" '.($s['enabled']?'checked':'').'> Hiển thị khi xuất bản</label>';
             foreach(['headline'=>'Tiêu đề','description'=>'Mô tả','cta'=>'Chữ trên nút','target'=>'Liên kết đích','photo'=>'URL ảnh HTTPS'] as $k=>$label)field($prefix."[$k]",$label,$k==='photo'&&str_starts_with($s[$k],'img:')?'':$s[$k],'text',false);

@@ -1,6 +1,14 @@
-# MooZ PHP 1.8.6 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.7 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.7 · Banner và ảnh bìa
+
+Kế thừa giao diện 1.8.6 và luồng 1.8.5. Trước đây banner phụ trống và banner lỗi cùng có thể lấy ảnh bìa mặc định. Nay vị trí phụ thiếu ảnh, ảnh lỗi hoặc trùng ảnh đã dùng được bỏ khỏi trang khách. Admin vẫn giữ bản gốc và có thể thay ảnh trong Banner. Trang chủ và Báo giá có lời báo khi ảnh đang tải hoặc không tải được.
+
+Sao lưu cấu hình, khóa và dữ liệu. Vào Admin → Cập nhật, kiểm tra rồi cài 1.8.7. Tải lại trang để nhận CSS và JavaScript mới. Không cần lưu lại banner để kích hoạt. Mở Admin → Banner, so sánh mã ảnh ở ba vị trí và trạng thái bản đang áp dụng. Muốn hiện thêm một banner, chọn tệp riêng hoặc URL ảnh khác, xem trước rồi xuất bản. Đối chiếu lại trang khách trong cửa sổ riêng. Nếu hai máy chủ cấp URL khác nhau cho cùng nội dung, ưu tiên tải bản gốc lên để so sánh theo tệp.
+
+[Ảnh tải chậm, lỗi và thử trùng banner](evidence/php-187/report.md) · [Quy tắc giao diện](mooz-design.md)
 
 ## Bản 1.8.6 · Giao diện mua hộ
 

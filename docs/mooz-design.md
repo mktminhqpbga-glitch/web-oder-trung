@@ -150,3 +150,12 @@ Giữ hệ thống Shop light 1.8.2 và cách tách báo giá công khai với y
 Giữ màu, lưới, chữ và nút chính của 1.8.4 trên nền luồng 1.8.5. Dùng danh sách có thứ tự cho ba bước mua hộ, tách bốn khoản tham khảo khỏi biểu mẫu yêu cầu và giữ nguyên tỷ lệ banner. Ở 390px các bước xếp dọc, bốn khoản chia hai cột. Nhãn mô phỏng đặt cạnh thao tác, hướng dẫn ở chân trang dùng ba khối mở bằng phím hoặc chạm. Cảnh báo thanh toán không thay đổi việc gửi đơn cho shop.
 
 [Đối chiếu từng màn hình và giới hạn tích hợp](mooz-ui-186.md) · [Bằng chứng 1.8.6](evidence/php-186/report.md)
+
+## PHP 1.8.7 · Vòng đời ảnh banner
+
+- Xét các vị trí đang bật theo thứ tự đã công bố, loại tiêu đề nội bộ. Vị trí chính có thể dùng ảnh thương hiệu MooZ đi kèm khi chưa đặt ảnh riêng. Các vị trí phụ phải có ảnh riêng. Nếu tắt hết banner, giữ bố cục nội dung hoặc ảnh sản phẩm sẵn có.
+- Giữ vị trí đầu cho mỗi tệp giống hệt theo SHA-256, kể cả ảnh bìa được tải lại. URL so theo máy chủ, cổng, đường dẫn và truy vấn, bỏ fragment và tham số utm_. Giữ chữ ký, mã ảnh và cách cắt. Không tự tải URL phía PHP. Hai URL khác nhau trả cùng điểm ảnh hoặc hai bản nén khác nhau có thể chưa được nhận ra.
+- Dành sẵn chiều cao khung chính ở cả trang chủ và Báo giá. Nền sáng có dòng “Đang tải ảnh…” từ HTML, tôn trọng tùy chọn giảm chuyển động. JavaScript chuyển sang ảnh đã tải hoặc thông báo lỗi trong cùng khung. Gỡ thẻ phụ lỗi thay vì thay bằng bìa. Không sửa dữ liệu hay lịch sử. Không có JavaScript thì vẫn lọc trùng phía PHP, trình duyệt không chuyển trạng thái lỗi động.
+- Admin hiển thị lý do ẩn ảnh trống hoặc trùng theo bản công khai. Trình sửa vẫn cho xem từng ảnh đã lưu để đổi đúng vị trí. Nhập tay 1688 và nhãn mô phỏng Zalo, thanh toán giữ nguyên như bản 1.8.6.
+
+[Kiểm tra desktop và 390px](evidence/php-187/report.md)

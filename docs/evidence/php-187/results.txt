@@ -1,0 +1,178 @@
+SHA-256  8b387805f0da6a5d5976c58493349d906e02a678c518d2aa62352d5d5c3c9f0c  MooZ-InfinityFree.zip
+ZIP CRC, PHP lint, 13/13 update files, node --check verify.js OK
+Mã thoát lần cuối từng bộ (0 là đạt)
+compare_mooz 0
+infinityjson 0
+infinityupgrade 0
+php_banner187 0
+php_cards175 0
+php_flow185 0
+php_header 0
+php_logo182 0
+php_reference186 0
+php_release170 0
+php_release171 0
+php_release172 0
+php_release173 0
+php_release180 0
+php_release181 0
+php_release183 0
+php_sections175 0
+php_touch 0
+php_ui184 0
+php_upgrade185 0
+php_visual 0
+
+php_banner187
+PASS 1366 slow hero 1600ms, load and failure shift 0, repeated URL reduced to one secondary
+PASS 390 slow hero 1600ms, load and failure shift 0, repeated URL reduced to one secondary
+PASS distinct retained, missing and broken secondaries omitted, quote and home report failed image
+
+php_release171
+
+
+php_reference186
+PASS Khách 50 PHP entries referenced
+PASS Admin 20 PHP entries referenced
+PASS Khối Admin 22 PHP entries referenced
+PASS 39 Admin view keys referenced
+PASS quote pilot screen names referenced (document coverage only)
+
+php_release172
+
+
+php_header
+390 sweep motion, reduced motion, shift 0 OK
+390 placeholder ratio 1.333
+390 7 routes and basket OK
+
+php_ui184
+PASS internal products blocked on checkout replay and direct add
+PASS old-cart 1366 / 390
+PASS category, query, quote search, direct detail and stale cart presentation
+PASS shop 1366 / 390
+PASS guide 1366 / 390
+PASS cards 1366 / 390
+PASS detail 1366 / 390
+PASS cart 1366 / 390
+PASS order 1366 / 390
+PASS quote 1366 / 390
+PASS chat 1366 / 390
+PASS admin-orders 1366 / 390
+PASS admin-list 1366 / 390
+PASS admin-products 1366 / 390
+PASS admin-inventory 1366 / 390
+PASS admin-ai 1366 / 390
+PASS admin-logo 1366 / 390
+PASS admin-content 1366 / 390
+PASS admin-banners 1366 / 390
+PASS admin-links 1366 / 390
+PASS admin-settings 1366 / 390
+PASS admin-chat 1366 / 390
+
+php_touch
+390 banner held, loading text and reserved frame OK
+390 HTML instead of JSON after add, counter 1 and toast OK
+390 failed POST, counter unchanged and button enabled OK
+390 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+
+php_visual
+Screens: 72 PHP issues: 0 JS or HTTP 5xx: 0
+
+php_release173
+
+
+php_upgrade185
+PASS 1.8.5 -> 1.8.7 config and encrypted JSON byte-identical, customer link retained
+
+php_flow185
+PASS numbered TEST banner blocked
+PASS mobile accounts, same link, private chat, quote replacement, stale checkout, MOQ
+PASS buyer/admin Đã đặt
+PASS buyer/admin Xác nhận đơn hoặc cọc
+PASS buyer/admin Shop đã đặt
+PASS buyer/admin Hàng về kho
+PASS buyer/admin Đang giao
+PASS buyer/admin Đã giao
+PASS catalog, title, shop, tag, exact/mobile link, origin, MOQ and freight
+
+php_logo182
+PASS logo preview, private draft, public image, rollback, private history
+
+php_release183
+PASS 1.8.2 reproduced 0/16 pending images
+PASS 12/16 via unambiguous mobile offer IDs after upgrade
+PASS 4/4 submitted by reference, pending customer tab updated without reload
+PASS 16/16 buyer and 16/16 Admin, including BG-16, exact decoded bytes, no price grants
+PASS stale upload rejected, failed batch rolled back, demo excluded and four catalog cards retained
+PASS release seed scan, visible text/attributes and sample publishing guard
+
+php_release180
+PASS legacy title, SKU, description, DOM attributes and URL privacy
+PASS missing key, missing image, dictionary fallback and CSRF
+PASS simulated model probe using encrypted key, no live provider
+PASS PHP mock translation + 3 multipart edits, WebP persisted
+admin/orders 2 visible buttons
+admin/links 2 visible buttons
+admin/products 7 visible buttons
+admin/chat 1 visible buttons
+admin/settings 2 visible buttons
+admin/ai 3 visible buttons
+admin/banners 27 visible buttons
+admin/content 5 visible buttons
+admin/announcement 5 visible buttons
+admin/logo 6 visible buttons
+admin/inventory 1 visible buttons
+PASS admin/ 27 internal link targets
+shop 5 visible buttons
+cart 1 visible buttons
+links 2 visible buttons
+quotes 3 visible buttons
+orders 2 visible buttons
+chat 2 visible buttons
+login 2 visible buttons
+detail&id=1 5 visible buttons
+PASS shop 23 internal link targets
+PASS 19 routes width, button names, forms, links and page errors
+
+php_cards175
+390 [175, 275, 175, '16px', '20px']
+390 PASS square, clamp, badge, overflow, 44px, quick + detail
+PASS upload, crop, VI caption, publication, restore original bytes
+PASS quote with linked cover only
+
+php_release170
+
+
+php_sections175
+PASS 4 isolated journals and revision summaries, announcement undo retains logo
+
+php_release181
+PASS reproduced 1.8.0 regression, 0/6 cards and 7 missing in Admin
+PASS upgrade, CDN path with intercepted image responses, 6/6 cards and details, 7/7 Admin
+PASS layout and screenshots admin 390 1366
+PASS layout and screenshots list 390 1366
+PASS layout and screenshots shop 390 1366
+PASS layout and screenshots detail 390 1366
+PASS local uploads without interception, 6/6 cards, 6/6 exact detail files and 7/7 Admin
+PASS layout and screenshots quote 390 1366
+PASS layout and screenshots admin-bg16 390 1366
+PASS six quotes, test BG-16 customer and Admin, supplier name and freight
+PASS layout and screenshots empty-search 390 1366
+PASS tai nghe excludes unrelated BG-16 and positive folded search
+PASS layout and screenshots inventory 390 1366
+PASS inventory 7 products, 6 live, 21 requests, 15 missing, 20 reference entries
+PASS layout and screenshots cart 390 1366
+PASS layout and screenshots order 390 1366
+PASS layout and screenshots seller-orders 390 1366
+PASS MOQ on add, quantity, stale checkout and UI, order photos both roles, pay later 5512
+PASS layout and screenshots ai 390 1366
+PASS local AI configuration, model persistence, key redaction and removal, no live AI call
+
+infinityjson
+
+
+compare_mooz
+
+
+infinityupgrade

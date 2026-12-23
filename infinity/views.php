@@ -135,7 +135,7 @@ if($admin&&$updates){
             echo '<section class="quote-cover"><div><strong>Mua hộ · 1688</strong><p>'.h($public['quote']).'</p></div>';
             foreach($public['slides'] as $slide){
                 if(!$slide['enabled']||internalDisplayItem(['title'=>$slide['headline']]))continue;
-                echo '<img src="'.imageAttr(slideUrl($slide['photo'])).'" alt="">';
+                bannerFrame(bannerSource($slide['photo'],true),'artwork');
                 break;
             }
             echo '</section><div class="quote-costs">
@@ -388,7 +388,15 @@ if($admin&&$updates){
         if(count($photos)===5)break;
     }
     if($cover){
-        echo '<div class="cover-frame'.($cover['photo']?' artwork':'').'"><img class="cover" fetchpriority="high" src="'.imageAttr(slideUrl($cover['photo'])).'" alt=""><span>Đang tải ảnh…</span></div>';
+        $heroSrc=bannerSource($cover['photo'],true);
+        bannerFrame($heroSrc,$cover['photo']?'artwork':'');
+        $seen=$heroSrc?[bannerKey($heroSrc)=>true]:[];
+        foreach($slots as $i=>$slot){
+            $src=bannerSource($slot['photo'],false);
+            if(!$src||isset($seen[bannerKey($src)])){unset($slots[$i]);continue;}
+            $seen[bannerKey($src)]=true;
+            $slots[$i]['photo']=$src;
+        }
     }elseif($photos){
         echo '<div class="showcase">';
         foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.imageAttr(productImage($item['photo'])).'" alt="'.h($item['title']).'"></a>';
@@ -415,9 +423,9 @@ if($admin&&$updates){
         <a class="inspection link-action" href="/?p=chat">Hỗ trợ kiểm hàng →</a>';
 
     if($slots){
-        echo '<div class="split">';
+        echo '<div class="split banner-strip">';
         foreach($slots as $slot){
-            echo '<a class="card" href="'.h(shopText($slot['target'],'/#shop')).'"><img class="secondary-cover" src="'.imageAttr(slideUrl($slot['photo'])).'" alt=""><h2>'.h($slot['headline']).'</h2><p>'.h($slot['description']).'</p><b>'.h($slot['cta']).'</b></a>';
+            echo '<a class="card" href="'.h(shopText($slot['target'],'/#shop')).'"><img class="secondary-cover" src="'.imageAttr($slot['photo']).'" alt=""><h2>'.h($slot['headline']).'</h2><p>'.h($slot['description']).'</p><b>'.h($slot['cta']).'</b></a>';
         }
         echo '</div>';
     }

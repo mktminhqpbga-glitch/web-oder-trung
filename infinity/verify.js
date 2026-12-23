@@ -158,6 +158,7 @@ if (menu) {
 function bindImages(root) {
 root.querySelectorAll('main img:not([data-bound-photo])').forEach(image => {
     image.dataset.boundPhoto='1';
+    if (image.matches('.cover') && image.complete) image.classList.remove('loading');
     if (!image.complete && image.matches('.cover,.showcase img')) {
         image.classList.add('loading');
         image.addEventListener('load', () => image.classList.remove('loading'), {once:true});
@@ -165,9 +166,18 @@ root.querySelectorAll('main img:not([data-bound-photo])').forEach(image => {
     const fallback = () => {
         if (!image.isConnected || image.id==="item-preview" || image.id==="cover-preview" || image.closest(".studio")) return;
         if(image.dataset.fallback){const src=image.dataset.fallback;delete image.dataset.fallback;image.src=src;return;}
-        if (image.matches('.cover,.secondary-cover') && !image.dataset.retry) {
-            image.dataset.retry = '1';
-            image.src = new URL('hero.webp', document.querySelector('link[rel=stylesheet]').href).href;
+        if (image.matches('.secondary-cover')) {
+            const strip=image.closest('.banner-strip');
+            image.closest('.card').remove();
+            if (!strip.childElementCount) strip.remove();
+            return;
+        }
+        if (image.matches('.cover')) {
+            const note=document.createElement('div');
+            note.className='cover banner-unavailable';
+            note.textContent='Không tải được ảnh bìa';
+            note.setAttribute('aria-live','polite');
+            image.parentElement.replaceChildren(note);
             return;
         }
         const tile = image.closest('.showcase a');
@@ -324,9 +334,10 @@ document.querySelectorAll('.slide').forEach(slide=>{
         note.textContent='Đã đổi thứ tự. Lưu nháp hoặc xuất bản để giữ thay đổi.';
     };
     slide.ondragend=()=>draggedSlide=null;
+    image.onload=()=>{image.hidden=false;};
     image.onerror=()=>{
-        note.textContent='Không tải được ảnh. Đang dùng ảnh bìa mặc định.';
-        if(image.getAttribute('src')!==image.dataset.default)image.src=image.dataset.default;
+        image.hidden=true;
+        note.textContent='Không tải được ảnh. Kiểm tra URL hoặc tải tệp khác. Banner phụ bị lỗi sẽ ẩn.';
     };
     if(image.complete&&!image.naturalWidth)image.onerror();
     field('headline').oninput=e=>get('.sample strong').textContent=e.target.value;
@@ -340,7 +351,7 @@ document.querySelectorAll('.slide').forEach(slide=>{
         file.value='';file.setCustomValidity('');field('keep').value='';field('upload').value='';get('.crop').hidden=true;
         const url=field('photo').value.trim();
         image.src=url.startsWith('https://')?url:image.dataset.default;
-        note.textContent=url?'Ảnh từ URL':'Ảnh bìa MooZ mặc định';
+        note.textContent=url?'Ảnh từ URL':'Ảnh mặc định chỉ dùng cho bìa chính. Banner phụ cần ảnh riêng.';
     };
     get('.clear-image').onclick=()=>{field('photo').value='';field('photo').oninput();};
     const original=get('.keep-original');

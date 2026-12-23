@@ -972,3 +972,19 @@ body header{border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:24p
     clip-path: inset(50%);
 }
 .skip-main:focus {clip-path: none}
+
+/* Reserve the same frame for slow, decoded and unavailable artwork. */
+.store .cover-frame {background:linear-gradient(115deg,#eeeaf9,#f6f6f7 65%,#e9e9ee)}
+.store .cover-frame .cover.loading + span {display:block;color:#161618;box-shadow:0 4px 16px #16161812}
+.store .cover-frame:has(.loading)::before {opacity:.7}
+.store .cover-frame .banner-unavailable {display:grid;place-items:center;color:#54555e;font-size:16px;text-align:center}
+.store .cover-frame:has(img:not(.loading)) {background:white}
+.quote-cover .cover-frame {width:min(100%,420px);margin:0;border-radius:18px}
+.quote-cover .cover-frame .cover {width:100%;height:clamp(145px,35vw,190px);display:grid;max-height:none}
+.banner-strip:has(> :only-child) {grid-template-columns:1fr}
+.banner-strip .secondary-cover {object-fit:contain}
+.studio .sample img[hidden],
+.studio .slide:not(:first-child) .sample img[src$="/hero.webp"] {display:none}
+@media (scripting: none) {
+    .store .cover-frame .cover.loading + span,.store .cover-frame::before {display:none}
+}

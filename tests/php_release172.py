@@ -72,10 +72,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         with n.expect_request(lambda r:r.method=='POST') as req:click(n,'Xuất bản')
         assert 'multipart/form-data' in req.value.headers['content-type']
         u.reload()
-        expect(u.locator('.secondary-cover')).to_have_count(2)
+        expect(u.locator('.secondary-cover')).to_have_count(0)
         expect(u.locator('body')).not_to_contain_text('UNPUBLISHED')
-        assert u.locator('.secondary-cover').evaluate_all('els=>els.every(i=>i.naturalWidth>0 && i.src.startsWith("data:image/webp"))')
-        print('JS disabled: true multipart upload via PHP slots 2+3, persisted images both decode OK')
+        assert n.locator('.sample img').evaluate_all('els=>els.slice(1).every(i=>i.naturalWidth>0 && i.src.startsWith("data:image/webp"))')
+        print('JS disabled: true multipart upload via PHP slots 2+3, both saved, public duplicates of hero omitted')
         go(a,'admin/?p=products')
         fill(a,title='Áo len 172',price='1',source='https://detail.1688.com/offer/99172.html')
         a.check('[name=reviewed]');click(a,'Lưu sản phẩm')
