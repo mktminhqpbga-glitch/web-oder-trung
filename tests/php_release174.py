@@ -46,11 +46,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         import time,base64,hashlib
         for x in [a,u,v]:x.set_default_timeout(9000)
         go(a,'admin/?p=inventory')
-        expect(a.locator('.inventory article')).to_have_count(19)
+        expect(a.locator('.inventory article')).to_have_count(20)
         snap(a,'inventory')
         go(u,'admin/?p=inventory')
         expect(u.locator('.inventory')).to_have_count(0)
-        print('19 reference rows, visitor denied OK')
+        print('20 reference rows, visitor denied OK')
         go(a,'admin/?p=settings')
         go(u)
         expect(u.locator('.facts')).to_contain_text('3.500')

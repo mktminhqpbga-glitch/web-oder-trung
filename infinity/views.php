@@ -37,7 +37,7 @@ if($admin&&$manager){
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
 echo '</header><main><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);
-if(!$admin&&$public['announcement'])notice($public['announcement']);
+if(!$admin&&announcementText($public))echo '<aside class="shop-alert">'.h(announcementText($public)).'</aside>';
 if(!$admin&&$tab==='account'){accountPage();return;}
 if(!$admin&&$tab==='reset'){
     echo '<h1>Đặt lại mật khẩu</h1><p>Dùng mã đã tạo trong Hồ sơ. Nếu chưa có mã, liên hệ shop để xác minh.</p>';
@@ -121,7 +121,7 @@ if($admin&&$updates){
     if(!$links)echo '<p>Chưa có link nào.</p>';
     if(!$admin)echo '<div class="heading quotes"><h2>Báo giá của bạn</h2>'.($links?'<a class="link-action" href="/?p=links&amp;page='.$page.'">Kiểm tra báo giá</a>':'').'</div>';
     foreach($links as $r){
-        echo '<article class="request" id="quote-'.(int)$r['latest'].'" aria-live="polite"><a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.h($r['url']).'</a> ';
+        echo '<article class="request" id="quote-'.(int)$r['latest'].'" aria-live="polite"><a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.($admin?h($r['url']):marketLabel($r['url']).' · Xem nguồn →').'</a> ';
         $p=$r['product'];$request=$r['latest'];
         echo $r['quoted']?'<span class="pill quoted">Đã báo giá</span>':'<span class="pill waiting">Chờ báo giá</span>';
         if($admin)echo '<span>'.count($r['rows']).' khách</span>';
@@ -139,9 +139,10 @@ if($admin&&$updates){
             }
             echo '<a class="btn" href="/admin/?p=products&amp;request='.$request.'&amp;'.($p?'id='.$p['id']:'url='.rawurlencode($r['url'])).'">'.(!$p?'Nhập tay':($r['quoted']?'Xem báo giá':'Tiếp tục nháp')).'</a>';
         }elseif($r['quoted']){
-            $p['photo']=requestPhoto($r['meta'],$p);
+            $p['photo']=($r['meta']['request_photo']??'')?:
+                ((metaRow('cover:'.$p['id'])['src']??'')?:$p['photo']);
             echo '<a class="btn" href="/?p=detail&amp;id='.$p['id'].'&amp;bg='.$request.'">Xem sản phẩm →</a>';
-            quoteFacts($p);echo '<p>Hạn: '.(isset($r['meta']['expires'])?h(vietnamTime(gmdate('Y-m-d H:i:s',$r['meta']['expires']))):'Theo giá đang bán').'</p>';
+            quoteFacts($p,$r['meta'],false);echo '<p>Hạn: '.(isset($r['meta']['expires'])?h(vietnamTime(gmdate('Y-m-d H:i:s',$r['meta']['expires']))):'Theo giá đang bán').'</p>';
             listing($p,$request);buyForm($p,true);zaloForm($p);
         }
         if(!$admin&&!$r['quoted']&&!empty($r['meta']['request_photo']))echo '<img class="quote-photo" alt="Ảnh BG-'.$request.'" src="'.h(productImage($r['meta']['request_photo'])).'">';
@@ -234,9 +235,12 @@ if($admin&&$updates){
 }elseif($tab==='detail'){
     $p=sql('SELECT * FROM mz_products WHERE id=?',[(int)($_GET['id']??0)])->fetch();
     if(!available($p)){echo 'Sản phẩm không còn bán.';return;}
+    $quoteMeta=[];
     if($bg=(int)queryText('bg')){
         $state=photoRequest($bg);
-        if($state&&hash_equals($owner,$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$p['id'])$p['photo']=requestPhoto($state[1],$p);
+        if($state&&hash_equals($owner,$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$p['id']){
+            $quoteMeta=$state[1];$p['photo']=requestPhoto($quoteMeta,$p);
+        }
     }
     if(!$p['photo'])$p['photo']=requestPhoto([],$p);
     echo '<div class="split detail'.(!$p['photo']?' no-photo':'').'">';
@@ -245,6 +249,7 @@ if($admin&&$updates){
     echo '<div><h1>'.h($p['title']).'</h1><h2>'.money(price($p,$settings)).'</h2><p>'.h($p['description']).'</p>';
     if($p['source'])echo '<a target="_blank" rel="noreferrer" href="'.h($p['source']).'">Xem link gốc</a>';
     priceNote($p);
+    if($p['source'])freightNote(metaRow('product:'.$p['id']),$quoteMeta);
     echo '<p>1 CNY = '.money($settings['rate']).' · Ship hai chặng '.money($settings['china']+$settings['local_fee']).' / đơn</p>';
     buyForm($p,true);zaloForm($p);
     echo '</div></div>';

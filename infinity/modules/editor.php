@@ -19,6 +19,10 @@ function initialContent(){
 }
 $contentState=metaRow('storefront');
 $public=$contentState['published']??initialContent();
+function announcementText($data){
+    if(!($data['announcement_enabled']??true))return '';
+    return trim($data['announcement']??'')?:'MooZ đang thử nghiệm · Vui lòng không chuyển tiền thật.';
+}
 function brand($c){
     return $c['logo']?'<img class="brand-img" src="'.h(slideUrl($c['logo'])).'" alt="'.h($c['name']).'">':h($c['name']);
 }
@@ -68,8 +72,9 @@ function contentSections(){
 function sectionData($data,$tab){
     return match($tab){
         'banners'=>array_intersect_key($data,['slides'=>true]),
-        'logo','announcement'=>array_intersect_key($data,[$tab=>true]),
-        'content'=>array_diff_key($data,['slides'=>true,'logo'=>true,'announcement'=>true])
+        'logo'=>array_intersect_key($data,['logo'=>true]),
+        'announcement'=>array_intersect_key($data,['announcement'=>true,'announcement_enabled'=>true]),
+        'content'=>array_diff_key($data,['slides'=>true,'logo'=>true,'announcement'=>true,'announcement_enabled'=>true])
     };
 }
 function contentVersions($state,$live){
@@ -103,7 +108,7 @@ function saveContent(){
     $db->beginTransaction();
     $state=metaRow('storefront',true);
     check(val('rev')===(string)($state['rev']??0),'Có thay đổi mới. Tải lại trước khi lưu.');
-    $live=$state['published']??initialContent();
+    $live=($state['published']??initialContent())+['announcement_enabled'=>true];
     $state=contentVersions($state,$live);
     $data=($state[$tab]['draft']??[])+$live;
     $state[$tab]['history']??=[];
@@ -114,6 +119,7 @@ function saveContent(){
         $previousLogo=$data['logo'];
         foreach(sectionData(contentFields(),$tab) as $key=>$label)$data[$key]=val($key,800);
         check($data['name']!==''&&strlen($data['name'])<=48,'Tên shop dài tối đa 48 byte.');
+        if($tab==='announcement')$data['announcement_enabled']=isset($_POST['announcement_enabled']);
         if($tab==='logo'){
             check(!$data['logo']||(str_starts_with($data['logo'],'https://')&&filter_var($data['logo'],FILTER_VALIDATE_URL)),'Logo cần URL HTTPS.');
             if($upload=val('logo_upload',100000))$data['logo']=uploadedImage($upload);
@@ -207,6 +213,9 @@ function contentEditor(){
         echo '</div>';
     }else{
         echo '<article class="studio-grid"><div>';
+        if($tab==='announcement'){
+            echo '<p>Đang công khai · '.(announcementText($public)?'Bật':'Tắt').'</p><label><input type="checkbox" name="announcement_enabled" '.(($data['announcement_enabled']??true)?'checked':'').'> Hiển thị sau khi xuất bản</label><small>Để trống sẽ dùng cảnh báo thử nghiệm mặc định.</small>';
+        }
         $logo=$data['logo'];
         if(str_starts_with($logo,'img:'))$data['logo']='';
         foreach(sectionData(contentFields(),$tab) as $k=>$label){
@@ -218,7 +227,9 @@ function contentEditor(){
         }
         echo '</div><div class="content-sample"><small>Xem trước · Nội dung công khai</small><div class="device"><button type="button" class="wide">Desktop</button> <button type="button" class="narrow">Mobile 390px</button></div><div class="sample">';
         if($tab==='logo')echo '<img id="logo-preview" alt="Logo" '.($logo?'src="'.h(slideUrl($logo)).'"':'hidden').'>';
-        foreach(sectionData(contentFields(),$tab) as $k=>$label)if($k!=='logo')echo '<p data-copy="'.$k.'">'.h($data[$k]).'</p>';
+        if($tab==='logo')echo '<div id="wordmark" '.($logo?'hidden':'').'>'.h($data['name']).'</div><small id="logo-status"></small>';
+        if($tab==='announcement')echo '<p id="notice-preview" data-default="'.h(announcementText([])).'">'.h(announcementText($data)?:'Đã tắt thông báo').'</p>';
+        if($tab==='content')foreach(sectionData(contentFields(),$tab) as $k=>$label)echo '<p data-copy="'.$k.'">'.h($data[$k]).'</p>';
         echo '</div></div></article>';
     }
     echo '<div class="publish"><button name="mode" value="draft">Lưu nháp</button> <button name="mode" value="publish">Xuất bản</button>';

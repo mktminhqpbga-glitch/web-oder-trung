@@ -490,3 +490,26 @@ if(editor){
         renderCover();
     };
 }
+
+if(logoFile){
+    const logo=document.querySelector('#logo-preview');
+    const renderBrand=()=>{
+        const failed=logo.complete&&!logo.naturalWidth&&!logo.hidden;
+        document.querySelector('#wordmark').hidden=!logo.hidden&&!failed;
+        document.querySelector('#logo-status').textContent=failed?'Ảnh không tải được. Kiểm tra lại URL.':'';
+        if(failed)logo.hidden=true;
+    };
+    logo.addEventListener('load',renderBrand);
+    logo.addEventListener('error',renderBrand);
+    new MutationObserver(()=>{if(logo.hidden)document.querySelector('#wordmark').hidden=false;})
+        .observe(logo,{attributes:true,attributeFilter:['hidden']});
+    renderBrand();
+}
+const noticePreview=document.querySelector('#notice-preview');
+if(noticePreview){
+    const form=noticePreview.closest('form');
+    form.addEventListener('input',()=>{
+        noticePreview.textContent=form.elements.announcement_enabled.checked?
+            form.elements.announcement.value.trim()||noticePreview.dataset.default:'Đã tắt thông báo';
+    });
+}

@@ -22,7 +22,7 @@ function photoRevision($state){
 }
 function saveRequestImage(){
     global $db,$tab;
-    check($tab==='photo'&&!array_diff(array_keys($_POST),['action','csrf','request','revision']),'Chỉ được bổ sung ảnh, không được sửa giá.');
+    check($tab==='photo'&&!array_diff(array_keys($_POST),['action','csrf','request','revision','freight_cny','photo']),'Chỉ được bổ sung ảnh, không được sửa giá.');
     $id=num('request',1);
     check(queryText('request')===(string)$id,'Mã yêu cầu không khớp.');
     $db->beginTransaction();
@@ -30,12 +30,21 @@ function saveRequestImage(){
     check($state&&hash_equals(photoRevision($state),val('revision')),'Yêu cầu đã thay đổi. Vui lòng tải lại.');
     [$r,$m,$p]=$state;
     $image=mediaFile('product_file','pic:');
-    check($image,'Vui lòng chọn ảnh.');
-    $m['request_photo']=$image;
-    $m['photo_by']=auditStamp();
+    $url=val('photo',1000);
+    check(!$url||(str_starts_with($url,'https://')&&filter_var($url,FILTER_VALIDATE_URL)),'URL ảnh cần HTTPS.');
+    $image=$image?:$url;
+    $freight=trim(str_replace(',','.',val('freight_cny',12)));
+    check($freight===''||preg_match('/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/D',$freight),'Ship cần là số CNY từ 0, tối đa hai chữ số thập phân.');
+    check($image||$freight!==($m['freight_cny']??''),'Chọn ảnh hoặc cập nhật ship nội địa.');
+    if($image){
+        $m['request_photo']=$image;
+        $m['photo_by']=auditStamp();
+    }
+    if($freight==='')unset($m['freight_cny']);
+    else $m['freight_cny']=$freight;
     putMeta('link:'.$id,$m);
     commitShop();
-    $_SESSION['message']='Đã lưu ảnh riêng cho BG-'.$id.'. Giá và trạng thái giữ nguyên.';
+    $_SESSION['message']=($image?'Đã lưu ảnh riêng cho BG-':'Đã cập nhật ship cho BG-').$id.'. Giá và trạng thái giữ nguyên.';
     go('/admin/?p=photo&request='.$id);
 }
 function requestImagePage(){
@@ -49,11 +58,14 @@ function requestImagePage(){
     echo '<article class="photo-desk"><div><h2>'.h($p['title']??'Chờ báo giá').'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
     echo '<p class="locked">Giá chỉ đọc · '.($p?money(price($p,$settings)):'Chưa có giá').'</p><p>Ảnh chỉ dùng cho BG-'.$id.'. Sản phẩm chung và yêu cầu khác không thay đổi.</p>';
     form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
-    echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp" required></label><button>Lưu ảnh BG-'.$id.'</button></form></div>';
+    echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp"></label>';
+    field('photo','Hoặc dán URL ảnh HTTPS đúng mẫu','','url',false);
+    field('freight_cny','Ship nội địa riêng cho BG-'.$id.' (CNY, tham khảo)',$m['freight_cny']??'','text',false);
+    echo '<small>Bỏ trống để dùng thông tin sản phẩm. Chỉ nhập 0 nếu đã xác nhận miễn phí.</small><button>Lưu ảnh BG-'.$id.'</button></form></div>';
     echo '<div><img id="item-preview" alt="Ảnh BG-'.$id.'" '.($image?'src="'.h(productImage($image)).'"':'hidden').'>';
     if(!$image)echo '<p>Chưa có ảnh cho BG-'.$id.'. Mở link nguồn ở trên và tải ảnh đúng mẫu lên đây.</p>';
     elseif(empty($m['request_photo']))echo '<p>Đang dùng ảnh từ sản phẩm đã liên kết.</p>';
-    if(!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(substr($image,4,12)).'</p><small>'.h($m['photo_by']).'</small>';
+    if(!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(str_starts_with($image,'pic:')?substr($image,4,12):substr(hash('sha256',$image),0,12)).'</p><small>'.h($m['photo_by']).'</small>';
     echo '</div></article>';
 }
 function configLabels(){

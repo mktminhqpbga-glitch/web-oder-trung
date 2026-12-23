@@ -23,10 +23,11 @@
 | P2 · Đối soát vận chuyển | app/shipping-reconciliation.php | Chưa có · hiện cấu hình hai khoản ship |
 | P2 · Nhập catalog, AI ảnh và mô tả | app/product_importer.php, admin/views/ai-product-image.php, app/ai-description.php | Chưa có trong PHP · nhập tay, không suy diễn ảnh hay giá |
 | P2 · Telegram, chủ đề, giám sát | app/telegram.php, app/ui-theme.php, app/observability.php | Chưa có các tích hợp này trong gói PHP |
+| P1 · Mobile 390px | assets/storefront/mobile-shell.css | Đạt trên Chromium giả lập cảm ứng 390×844 · tests/php_touch.py và tests/php_cards175.py · Chưa kiểm điện thoại vật lý |
 
 ## Kiểm chứng 1.7.3
 
-Chạy `python3 tests/compare_mooz.py ../mooz-test` để xác định vị trí mã tham chiếu của 19 dòng trên. [Kết quả đối chiếu](evidence/mooz-173.txt). Phép kiểm tra này xác nhận tệp và hàm tại commit đã ghim. Kết quả hành vi ở bản PHP được ghi riêng trong [log thử](evidence/php-173.txt).
+Chạy `python3 tests/compare_mooz.py ../mooz-test` để xác định vị trí mã tham chiếu của 20 dòng trên. [Kết quả đối chiếu](evidence/mooz-173.txt). Phép kiểm tra này xác nhận tệp và hàm tại commit đã ghim. Kết quả hành vi ở bản PHP được ghi riêng trong [log thử](evidence/php-173.txt).
 
 - Nội dung và banner được thử trong hai ngữ cảnh trình duyệt. Sau khi shop xuất bản hoặc quay lại, trang chủ khách đang mở kiểm tra phiên bản 10 giây một lần khi rảnh. Có kiểm thử tách nháp giữa hai mục.
 - `tests/php_release173.py` so sánh từng byte ảnh gốc với ảnh khách nhận. Kiểm tra riêng cập nhật ảnh sau khi gửi báo giá, khách khác bị chặn, đổi giá làm mất hiệu lực báo cũ. Dữ liệu thử không xác thực nhà cung cấp thực tế.

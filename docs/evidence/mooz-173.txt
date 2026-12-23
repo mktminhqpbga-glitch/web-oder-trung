@@ -18,3 +18,4 @@ P2 · CRM, báo cáo ngày | app/analytics.php#L8 analytics_daily_range
 P2 · Đối soát vận chuyển | app/shipping-reconciliation.php#L4 reconciliation_carrier
 P2 · Nhập catalog, AI ảnh và mô tả | app/product_importer.php#L177 import_product_from_url
 P2 · Telegram, chủ đề, giám sát | app/telegram.php#L4 telegram_events
+P1 · Mobile 390px | assets/storefront/mobile-shell.css#L1 (file)

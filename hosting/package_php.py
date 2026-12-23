@@ -19,7 +19,7 @@ def payload_bytes(name):
     code=[body(src/name)]+[body(modules/file) for file in ['domain.php','forms.php','operations.php','editor.php','admin-tools.php']]
     rows=[[v.strip() for v in line.split('|')[1:4]] for line in (root/'docs/mooz-test-compare.md').read_text().splitlines() if line.startswith('| P')]
     refs=(root/'docs/evidence/mooz-173.txt').read_text().splitlines()[1:]
-    assert len(rows)==len(refs)==19
+    assert len(rows)==len(refs)==20
     for row,ref in zip(rows,refs):
         topic,path=ref.split(' | ')
         assert row[0]==topic

@@ -37,7 +37,7 @@ function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h
 function listing($p,$bg=0,$catalog=false){
     global $settings,$admin;
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
-    $cover=$catalog?metaRow('cover:'.$p['id']):[];
+    $cover=($catalog||!$bg)?metaRow('cover:'.$p['id']):[];
     $photo=($cover['src']??'')?:$p['photo'];
     $fallback=$photo!==$p['photo']&&$p['photo']&&!str_starts_with($photo,'pic:')?' data-fallback="'.h(productImage($p['photo'])).'"':'';
     if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
