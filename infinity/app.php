@@ -11,7 +11,7 @@ header('X-Content-Type-Options: nosniff');
 $local = in_array($_SERVER['SERVER_NAME'],['localhost','127.0.0.1'],true);
 if (!$local && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off')) exit('Vui lòng bật HTTPS và truy cập bằng https://');
 ini_set('session.use_strict_mode','1');
-session_name('mooz_php');
+session_name('mooz_php_v2');
 session_start(['cookie_httponly'=>true,'cookie_secure'=>!$local,'cookie_samesite'=>'Lax']);
 $_SESSION['csrf'] ??= bin2hex(random_bytes(24));
 function h($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
@@ -59,12 +59,14 @@ function money($n){
 }
 function price($p,$s){return intdiv($p['fen']*$s['rate']*(100+$s['fee'])+5000,10000);}
 function page($title){
-    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body class="'.($title==='Quản trị'?'seller':'store').'"><header><a class="logo" href="/">MooZ</a>';
+    global $public;
+    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css"><body class="'.($title==='Quản trị'?'seller':'store').'"><header><a class="logo" href="/">'.(isset($public)&&$title!=='Quản trị'?brand($public):'MooZ').'</a>';
 }
 function finish(){
     global $admin,$install;
     echo '</main>';
     if(!$admin&&!$install)echo '<footer><a class="logo" href="/">MooZ</a><nav aria-label="Cuối trang"><a href="/?p=links">Đặt theo link</a><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Chat hỗ trợ</a></nav></footer>';
+    if(!$admin&&!$install&&isset($GLOBALS['public']))storeFooter();
     echo '</body></html>';exit;
 }
 function notice($message){if($message)echo '<p role="status">'.h($message).'</p>';}
@@ -198,9 +200,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.6.7</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · 1.7.0</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.6.7</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.7.0</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';
@@ -228,14 +230,17 @@ if(!is_file($config)){
 if($install)go('/admin/');
 define('MOOZ_CONFIG',true);
 try{$db=connectDB(require $config);}catch(Throwable $e){http_response_code(503);exit('Không mở được cơ sở dữ liệu. Kiểm tra config.php.');}
-$user=sql('SELECT id,login,role FROM mz_users WHERE id=?',[$_SESSION['uid']??0])->fetch();
+$user=sql('SELECT id,login,role,hash FROM mz_users WHERE id=?',[$_SESSION['uid']??0])->fetch();
+if($user&&!hash_equals(hash('sha256',$user['hash']),$_SESSION['auth']??'')){
+    $_SESSION=['csrf'=>bin2hex(random_bytes(24))];session_regenerate_id(true);$user=false;
+}
 $manager=($user['role']??'')==='admin';
-$owner=$user?'u'.$user['id']:($_SESSION['guest']??=bin2hex(random_bytes(20)));
+$owner=$user?'acct:'.$user['id']:($_SESSION['guest']??='visit:'.bin2hex(random_bytes(20)));
 require __DIR__."/helpers.php";
 $settings=sql('SELECT * FROM mz_settings WHERE id=1')->fetch();
 $stages=['Đã đặt','Xác nhận đơn hoặc cọc','Shop đã đặt','Hàng về kho','Đang giao','Đã giao'];
 $tab=$updates?'updates':(is_string($_GET['p']??null)?$_GET['p']:'shop');
-$routes=$admin?['orders','links','chat','products','settings','banners']:['shop','detail','cart','orders','login','chat','links'];
+$routes=$admin?['orders','links','chat','products','settings','banners','content']:['account','reset','shop','detail','cart','orders','login','chat','links'];
 $validPaths=['/','/index.php','/admin','/admin/','/admin/index.php','/admin/updates','/admin/updates/','/admin/updates/index.php'];
 if(!in_array($path,$validPaths,true)||isset($_GET['p'])&&!in_array($_GET['p'],$routes,true)){
     http_response_code(404);

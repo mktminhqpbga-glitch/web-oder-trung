@@ -2,7 +2,7 @@
 if(!isset($db))exit;
 $a=val('action');
 if($a==='logout'){
-    $_SESSION=[];session_regenerate_id(true);go('/');
+    $_SESSION=['message'=>'Đã đăng xuất.'];session_regenerate_id(true);go($admin?'/admin/':'/');
 }
 if($a==='login'||$a==='register'){
     check(!$user,'Hãy đăng xuất trước.');
@@ -19,37 +19,38 @@ if($a==='login'||$a==='register'){
     if($a==='register'&&!$admin)sql("INSERT INTO mz_users(login,hash) VALUES(?,?)",[$login,password_hash($pass,PASSWORD_DEFAULT)]);
     $row=sql('SELECT * FROM mz_users WHERE login=?',[$login])->fetch();
     check($row&&password_verify($pass,$row['hash'])&&($admin===($row['role']==='admin')),'Sai tài khoản, mật khẩu hoặc trang đăng nhập.');
-    if(!$admin)foreach(['orders','links','messages'] as $table)sql("UPDATE mz_$table SET owner=? WHERE owner=?",['u'.$row['id'],$owner]);
     sql('DELETE FROM mz_attempts WHERE k=?',[$k]);
     commitShop();
     session_regenerate_id(true);
-    $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'cart'=>$admin?[]:($_SESSION['cart']??[])];
+    $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'auth'=>hash('sha256',$row['hash'])];
     go($admin?($updates?'/admin/updates/':'/admin/'):'/');
 }
+if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
-    if($a==='banner'){
-        $id=num('slot',1,3);
-        $title=val('headline',180);
-        $image=val('image',1000);
-        check($image===''||(filter_var($image,FILTER_VALIDATE_URL)&&parse_url($image,PHP_URL_SCHEME)==='https'),'Ảnh phải dùng HTTPS.');
-        check($title!==''||!isset($_POST['enabled']),'Nhập tiêu đề trước khi bật banner.');
-        $db->exec('CREATE TABLE IF NOT EXISTS mz_banners(id INT PRIMARY KEY,headline TEXT,photo TEXT,enabled INT)');
-        sql('REPLACE INTO mz_banners(id,headline,photo,enabled) VALUES(?,?,?,?)',[$id,$title,$image,(int)isset($_POST['enabled'])]);
-        go('/admin/?p=banners');
-    }
+    manageAction($a);
     if($a==='save'){
+        $send=isset($_POST['send_offer']);
         $link=source(val('source',600));
-        check(!$link||!isset($_POST['active'])||isset($_POST['reviewed']),'Hãy xác minh nguồn, phân loại và giá trước khi đăng bán hoặc lưu nháp.');
+        check(!$link||(!$send&&!isset($_POST['active']))||isset($_POST['reviewed']),'Hãy xác minh nguồn, phân loại và giá trước khi đăng bán hoặc lưu nháp.');
         $pic=val('photo',1000);
         check(!$pic||preg_match('~^https://~i',$pic)&&filter_var($pic,FILTER_VALIDATE_URL),'Ảnh cần URL HTTPS.');
         $price=val('price');
         check(preg_match('/^[0-9]{1,6}(\.[0-9]{1,2})?$/D',$price)&&$price>0,'Giá CNY phải lớn hơn 0.');
         $values=[val('title'),round((float)$price*100),$pic,$link,val('variants',500),val('description',3000),isset($_POST['active'])?1:0];
+        if($send)$values[6]=0;
         check($values[0]!=='');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
-        if($id=num('id'))sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);
+        $db->beginTransaction();
+        // A private quote must never overwrite a public listing or another buyer’s quote.
+        $id=$send?0:num('id');
+        if($id)sql("UPDATE mz_products SET $fields WHERE id=?",[...$values,$id]);
         else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
+        if(!$id)$id=(int)$db->lastInsertId();
+        putMeta('product:'.$id,['shop'=>val('shop',180)]);
+        if($send)sendOffer(num('request',1),$id,$link);
+        commitShop();
+        if($send){$_SESSION['message']='Đã gửi báo giá cho đúng yêu cầu.';go('/admin/?p=links');}
         go('/admin/?p=products');
     }
     if($a==='settings'){
@@ -57,10 +58,7 @@ if($admin){
           [num('rate',1,100000),num('fee',0,100),num('deposit',0,100),num('minimum'),num('china'),num('local_fee')]);
         go('/admin/?p=settings');
     }
-    if($a==='advance'){
-        sql('UPDATE mz_orders SET stage=stage+1 WHERE id=? AND stage=?',[num('id',1),num('stage',0,4)]);
-        go('/admin/');
-    }
+    check($a==='message');
 }
 if($a==='message'){
     $to=$admin?val('owner',48):$owner;
@@ -78,19 +76,27 @@ if($a==='link'){
     // One writer per signed-in customer across device sessions.
     if($user&&!usingSqlite())sql('SELECT id FROM mz_users WHERE id=? FOR UPDATE',[$user['id']])->fetch();
     $exists=sql("SELECT id FROM mz_links WHERE owner=? AND $exact=? LIMIT 1",[$owner,$url])->fetchColumn();
-    if(!$exists)sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
+    if(!$exists){
+        sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
+        $rid=(int)$db->lastInsertId();
+        $tel=val('phone',24);
+        check($tel===''||preg_match('/^0[0-9]{9}$/D',$tel),'SĐT phải gồm 10 chữ số.');
+        putMeta('link:'.$rid,['quote_request_id'=>$rid,'qty'=>isset($_POST['qty'])?num('qty',1,999):1,
+            'model'=>val('model',120),'note'=>val('note',500),'phone'=>$tel,'zalo'=>val('zalo',64),'client'=>$user['login']??'Khách vãng lai']);
+    }
     commitShop();
     $_SESSION['message']=$exists?'Bạn đã gửi link này. Xem tình trạng báo giá bên dưới.':'Đã gửi link thành công. Shop sẽ báo giá tại đây.';
     go('/?p=links');
 }
 if($a==='add'){
-    $p=sql('SELECT * FROM mz_products WHERE id=? AND active=1',[num('id',1)])->fetch();
+    $p=sql('SELECT * FROM mz_products WHERE id=?',[num('id',1)])->fetch();
     $variant=val('variant',500);
-    check($p&&in_array($variant,variants($p),true));
+    check(available($p)&&in_array($variant,variants($p),true));
     $key=hash('sha256',$p['id'].':'.$variant);
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
     check($quantity<=999&&(isset($_SESSION['cart'][$key])||count($_SESSION['cart']??[])<50));
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity];
+    if(isset($_POST['buy_now']))go('/?p=cart');
     if(($_POST['response']??'')==='json'||($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
         header('Content-Type: application/json');
         echo json_encode(['count'=>array_sum(array_column($_SESSION['cart'],2))]);
@@ -109,17 +115,24 @@ if($a==='remove'){
     unset($_SESSION['cart'][val('key')]);go('/?p=cart');
 }
 if($a==='checkout'){
+    $token=val('confirm_order');
+    check($token!==''&&hash_equals($_SESSION['checkout']??'',$token),'Đơn đã gửi hoặc phiên chốt đã hết hạn. Kiểm tra đơn hàng.');
+    $plan=val('plan');
+    check(in_array($plan,['later','deposit','full'],true),'Chọn cách thanh toán.');
     $name=val('name',120);$phone=val('phone',24);$address=val('address',500);
     check($name!==''&&$address!==''&&preg_match('/^0[0-9]{9}$/D',$phone),'Điền thông tin nhận hàng và số điện thoại 10 chữ số.');
     $db->beginTransaction();
-    [$items,$total,$deposit,$quote]=basket(true);
+    [$items,$total,$deposit,$quote,,$bill]=basket(true);
     check($items&&hash_equals($quote,val('quote')),'Giỏ hoặc giá đã thay đổi. Kiểm tra lại trước khi chốt.');
-    $code='MZ'.strtoupper(bin2hex(random_bytes(5)));
+    $code='MZ'.strtoupper(substr(hash('sha256',$owner.$token),0,16));
+    $due=dueNow($plan,$total,$deposit);
     sql('INSERT INTO mz_orders(code,owner,buyer,phone,address,items,total,due) VALUES(?,?,?,?,?,?,?,?)',
-      [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,val('plan')==='deposit'?$deposit:$total]);
+      [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,$due]);
+    putMeta('order:'.$code,['payment_method'=>$plan,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
+
     commitShop();
     $_SESSION['message']='Đặt hàng thành công · Mã đơn '.$code;
-    $_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];
+    unset($_SESSION['checkout']);$_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];
     go('/?p=orders');
 }
 check(false);

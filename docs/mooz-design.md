@@ -83,3 +83,7 @@ Thông báo dùng thẻ trắng, không kẻ viền trái trên góc tròn. Toas
 - Khung chi tiết chưa có ảnh vuông trên desktop và 4:3 ở chiều rộng tối đa 760px. Quy tắc này thay chiều cao cố định 96px của 1.6.6.
 - Vệt trắng nghiêng lướt qua nền xám trong 1,35 giây, nằm dưới nhãn tải. Khi bật giảm chuyển động chỉ hiện nhãn tĩnh. Đo vị trí ô tìm kiếm trước và sau tải ở 1920px và 390px.
 - [Kiểm thử 7 trang khách](../tests/php_header.py) · [Log 1.6.7](evidence/php-167.txt)
+
+## Trình biên tập cửa hàng 1.7.0
+
+Hiển thị hình xem trước cạnh nội dung trên màn hình rộng và phía trên các trường ở điện thoại. Dùng nhãn chữ để phân biệt trạng thái đang chạy với công tắc của bản soạn. Chỉ dùng màu xanh cho trạng thái đã xuất bản. Cho phép sắp xếp bằng nút bên cạnh tay nắm kéo. Đặt thanh xuất bản ở cuối luồng trên điện thoại để tránh che ảnh. Không trộn nội dung công khai với nhật ký hoặc ghi chú xử lý đơn. Bảng tiền đặt nhãn và giá trị ở hai cột, có thời điểm thu riêng.

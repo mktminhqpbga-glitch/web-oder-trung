@@ -37,6 +37,12 @@ final class MoozSnapshot {
             $marks=implode(',',array_fill(0,count($cols),'?'));
             $stmt=$pdo->prepare("INSERT INTO $name VALUES($marks)");
             foreach($tables[$name] as $row){
+                // Reserved, disabled envelope survives a round-trip through 1.6.x.
+                if($name==='mz_banners'&&(int)$row['id']===-1){
+                    $put=$pdo->prepare('INSERT INTO mz_meta(k,body) VALUES(?,?)');
+                    foreach(json_decode($row['photo'],true,32,JSON_THROW_ON_ERROR) as $pair)$put->execute($pair);
+                    continue;
+                }
                 check(array_keys($row)===$cols);
                 $stmt->execute(array_values($row));
             }
@@ -47,6 +53,8 @@ final class MoozSnapshot {
         check($this->write);
         $tables=[];
         foreach(self::TABLES as $name)$tables[$name]=$pdo->query("SELECT * FROM $name")->fetchAll();
+        $meta=$pdo->query('SELECT k,body FROM mz_meta')->fetchAll(PDO::FETCH_NUM);
+        if($meta)$tables['mz_banners'][]=['id'=>-1,'headline'=>'','photo'=>json_encode($meta,JSON_THROW_ON_ERROR),'enabled'=>0];
         $json=json_encode($tables,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         $iv=random_bytes(12);
         $encrypted=openssl_encrypt($json,'aes-256-gcm',$this->key,OPENSSL_RAW_DATA,$iv,$tag);

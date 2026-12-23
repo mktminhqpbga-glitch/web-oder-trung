@@ -106,6 +106,7 @@ root.querySelectorAll('.store form').forEach(form => {
     (dialog || document.body).append(notice);
     let timer;
     form.onsubmit = async event => {
+        if (event.submitter?.name === 'buy_now') return;
         event.preventDefault();
         const submit = form.querySelector('button');
         if (submit.disabled) return;
@@ -153,7 +154,7 @@ root.querySelectorAll('main img').forEach(image => {
         image.addEventListener('load', () => image.classList.remove('loading'), {once:true});
     }
     const fallback = () => {
-        if (!image.isConnected) return;
+        if (!image.isConnected || image.closest(".studio")) return;
         if (image.classList.contains('cover') && !image.dataset.retry) {
             image.dataset.retry = '1';
             image.src = new URL('hero.webp', document.querySelector('link[rel=stylesheet]').href).href;
@@ -213,3 +214,124 @@ if (document.querySelector('.store .request .waiting')) {
     document.addEventListener('visibilitychange', refreshQuotes);
     window.addEventListener('pageshow', event => { if (event.persisted) refreshQuotes(); });
 }
+
+// Only an explicit click on the named checkout submitter can commit.
+if (plan) {
+    plan.form.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.name !== 'confirm_order') e.preventDefault();
+    });
+    plan.form.addEventListener('submit', e => {
+        if (e.submitter?.name !== 'confirm_order' || plan.form.dataset.sent) e.preventDefault();
+        else plan.form.dataset.sent = 'yes';
+    });
+}
+window.addEventListener('pageshow', event => {
+    if (event.persisted && document.querySelector('.order,.request,.checkout,.ops,.seller,main form [value=message]')) location.reload();
+});
+document.addEventListener('submit', event => {
+    const form = event.target;
+    const button = event.submitter;
+    const action = form.elements.namedItem('action')?.value;
+    if (!button || !['advance','manage','forget','remove','release'].includes(action) && button.value !== 'undo') return;
+    if (action === 'release' && !['rollback','clean'].includes(button.value)) return;
+    if (form.dataset.approved) { delete form.dataset.approved; return; }
+    event.preventDefault();
+    const modal = document.createElement('dialog');
+    const title = document.createElement('h2');
+    title.textContent = (form.querySelector('select[name=op]')?.selectedOptions[0].textContent || button.textContent) + '?';
+    const help = document.createElement('p');
+    help.textContent = ({
+        remove:'Món này sẽ bị bỏ khỏi giỏ. Bạn có thể thêm lại từ trang sản phẩm.',
+        forget:'Địa chỉ sẽ bị xóa khỏi sổ. Đơn đã tạo không thay đổi.',
+        advance:'Khách sẽ thấy bước giao hàng mới. Khoản đã thu không thay đổi.',
+        manage:'Thao tác được lưu trong lịch sử. Gửi chat sẽ chuyển nội dung ghi chú cho khách. Hủy đơn không tự hoàn tiền.',
+        release:'Thao tác sẽ thay đổi các bản mã nguồn lưu trên hosting.'
+    })[action] || 'Thay nội dung công khai bằng phiên bản trước và bỏ bản nháp hiện tại.';
+    const cancel = document.createElement('button'), ok = document.createElement('button');
+    cancel.textContent='Giữ nguyên'; ok.textContent='Xác nhận';
+    cancel.onclick=()=>modal.close();
+    ok.onclick=()=>{modal.close();form.dataset.approved='1';form.requestSubmit(button);};
+    modal.onclose=()=>modal.remove();
+    modal.append(title,help,cancel,' ',ok);
+    document.body.append(modal);modal.showModal();
+});
+document.querySelectorAll('.print').forEach(button=>button.onclick=()=>{
+    document.querySelectorAll('.order').forEach(el=>el.classList.toggle('omit',el!==button.closest('.order')));
+    window.print();
+});
+document.querySelectorAll('.export').forEach(button=>button.onclick=()=>{
+    const order=button.closest('.order');
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([order.innerText],{type:'text/plain;charset=utf-8'}));
+    link.download=order.id+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+document.querySelectorAll('.device').forEach(row=>{
+    const sample=row.parentElement.querySelector('.sample');
+    row.querySelector('.narrow').onclick=()=>sample.classList.add('compact');
+    row.querySelector('.wide').onclick=()=>sample.classList.remove('compact');
+});
+document.querySelectorAll('[data-copy]').forEach(node=>{
+    const field=document.querySelector('.studio [name="'+node.dataset.copy+'"]');
+    field.oninput=()=>node.textContent=field.value;
+});
+let draggedSlide;
+document.querySelectorAll('.slide').forEach(slide=>{
+    const get=s=>slide.querySelector(s);
+    const field=k=>get('[name$="['+k+']"]');
+    const image=get('.sample img'), note=get('.image-status'), link=get('.sample a');
+    const file=get('[type=file]'), zoom=get('[type=range]');
+    const move=before=>{
+        const neighbour=before?slide.previousElementSibling:slide.nextElementSibling;
+        if(neighbour)before?neighbour.before(slide):neighbour.after(slide);
+    };
+    get('.up').onclick=()=>move(true);get('.down').onclick=()=>move(false);
+    get('.drag').ondragstart=e=>{draggedSlide=slide;e.dataTransfer.setData('text/plain',slide.dataset.slide);};
+    slide.ondragover=e=>e.preventDefault();
+    slide.ondrop=e=>{
+        e.preventDefault();
+        if(!draggedSlide || draggedSlide===slide)return;
+        if(draggedSlide.compareDocumentPosition(slide)&Node.DOCUMENT_POSITION_FOLLOWING)slide.after(draggedSlide);
+        else slide.before(draggedSlide);
+    };
+    slide.ondragend=()=>draggedSlide=null;
+    image.onerror=()=>{
+        note.textContent='Không tải được ảnh. Đang dùng ảnh bìa mặc định.';
+        if(image.getAttribute('src')!==image.dataset.default)image.src=image.dataset.default;
+    };
+    if(image.complete&&!image.naturalWidth)image.onerror();
+    field('headline').oninput=e=>get('.sample strong').textContent=e.target.value;
+    field('description').oninput=e=>get('.sample p').textContent=e.target.value;
+    field('cta').oninput=e=>{link.textContent=e.target.value;link.hidden=!link.textContent;};
+    field('target').oninput=e=>{
+        try{const u=new URL(e.target.value,location.origin);link.href=u.protocol==='https:'||u.origin===location.origin?u.href:'#';}
+        catch{link.href='#';}
+    };
+    field('photo').oninput=()=>{
+        file.value='';file.setCustomValidity('');field('keep').value='';field('upload').value='';get('.crop').hidden=true;
+        const url=field('photo').value.trim();
+        image.src=url.startsWith('https://')?url:image.dataset.default;
+        note.textContent=url?'Ảnh từ URL':'Ảnh bìa MooZ mặc định';
+    };
+    get('.clear-image').onclick=()=>{field('photo').value='';field('photo').oninput();};
+    file.onchange=async()=>{
+        if(!file.files.length)return;
+        file.setCustomValidity('Chờ xử lý ảnh.');
+        try{
+            const bitmap=await createImageBitmap(file.files[0]);
+            const canvas=document.createElement('canvas');
+            canvas.width=1000;canvas.height=500;
+            const crop=()=>{
+                const scale=Math.max(1000/bitmap.width,500/bitmap.height)*Number(zoom.value);
+                const w=1000/scale,h=500/scale;
+                canvas.getContext('2d').drawImage(bitmap,(bitmap.width-w)/2,(bitmap.height-h)/2,w,h,0,0,1000,500);
+                const data=canvas.toDataURL('image/webp',.72);
+                if(data.length>86000||!data.startsWith('data:image/webp'))throw Error();
+                image.src=data;field('upload').value=data;field('photo').value='';
+                note.textContent='Ảnh đã cắt · 1000 × 500';file.setCustomValidity('');
+            };
+            get('.crop').hidden=false;zoom.value=1;
+            zoom.oninput=()=>{try{crop();}catch{file.setCustomValidity('Chọn ảnh nhỏ hơn.');}};
+            crop();
+        }catch{note.textContent='Chọn ảnh khác hoặc dùng URL HTTPS.';file.setCustomValidity(note.textContent);}
+    };
+});

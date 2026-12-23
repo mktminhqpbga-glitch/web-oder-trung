@@ -4,6 +4,7 @@ function source($url){
     check(filter_var($url,FILTER_VALIDATE_URL)&&parse_url($url,PHP_URL_SCHEME)==='https'
         &&preg_match('/(^|\.)(1688|taobao|tmall)\.com$/iD',(string)parse_url($url,PHP_URL_HOST))
         &&!parse_url($url,PHP_URL_USER),'Dùng link HTTPS từ 1688, Taobao hoặc Tmall.');
+    if(preg_match('~^https://detail\.1688\.com/offer/([0-9]+)\.html(?:[?#].*)?$~iD',$url,$m))return 'https://detail.1688.com/offer/'.$m[1].'.html';
     return $url;
 }
 function variants($p){
@@ -12,12 +13,16 @@ function variants($p){
 function basket($lock=false){
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
-    $photos=[];$items=[];$sum=0;$custom=false;
+    $base=0;$fen=0;$photos=[];$items=[];$sum=0;$custom=false;
     foreach($_SESSION['cart']??[] as $k=>[$id,$v,$q]){
         $p=sql("SELECT * FROM mz_products WHERE id=?$tail",[$id])->fetch();
-        $valid=$p&&$p['active']&&in_array($v,variants($p),true);
+        $valid=available($p)&&in_array($v,variants($p),true);
         if($lock)check($valid,'Vui lòng bỏ sản phẩm không còn bán.');
         $amount=$valid?price($p,$s)*$q:0;
+        if($valid){
+            $base+=intdiv($p['fen']*$s['rate']+50,100)*$q;
+            $fen+=$p['fen']*$q;
+        }
         $sum+=$amount;
         $photos[$k]=$p["photo"]??"";
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
@@ -25,7 +30,8 @@ function basket($lock=false){
     }
     $total=$sum+$s['china']+$s['local_fee'];
     $deposit=min($total,max($custom?$s['minimum']:0,ceil($total*$s['deposit']/100)));
-    return [$items,$total,$deposit,hash('sha256',serialize([$items,$s])),$photos];
+    $bill=$s+compact('base','fen','custom')+['service'=>$sum-$base,'adjustment'=>0];
+    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
 function listing($p){
@@ -33,7 +39,7 @@ function listing($p){
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].'">';
     if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
     else productPlaceholder();
-    echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b></a>';
+    echo '<h3>'.h($p['title']).'</h3><b>'.money(price($p,$settings)).'</b>';priceNote($p);echo '</a>';
     if(!$admin){
         echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h($p['title']).'">+</button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h($p['title']).'</b><button type="button" aria-label="Đóng">×</button></div>';
         if($p['photo'])echo '<img alt="" src="'.h($p['photo']).'">';
@@ -57,12 +63,12 @@ function queryText(string $key):string {
     $value=$_GET[$key]??'';
     return is_string($value)&&strlen($value)<=500?trim($value):'';
 }
-function buyForm($p){
+function buyForm($p,$direct=false){
     form('add');hidden('id',$p['id']);
     echo '<label>Phân loại<select name="variant">';
     foreach(variants($p) as $v)echo '<option value="'.h($v).'">'.h($v?:'Tiêu chuẩn').'</option>';
     echo '</select></label>';field('qty','Số lượng',1,'number');
-    echo '<button>Thêm vào giỏ</button> <a href="/?p=cart">Xem giỏ hàng →</a></form>';
+    echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }
 
 // JSON and SQLite use SQLite's ASCII-only lower(). Normalize Vietnamese for search.
