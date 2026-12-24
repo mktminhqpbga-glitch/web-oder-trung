@@ -86,17 +86,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         path='?p=detail&id=1'
         go(u,path)
         version=u.locator('[name=offer_version]').first.input_value()
-        u.fill('[name=contact]','LienHeNoiBo')
-        u.fill('[name=zalo_model]','Xanh ngọc')
-        tap(u,'Gửi liên hệ cho shop')
-        expect(u.locator('main')).to_contain_text('Zalo mô phỏng')
+        u.fill('[name=line_model]','Xanh ngọc')
+        tap(u,'Lưu yêu cầu Zalo')
+        expect(u.locator('main')).not_to_contain_text('Zalo mô phỏng')
         go(v,'?p=chat')
-        assert 'LienHeNoiBo' not in v.content()
+        assert 'Xanh ngọc' not in v.content()
         go(u,'?p=links')
         expect(u.locator('.request')).to_have_count(2)
         z=meta('link:2')
         assert z['zalo_snapshot']['fen']==125 and z['qty']==3 and z['model']=='Xanh ngọc'
-        assert post(u,path,action='zalo',id='1',contact='LienHeNoiBo',zalo_model='Xanh ngọc',zalo_qty='3').status==303
+        assert post(u,path,action='zalo',id='1',contact='',zalo_model='Xanh ngọc',zalo_qty='3').status==303
         u.reload()
         expect(u.locator('.request')).to_have_count(2)
         print('PASS simulated Zalo BG owner, price snapshot, MOQ, duplicate, no cross-account chat')

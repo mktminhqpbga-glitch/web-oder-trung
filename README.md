@@ -2,7 +2,9 @@
 
 [Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
 
-**[MooZ PHP 1.8.8 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+**[MooZ PHP 1.8.9 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+
+[Bản 1.8.9](docs/evidence/php-189/report.md) dùng chung lựa chọn mua hàng, theo dõi ảnh BG riêng biệt và xác nhận shop, phí vận chuyển.
 
 [Bản 1.8.8](docs/evidence/php-188/report.md) đối chiếu ảnh BG, xác nhận ship, lưu lịch sử và khôi phục banner. [So sánh mooz-test](docs/mooz-test-compare.md).
 

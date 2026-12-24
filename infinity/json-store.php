@@ -49,13 +49,20 @@ final class MoozSnapshot {
         }
         return $pdo;
     }
+    public function storedBytes():int {
+        clearstatcache(true,$this->path);
+        return (int)filesize($this->path);
+    }
     public function save(PDO $pdo):void {
         check($this->write);
         $tables=[];
         foreach(self::TABLES as $name)$tables[$name]=$pdo->query("SELECT * FROM $name")->fetchAll();
         $meta=$pdo->query('SELECT k,body FROM mz_meta')->fetchAll(PDO::FETCH_NUM);
-        if($meta)$tables['mz_banners'][]=['id'=>-1,'headline'=>'','photo'=>json_encode($meta,JSON_THROW_ON_ERROR),'enabled'=>0];
-        $json=json_encode($tables,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        // Keep the legacy JSON envelope. Escaping base64 slashes at every level
+        // otherwise consumes the shared snapshot budget several times.
+        $flags=JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES;
+        if($meta)$tables['mz_banners'][]=['id'=>-1,'headline'=>'','photo'=>json_encode($meta,$flags),'enabled'=>0];
+        $json=json_encode($tables,$flags);
         $iv=random_bytes(12);
         $encrypted=openssl_encrypt($json,'aes-256-gcm',$this->key,OPENSSL_RAW_DATA,$iv,$tag);
         check($encrypted!==false);
@@ -85,6 +92,8 @@ function jsonDB(array $cfg,bool $new=false){
 }
 function commitShop(){
     global $db,$snapshot;
-    $db->commit();
+    // JSON uses a disposable in-memory transaction. If disk save fails,
+    // leave it open so the request error handler can roll back before rendering.
     $snapshot?->save($db);
+    $db->commit();
 }

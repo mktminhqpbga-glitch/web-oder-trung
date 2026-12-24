@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         a.check('[name=reviewed]');click(a,'Lưu sản phẩm')
         go(u,'?p=quotes&keyword=99172')
         go(u,'?p=quotes&keyword=len')
-        expect(u.locator('.pending-info')).to_contain_text('MOQ')
+        expect(u.locator('.pending-info')).to_have_count(0)
         snap(u,'incomplete')
         go(a,'admin/?p=products&id=1')
         fill(a,shop='TEST SHOP 172',origin='TEST ORIGIN',moq='3',freight='2 CNY TEST')

@@ -118,7 +118,7 @@ function buyForm($p,$direct=false,$bg=0){
         field('line_model','Mẫu mong muốn','','text',false);
         field('line_note','Ghi chú cho món này','','text',false);
     }
-    echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
+    echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button> <button name="zalo_action" value="1">Lưu yêu cầu Zalo</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }
 
 // JSON and SQLite use SQLite's ASCII-only lower(). Normalize Vietnamese for search.

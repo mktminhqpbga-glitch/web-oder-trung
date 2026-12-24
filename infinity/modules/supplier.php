@@ -145,6 +145,7 @@ function quoteImage($meta,$product,$url){
 // Never infer a SKU from a title, a different request, order, draft or row position.
 function bgImageStatus($meta,$product,$url){
     if($src=requestPhoto($meta,null))return [$src,'Ảnh riêng'];
+    if(!empty($meta['request_photo']))return ['','Ảnh riêng bị thiếu hoặc hỏng · tải lại đúng BG'];
     if($src=requestPhoto([],$product))return [$src,'Sản phẩm #'.(int)$product['id']];
     $key=listingIdentity($url);
     if(!$key)return ['','Thiếu mã tham chiếu'];
@@ -163,4 +164,29 @@ function bgImageStatus($meta,$product,$url){
     if(count($matches)===1)return [array_key_first($matches),'Ghép theo '.$key];
     if(count($matches)>1)return ['','Nhiều ảnh khác nhau · cần đối chiếu'];
     return ['',isset($index[$key])?'Sản phẩm chưa có ảnh':'Chưa có nguồn đã duyệt'];
+}
+
+// A missing order snapshot may be repaired only from an owner-bound request.
+function orderLinePhoto($order,$meta,$key,$title){
+    $saved=$meta['images'][$key]??'';
+    if(usablePhoto($saved))return $saved;
+    $bg=$meta['line_bg'][$key]??0;
+    if(!$bg&&count($meta['bg_codes']??[])===1&&count(json_decode($order['items'],true))===1)
+        $bg=reset($meta['bg_codes']);
+    if($bg){
+        $state=photoRequest((int)$bg);
+        if(!$state||!hash_equals($order['owner'],$state[0]['owner']))return '';
+        return requestPhoto($state[1],null);
+    }
+    return legacyOrderPhoto($key,$title);
+}
+function shopReady($facts){
+    foreach(['shop','origin'] as $k){
+        $value=trim($facts[$k.'_vi']??$facts[$k]??'');
+        if($value===''||shopText($value)!==$value||internalDisplayItem(['title'=>$value]))return false;
+    }
+    return true;
+}
+function shopRevision($p,$facts){
+    return hash('sha256',serialize([$p['id'],$p['source'],$facts]));
 }

@@ -9,7 +9,7 @@ function metaRow($k,$lock=false){
     return $body===false?[]:json_decode($body,true,32,JSON_THROW_ON_ERROR);
 }
 function putMeta($k,$data){
-    sql('REPLACE INTO mz_meta(k,body) VALUES(?,?)',[$k,json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+    sql('REPLACE INTO mz_meta(k,body) VALUES(?,?)',[$k,json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)]);
 }
 function dueNow($plan,$total,$deposit){
     return match($plan){'later'=>0,'deposit'=>$deposit,'full'=>$total};

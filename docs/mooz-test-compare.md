@@ -1,17 +1,17 @@
-# Kiểm kê MooZ PHP 1.8.8 và mooz-test
+# Kiểm kê MooZ PHP 1.8.9 và mooz-test
 
 Đối chiếu mã ở [mooz-test 0ce8aaa](https://github.com/mktminhqpbga-glitch/mooz-test/tree/0ce8aaa834116960b36262a34bf487dfbd2f4eac) với gói PHP InfinityFree trong infinity/. Cột kết quả áp dụng cho gói PHP. “Có” kèm tên kiểm thử là kết quả trên máy thử. Với phần chưa có, đây là rà soát mã nguồn theo nhóm nghiệp vụ, chưa chạy toàn bộ nút của mooz-test.
 
-| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.8.8 và bằng chứng |
+| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.8.9 và bằng chứng |
 |---|---|---|
 | P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php qAction | Hai phiên độc lập, BG theo link hoặc từ khóa, chống chốt lặp. php_flow185, php_pilot186. |
 | P0 · Tách phí, cọc và trả đủ | app/quotes.php qTotals, app/quote-ui.php qBill | Tách tiền hàng và phí làm tròn mỗi món, hai chặng ship, cọc làm tròn lên. Khoản mô phỏng tách riêng. php_pilot186. |
 | P0 · Tìm link, tên sản phẩm | app/quotes.php qUrl, qMatch | Tìm tối đa 30 hàng công khai mỗi lượt tìm báo giá. php_release171. |
 | P0 · Tìm theo tên shop, tags và link mobile tương đương | app/quotes.php dòng 23–37 | Tên shop, trường tags, mô tả và mã nguồn tương đương trên mobile. php_pilot186. |
-| P0 · Shop, nơi gửi, MOQ, ship nội địa | app/quotes.php qSave, app/quote-ui.php qCard | Admin nhập tay, lưu nháp, duyệt, sửa. Không tự lấy 1688. Ship nguồn chỉ tham khảo. php_pilot186. |
+| P0 · Shop, nơi gửi, MOQ, ship nội địa | app/quotes.php qSave, app/quote-ui.php qCard | Admin nhập tay, lưu nháp, duyệt, sửa. Không tự lấy 1688. Xác nhận shop theo phiên bản. Ship nguồn chỉ tham khảo. php_distinct189. |
 | P0 · Bắt buộc số lượng tối thiểu | app/quote-ui.php dòng 34, app/quotes.php qQuantity | Có · MOQ sản phẩm áp dụng riêng cho từng phân loại khi thêm, sửa giỏ và chốt đơn, tests/php_release181.py |
-| P0 · Ảnh và liên hệ báo giá | app/quotes.php qSave, qAction | Ảnh riêng theo BG, Zalo mô phỏng lưu yêu cầu và thông tin tại thời điểm chọn. php_release183, php_pilot186. |
-| P0 · Nội dung có lịch sử và hoàn tác | app/quote-profile.php qpChange | 30 thao tác gần nhất mỗi mục, một bản trước để hoàn tác. php_sections175. |
+| P0 · Ảnh và liên hệ báo giá | app/quotes.php qSave, qAction | Ảnh riêng theo BG, Zalo mô phỏng lưu yêu cầu và thông tin tại thời điểm chọn. php_distinct189, php_clip189, php_release183. |
+| P0 · Nội dung có lịch sử và hoàn tác | app/quote-profile.php qpChange | 30 thao tác gần nhất mỗi mục, tối đa 5 bộ banner và 100 sự kiện chung có bộ lọc. php_sections175. |
 | P1 · Banner, logo và bố cục | app/home-layout.php, admin/views/home-layout-list.php | Có 3 vị trí, logo, xem trước và sắp xếp. Chưa có trình bố cục toàn trang. tests/php_release170.py và php_release171.py |
 | P1 · Đơn, thanh toán, ghi chú và lịch sử | app/order-workflow.php workflow_history | Sáu bước, sửa phí, lịch sử riêng, ghi nhận mô phỏng. php_flow185. |
 | P1 · Sửa nhiều đơn, in hàng loạt, nhãn | admin/bulk-order-edit.php, batch-print.php, packing-labels.php | Chưa đạt · chỉ in và xuất từng đơn ở modules/forms.php và verify.js |

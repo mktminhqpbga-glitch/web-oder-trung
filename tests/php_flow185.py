@@ -135,7 +135,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(u.locator('.order')).to_contain_text('Đã nhận đủ')
         expect(u.locator('body')).not_to_contain_text('GhiChuRieng')
         print('Direct cross-owner code blocked, ship edit, deposit, cancel, restore, reject, full, note privacy OK')
-        go(u,'?p=detail&id=2');fill(u,contact='LienHeRieng');click(u,'Gửi liên hệ cho shop')
+        go(u,'?p=detail&id=2');fill(u,line_note='LienHeRieng');click(u,'Lưu yêu cầu Zalo')
         expect(u.locator('body')).to_contain_text('LienHeRieng')
         expect(u.locator('body')).not_to_contain_text('99003')
         expect(u.locator('body')).to_contain_text('Túi riêng')

@@ -97,10 +97,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         snap(u,'guide')
         snap(u,'cards','.catalog')
         u.goto(url+'?p=detail&id=4')
-        expect(u.locator('body')).to_contain_text('Zalo mô phỏng')
+        expect(u.locator('body')).not_to_contain_text('Zalo mô phỏng')
         snap(u,'detail')
         with u.expect_navigation():u.locator('[name=buy_now]').tap()
-        expect(u.locator('body')).to_contain_text('Thanh toán mô phỏng')
+        expect(u.locator('body')).not_to_contain_text('Thanh toán mô phỏng')
         snap(u,'cart')
         for field,value in [('name','Khách mua hàng'),('phone','0000000000'),('address','Hà Nội')]:
             u.fill('[name='+field+']',value)

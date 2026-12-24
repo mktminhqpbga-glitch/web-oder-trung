@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     env.pop('OPENAI_API_KEY',None)
     log=out/'php.log'
     with log.open('w') as errors:
-        server=subprocess.Popen(['php8.4','-d','extension=curl','-S',addr],cwd=d,env=env,stderr=errors)
+        server=subprocess.Popen(['php8.4','-d','extension=curl','-d','session.save_path=/tmp','-S',addr],cwd=d,env=env,stderr=errors)
     try:
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
         def mobile():
@@ -146,7 +146,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         for i in range(15):
             assert post(u,'?p=links',action='link',url=f'https://detail.1688.com/offer/781{i}.html').status==303
         for source in sources[:6]:
-            assert post(u,'?p=links',action='link',url=source).status==303
+            reply=post(u,'?p=links',action='link',url=source)
+            assert reply.status==303,(next(d.glob('mz-json-????????????????????????????????????????.php')).stat().st_size,re.findall(r'<p role="status">([^<]+)',reply.text()))
+        print('PASS 21 requests with seven uploaded photos, encrypted bytes',next(d.glob('mz-json-'+'?'*40+'.php')).stat().st_size)
         u.reload()
         decoded(u,'.request .card img',6)
         bg=u.locator('#quote-16')
@@ -175,7 +177,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         a.goto(url+'admin/?p=inventory')
         for value in ['7 / 7','6 / 6','6 / 21','Chưa cấu hình khóa','Chưa xác minh']:
             expect(a.locator('#audit')).to_contain_text(value)
-        expect(a.locator('#audit details:not(.batch) a')).to_have_count(15)
+        expect(a.locator('#audit details:not(.batch):not(#bg-status):not(#operations) a')).to_have_count(15)
         expect(a.locator('.inventory article')).to_have_count(20)
         shot(a,'inventory',a.locator('#audit'))
         print('PASS inventory 7 products, 6 live, 21 requests, 15 missing, 20 reference entries')

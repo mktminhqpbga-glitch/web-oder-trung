@@ -101,10 +101,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert '16 / 16' in inventory and 'Ghép theo 1688:780003' in inventory
         assert inventory.count('Ghép theo 1688:')>=32
         with (out/'bg.tsv').open('w') as f:
-            print('BG','URL','Sản phẩm','SHA256 ảnh gốc = khách = Admin','1.8.5','1.8.8',sep='\t',file=f)
+            print('BG','URL','Sản phẩm','SHA256 ảnh gốc = khách = Admin','1.8.5','1.8.9',sep='\t',file=f)
             for i,url in enumerate(urls):
                 print(i+1,url,labels[i%4],hashlib.sha256(images[i%4]).hexdigest(),0,1,sep='\t',file=f)
-        print('PASS 1.8.8 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants')
+        print('PASS 1.8.9 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants')
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -141,7 +141,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     send_offer=1,hours=24,shop='青山店',origin='杭州')
         upload('admin/?p=products',fields,{'product_file':images[3]})
         private='?p=links&q=BG-16'
-        assert 'chờ shop dịch' in request(u,private)
+        assert 'chờ shop dịch' not in request(u,private)
         fields.update(id=6,shop_vi='Núi Xanh',origin_vi='Hàng Châu')
         for k in ['send_offer','hours','request']:del fields[k]
         request(a,'admin/?p=products&id=6',csrf=csrf,**fields)
@@ -189,6 +189,8 @@ with tempfile.TemporaryDirectory() as tmp:
         new.extractall(d)
         assert saved==[x.read_bytes() for x in files]
         assert 'Xác nhận phí vận chuyển' in request(a,'admin/?p=inventory')
+        logs=request(a,'admin/?p=inventory').split('id="operations"')[1].split('</details>')[0]
+        assert 'Khôi phục banner · Banner #4' in logs and 'admin186' in logs and 'giờ Việt Nam' in logs
         assert 'admin186' not in request(u)
         print('PASS legacy banner A -> B, publish C, restore A, undo C, one cover, admin logs persist through 1.8.5 rollback/re-upgrade')
         assert request(a,'admin/?p=inventory').split('id="flow-checks"')[1].split('</details>')[0].count('<a ')==7

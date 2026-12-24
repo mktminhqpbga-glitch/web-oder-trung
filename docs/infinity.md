@@ -1,6 +1,10 @@
-# MooZ PHP 1.8.8 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.9 · JSON, SQLite hoặc MySQL
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
+
+## Bản 1.8.9 · Luồng mua và kiểm kê
+
+Sao lưu cấu hình, khóa và kho dữ liệu. Cài ZIP hoặc dùng Admin → Cập nhật. Tải lại trang để nhận verify.js. Vào Kiểm kê, kiểm tra dung lượng JSON, chạy đối chiếu ảnh, xem danh sách thiếu và trùng, lọc Lịch sử thao tác theo mã. Chỉ bổ sung tệp đã đối chiếu đúng BG. Trong Sản phẩm, lưu tên shop và nơi gửi đã dịch rồi mở lại để xác nhận. Trong Đơn, xác nhận riêng hai chặng vận chuyển. [Kiểm kê Sprint 1, ảnh chụp và giới hạn](evidence/php-189/report.md).
 
 ## Bản 1.8.8 · Báo giá và vận chuyển
 

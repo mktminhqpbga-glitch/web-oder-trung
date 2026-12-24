@@ -25,6 +25,12 @@ if($a==='login'||$a==='register'){
     $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'auth'=>hash('sha256',$row['hash'])];
     go($admin?($updates?'/admin/updates/':'/admin/'):'/');
 }
+if(!$admin&&$tab==='detail'&&in_array($a,['add','zalo'],true))
+    check(num('id',1)===(int)queryText('id'),'Sản phẩm đã thay đổi. Mở lại trang chi tiết.');
+if(!$admin&&$a==='add'&&isset($_POST['zalo_action'])){
+    check(!isset($_POST['buy_now'])&&isset($_POST['qty'],$_POST['variant'],$_POST['offer_version']));
+    $a='zalo';
+}
 if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
@@ -35,6 +41,28 @@ if($admin){
     if($tab==='photo'){
         check($a==='request_image','Trang này chỉ nhận ảnh.');
         saveRequestImage();
+    }
+    if($a==='confirm_shop'&&$tab==='products'){
+        $id=num('id',1);
+        $db->beginTransaction();
+        $item=sql('SELECT * FROM mz_products WHERE id=?'.(usingSqlite()?'':' FOR UPDATE'),[$id])->fetch();
+        check($item&&!internalDisplayItem($item));
+        $facts=productFacts($item,true);
+        $rev=shopRevision($item,$facts);
+        check(hash_equals($rev,val('revision')),'Nguồn đã thay đổi. Tải lại sản phẩm.');
+        check(shopReady($facts),'Cần tên shop và nơi gửi đã dịch.');
+        $key='shop-confirm:'.$id;
+        check((metaRow($key,true)['revision']??'')!==$rev,'Shop đã xác nhận.');
+        putMeta($key,['revision'=>$rev,'by'=>auditStamp()]);
+        foreach(linkRows(true,'',false,'',false) as $group){
+            if(!$group['quoted']||(int)$group['product']['id']!==$id)continue;
+            foreach($group['rows'] as [$row])sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',
+                [$row['owner'],'BG-'.$row['id'].' · Đã xác nhận shop']);
+        }
+        logAdmin('Xác nhận shop #'.$id.' · '.substr($rev,0,12));
+        commitShop();
+        $_SESSION['message']='Đã xác nhận shop #'.$id;
+        go('/admin/?p=products&id='.$id);
     }
     manageAction($a);
     if($a==='save'){
@@ -79,6 +107,7 @@ if($admin){
         foreach(['shop','origin'] as $field){
             $vi=$field.'_vi';
             $value=isset($_POST[$vi])?val($vi,180):($oldFacts[$vi]??'');
+            if(isset($before)&&($before['source']!==$link||($oldFacts[$field]??'')!==$facts[$field])&&$value===($oldFacts[$vi]??''))$value='';
             if($value!==''){
                 check(shopText($value)===$value&&!internalDisplayItem(['title'=>$value]),'Cần bản dịch tiếng Việt không chứa nhãn nội bộ hoặc link nguồn.');
                 $facts[$vi]=$value;
@@ -86,6 +115,8 @@ if($admin){
         }
         $facts['tags']=isset($_POST['tags'])?val('tags',250):(metaRow('product:'.$id)['tags']??'');
         putMeta('product:'.$id,$facts);
+        if(isset($before)&&($before['source']!==$link||$oldFacts!==$facts))putMeta('shop-confirm:'.$id,[]);
+        if(($facts['shop_vi']??'')!==($oldFacts['shop_vi']??'')||($facts['origin_vi']??'')!==($oldFacts['origin_vi']??''))logAdmin('Cập nhật bản dịch shop #'.$id);
         saveCover($id);
         if($send)sendOffer(num('request',1),$id,$link);
         elseif(isset($_POST['request'])){
@@ -113,7 +144,10 @@ if($a==='message'){
     $to=$admin?val('owner',48):$owner;
     $body=val('body',1500);
     check($body!==''&&$to!=='');
+    $db->beginTransaction();
     sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,?,?)',[$to,(int)$admin,$body]);
+    if($admin)logAdmin('Trả lời hỗ trợ #'.$db->lastInsertId());
+    commitShop();
     go($admin?'/admin/?p=chat':'/?p=chat');
 }
 check(!$admin);
@@ -141,10 +175,11 @@ if($a==='link'){
         $rid=(int)$db->lastInsertId();
         $tel=val('phone',24);
         check($tel===''||preg_match('/^0[0-9]{9}$/D',$tel),'SĐT phải gồm 10 chữ số.');
+        logCustomer('Tạo BG-'.$rid);
         putMeta('link:'.$rid,$input+['quote_request_id'=>$rid,'client'=>$user['login']??'Khách vãng lai']);
     }
     commitShop();
-    $_SESSION['message']=($exists?'Bạn đã gửi link này.':'Đã gửi link thành công.').' BG-'.($exists?:$rid).($input['zalo']!==''?' · Zalo mô phỏng, không gửi tin.':'');
+    $_SESSION['message']=($exists?'Bạn đã gửi link này.':'Đã gửi link thành công.').' BG-'.($exists?:$rid);
     go('/?p=links');
 }
 if($a==='add'){
@@ -161,6 +196,7 @@ if($a==='add'){
     }
     $version=verifyOfferVersion($p);
     $model=val('line_model',120);$note=val('line_note',250);
+    if($model===$variant)$model='';
     $suffix=($model!==''?' · Mẫu: '.$model:'').($note!==''?' · Ghi chú: '.$note:'');
     check(!internalDisplayItem(['title'=>$p['title'].' '.$variant.$suffix]),'Mẫu hoặc ghi chú có nhãn nội bộ.');
     $key=hash('sha256',$p['id'].':'.$variant.($bg?'|bg='.$bg:'').($suffix!==''?serialize([$model,$note]):''));
@@ -206,12 +242,13 @@ if($a==='checkout'){
     $due=dueNow($plan,$total,$deposit);
     sql('INSERT INTO mz_orders(code,owner,buyer,phone,address,items,total,due) VALUES(?,?,?,?,?,?,?,?)',
       [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,$due]);
-    $bgCodes=[];
-    foreach($_SESSION['cart'] as $line)if(!empty($line[3]))$bgCodes[]=(int)$line[3];
+    $bgCodes=[];$lineBG=[];
+    foreach($_SESSION['cart'] as $key=>$line)if(!empty($line[3]))$bgCodes[]=$lineBG[$key]=(int)$line[3];
     $preferences=[];
     foreach($_SESSION['cart'] as $key=>$line)if(!empty($line[5]))$preferences[$key]=$line[5];
-    putMeta('order:'.$code,['bg_codes'=>array_unique($bgCodes),'shipping_confirmed'=>false,'preferences'=>$preferences,'images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'payment_mode'=>'simulation','simulated_paid'=>0,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
+    putMeta('order:'.$code,['line_bg'=>$lineBG,'bg_codes'=>array_unique($bgCodes),'shipping_confirmed'=>false,'preferences'=>$preferences,'images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'payment_mode'=>'simulation','simulated_paid'=>0,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
 
+    logCustomer('Tạo đơn '.$code.' · '.$plan.' · '.$total.' VND · mô phỏng');
     commitShop();
     $_SESSION['message']='Đặt hàng thành công · Thanh toán mô phỏng, không thu tiền · Mã đơn '.$code;
     unset($_SESSION['checkout']);$_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];

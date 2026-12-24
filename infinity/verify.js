@@ -109,7 +109,7 @@ root.querySelectorAll('.store form').forEach(form => {
     (dialog || document.body).append(notice);
     let timer;
     form.onsubmit = async event => {
-        if (event.submitter?.name === 'buy_now') return;
+        if (['buy_now','zalo_action'].includes(event.submitter?.name)) return;
         event.preventDefault();
         const submit = form.querySelector('button');
         if (submit.disabled) return;

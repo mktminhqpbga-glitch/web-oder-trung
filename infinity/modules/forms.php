@@ -3,7 +3,7 @@ if(!defined('MOOZ_ROOT'))exit;
 function checkoutPlans($total,$deposit,$bill,$blocked=false){
     echo '<p class="deposit-example">Nếu đặt cọc '.money($deposit).' · Còn lại sau cọc '.money($total-$deposit).'</p>';
     $_SESSION['checkout']??=bin2hex(random_bytes(20));
-    echo '<aside class="guide"><strong>Thanh toán mô phỏng</strong><span>Chốt đơn gửi yêu cầu đến shop. Chọn phương thức chỉ để tính số tiền, không trừ tiền.</span></aside>';
+    echo '<aside class="guide"><strong>Phương thức thanh toán</strong><span>Chốt đơn chỉ gửi yêu cầu, không trừ tiền.</span></aside>';
     echo '<label>Phương thức thanh toán<select name="plan">';
     foreach(['later'=>'Trả sau khi nhận','deposit'=>'Đặt cọc '.$bill['deposit'].'%','full'=>'Trả đủ 100%'] as $k=>$label)
         echo '<option value="'.$k.'" '.(submitted('plan','later')===$k?'selected':'').'>'.$label.'</option>';
@@ -79,6 +79,7 @@ function accountPage(){
     form('recovery');field('password','Mật khẩu hiện tại','','password');echo '<button>Tạo mã khôi phục</button></form>';
 }
 function zaloForm($p){
+    if(empty($GLOBALS['admin']))return; // Legacy hook. Buyer actions share buyForm.
     echo '<p class="service-note"><strong>Zalo mô phỏng</strong> · Chỉ lưu yêu cầu và liên hệ trong shop. Không gửi tin qua Zalo.</p>';
     form('zalo');hidden('id',$p['id']);hidden('offer_version',offerVersion($p));
     field('contact','Zalo mô phỏng · Không nhập số thật','','text',false);
@@ -93,6 +94,7 @@ function freightNote($info,$meta=[]){
     if($raw==='')$raw=trim((string)($info['freight']??''));
     if(in_array($raw,['包邮','免运费'],true))$raw='Miễn phí';
     $raw=preg_replace('/^¥\s*/u','',$raw);
+    if(empty($GLOBALS['admin'])&&($raw===''||preg_match('/chờ shop|mô phỏng|nội bộ|\p{sc=Han}/iu',$raw)))return;
     $text=h($raw!==''?$raw:'Chờ shop xác nhận');
     if(preg_match('/^([0-9]{1,6}(?:[.,][0-9]{1,2})?)\s*(?:CNY|RMB|元|¥)?$/iuD',$raw,$matches)){
         $fen=(int)round((float)str_replace(',','.',$matches[1])*100);
@@ -104,18 +106,22 @@ function freightNote($info,$meta=[]){
 function quoteFacts($p,$meta=[],$showSource=true){
     $info=productFacts($p);
     $missing=[];$facts='';
+    $confirmed=metaRow('shop-confirm:'.$p['id']);
+    if(($confirmed['revision']??'')===shopRevision($p,$info))echo '<p role="status">Đã xác nhận shop</p>';
+    elseif(!empty($GLOBALS['admin']))echo '<p>Shop chờ xác nhận</p>';
     foreach(['shop'=>'Shop nguồn','origin'=>'Nơi gửi','moq'=>'MOQ tối thiểu'] as $key=>$label){
         if(!empty($info[$key.'_vi']))$info[$key]=$info[$key.'_vi'];
         if(($info[$key]??'')==='')$missing[]=$label;
         else{
-            $text=empty($GLOBALS['admin'])&&preg_match('/\p{sc=Han}/u',$info[$key])?'Đã có dữ liệu gốc · chờ shop dịch':shopText($info[$key],'Đã có dữ liệu gốc · chờ shop dịch');
+            if(empty($GLOBALS['admin'])&&preg_match('/\p{sc=Han}|chờ shop|mô phỏng|nội bộ/iu',$info[$key]))continue;
+            $text=shopText($info[$key]);
             $facts.='<div><dt>'.$label.'</dt><dd>'.h($text).'</dd></div>';
         }
     }
     freightNote($info,$meta);
     if($facts)echo '<dl class="supplier">'.$facts.'</dl>';
-    if($missing)echo '<p class="pending-info">Shop cần xác minh thêm · '.h(implode(', ',$missing)).'</p>';
-    if($info['description'])echo '<p>'.h($info['description']).'</p>';
+    if($missing&&!empty($GLOBALS['admin']))echo '<p class="pending-info">Shop cần xác minh thêm · '.h(implode(', ',$missing)).'</p>';
+    if($info['description']&&(!empty($GLOBALS['admin'])||!preg_match('/chờ shop|mô phỏng|nội bộ|\p{sc=Han}|https?:/iu',$info['description'])))echo '<p>'.h($info['description']).'</p>';
 }
 function quoteSearch(){
     $q=trim(queryText('keyword'));
@@ -159,12 +165,12 @@ function quoteSearch(){
     if(!$rows)echo '<p class="empty" role="status">Không tìm thấy sản phẩm phù hợp. Chờ báo giá · Chưa có dữ liệu được duyệt. Gửi link bên dưới để shop kiểm tra.</p>';
     foreach($rows as $p){
         echo '<article class="request offer">';
-        listing($p);quoteFacts($p);buyForm($p,true);zaloForm($p);
+        listing($p);quoteFacts($p);buyForm($p,true);
         echo '</article>';
     }
 }
 function bgNumber($text){
-    return preg_match('/^BG[- ]?([1-9][0-9]{0,17})$/iD',trim($text),$match)?(int)$match[1]:0;
+    return preg_match('/^BG[- ]?0*([1-9][0-9]{0,17})$/iD',trim($text),$match)?(int)$match[1]:0;
 }
 function linkRows($admin,$owner,$pending,$q,$asc){
     $filters=$admin?[]:['owner=?'];$args=$admin?[]:[$owner];
@@ -203,12 +209,12 @@ function requestInfo($r,$m,$admin){
     $id=$r['id'];
     if(!$admin)echo '<a class="link-action" href="/?p=links&amp;q=BG-'.(int)$id.'">BG-'.(int)$id.'</a>';
     echo '<details><summary>BG-'.$id.' · '.h(vietnamTime($r['created'])).' · SL&nbsp;'.(int)($m['qty']??1).'</summary>';
-    echo '<p>'.h(implode(' · ',array_filter([$m['client']??'', $admin?($m['phone']??''):maskPhone($m['phone']??''),$m['zalo']??'',$m['model']??'',$m['note']??'']))).'</p>';
+    echo '<p>'.h(implode(' · ',array_filter([$m['client']??'', $admin?($m['phone']??''):maskPhone($m['phone']??''),$admin?($m['zalo']??''):'',$m['variant']??'',$m['model']??'',$m['note']??'']))).'</p>';
     if(!empty($m['query']))echo '<p>Từ khóa: '.h($m['query']).'</p>';
-    if(isset($m['zalo_snapshot'])){
+    if($admin&&isset($m['zalo_snapshot'])){
         $snap=$m['zalo_snapshot'];
         if(!internalDisplayItem($snap))echo '<p>Zalo mô phỏng · '.h($snap['title']).' × '.(int)$m['qty'].' · '.money($snap['unit']*$m['qty']).'</p>';
-    }elseif(!empty($m['zalo']))echo '<p>Zalo mô phỏng · Không gửi tin.</p>';
+    }elseif($admin&&!empty($m['zalo']))echo '<p>Zalo mô phỏng · Không gửi tin.</p>';
     if(!empty($m['deadline']))echo '<p>Hạn xử lý: '.h($m['deadline']).'</p>';
     if($admin){
         form('assign');hidden('request',$id);field('staff','Phụ trách',$m['staff']??'','text',false);field('deadline','Hạn xử lý (giờ VN)',$m['deadline']??'','datetime-local',false);

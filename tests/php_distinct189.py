@@ -1,0 +1,198 @@
+"""16 isolated image fixtures, private order repair and confirmation on a 1.8.8 store."""
+import base64, io, hashlib, html as markup
+from urllib.request import Request
+from pathlib import Path
+from urllib.request import build_opener, HTTPCookieProcessor
+from urllib.parse import urlencode
+from urllib.error import HTTPError
+import re, secrets, socket, subprocess, sys, tempfile, time, zipfile
+
+def request(session, path='', **fields):
+    data=urlencode(fields).encode() if fields else None
+    with session.open(base+path,data,timeout=30) as response:
+        return response.read().decode()
+
+def token(html):
+    return re.search(r'name="csrf"\s+value="([^"]+)"',html)[1]
+
+with tempfile.TemporaryDirectory() as tmp:
+    d=Path(tmp)
+    old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show","641b383:MooZ-InfinityFree.zip"])))
+    old.extractall(d)
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0))
+        addr='127.0.0.1:'+str(sock.getsockname()[1])
+    base='http://'+addr+'/'
+    server=subprocess.Popen(['php8.4','-d','session.save_path='+tmp,'-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    try:
+        a,u,v=[build_opener(HTTPCookieProcessor()) for _ in range(3)]
+        time.sleep(.6)
+        html=request(a)
+        (d/re.search(r'<code>(owner-[a-f0-9]+.txt)</code>',html)[1]).touch()
+        login=dict(login='admin186',password=secrets.token_hex(16))
+        html=request(a,'install/',action='install',csrf=token(html),**login)
+        csrf=token(request(a,'admin/',action='login',csrf=token(html),**login))
+        guest=token(request(u,'?p=links'))
+        out=Path(sys.argv[2])
+        out.mkdir(parents=True,exist_ok=True)
+        def upload(path,fields,files):
+            boundary=secrets.token_hex(16)
+            body=b''
+            for k,value in dict(fields,csrf=csrf).items():
+                body+=f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{value}\r\n'.encode()
+            for k,data in files.items():
+                body+=f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"; filename="catalog.webp"\r\nContent-Type: image/webp\r\n\r\n'.encode()+data+b'\r\n'
+            body+=f'--{boundary}--\r\n'.encode()
+            req=Request(base+path,data=body,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
+            with a.open(req,timeout=60) as response:return response.read().decode()
+        def value(page,name):
+            return re.search('name="'+name+'"\\s+value="([^"]+)"',page)[1]
+        from PIL import Image
+        def fixture(i):
+            # Distinct pixel patterns for storage integrity only. No fixtures in the ZIP.
+            f=io.BytesIO()
+            img=Image.new('RGB',(80,60),(11*i,90,110))
+            for x in range(i):
+                img.putpixel((x,30),(255,255,255))
+            img.save(f,format='WEBP',lossless=True)
+            return f.getvalue()
+        pics={i:fixture(i) for i in range(1,17)}
+        assert len(set(pics.values()))==16
+        source=lambda i:f'https://detail.1688.com/offer/{810000+i}.html'
+        inventory='admin/?p=inventory'
+        product='admin/?p=products'
+        if '--auto' in sys.argv:
+            for i in reversed(pics):
+                fields=dict(action='save',id=0,source=source(i),price='1',title=f'Mẫu số {i}',active='on',reviewed='on')
+                upload(product,fields,{'product_file':pics[i]})
+            for i in pics:
+                request(u,'?p=links',action='link',url=f'https://m.1688.com/offer/offer_detail.htm?offerId={810000+i}',csrf=guest)
+            files=[d/'config.php',next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)]
+            snapshot=[x.read_bytes() for x in files]
+            with zipfile.ZipFile(sys.argv[1]) as z:z.extractall(d)
+            assert snapshot==[x.read_bytes() for x in files]
+            inv=request(a,inventory,action='scan_images',csrf=csrf)
+            assert 'không trùng · 16 / 16' in inv
+            with (out/'auto.tsv').open('w') as f:
+                print('BG','offer','SHA256','customer','admin',sep='\t',file=f)
+                for i,img in pics.items():
+                    for who,prefix in [(u,''),(a,'admin/')]:
+                        page=request(who,prefix+f'?p=links&q=BG-{i:02d}')
+                        actual=re.search('src="data:image/webp;base64,([^"]+)"',page)
+                        assert actual and base64.b64decode(actual[1])==img,i
+                    print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match',sep='\t',file=f)
+            print('PASS auto 16/16 distinct local sources, reverse catalog order, mobile offerId, config and JSON unchanged at extraction')
+            sys.exit(0)
+        for i in pics:
+            request(u,'?p=links',action='link',url=source(i),csrf=guest)
+        data=dict(action='save',id=0,source=source(16),title='Kẹp cáp',price='0.75',active='on',reviewed='on',shop='店铺',origin='杭州')
+        request(a,product,csrf=csrf,**data)
+        cart=request(u,'?p=detail&id=1&bg=16',action='add',id=1,qty=3,variant='',bg=16,buy_now=1,csrf=guest)
+        orders=request(u,'?p=cart',action='checkout',csrf=guest,plan='deposit',name='An',phone='0000000000',address='HN',
+                       quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
+        assert '8.268' in orders and 'alt="Ảnh món hàng"' not in orders
+        assert '0 / 16' in request(a,inventory)
+        new=zipfile.ZipFile(sys.argv[1])
+        new.extractall(d)
+        inv=request(a,inventory)
+        assert 'Lưu sản phẩm' in inv and '0 / 16' in inv
+        assert 'BG-16' in inv and 'Sản phẩm chưa có ảnh' in inv
+        assert 'Kho JSON đã lưu' in inv
+        # Three individually valid PNGs exceed the total encrypted JSON ceiling.
+        import random
+        rng=random.Random(189)
+        big={}
+        for i in range(1,4):
+            buf=io.BytesIO()
+            Image.frombytes('RGB',(275,275),rng.randbytes(275*275*3)).save(buf,format='PNG')
+            big[f'bg_{i}']=buf.getvalue()
+        dbfile=next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)
+        saved=dbfile.read_bytes()
+        rejected=upload(inventory,dict(action='fill_images',**{f'rev_{i}':value(inv,f'rev_{i}') for i in range(1,4)}),big)
+        assert 'Kho thử gần 1 MB' in rejected and 'không trùng · 0 / 16' in rejected
+        assert dbfile.read_bytes()==saved and 'Bổ sung ảnh BG-1' not in request(a,inventory)
+        print('PASS over-capacity batch rollback in response, journal and byte-identical storage')
+        revs={f'rev_{i}':value(inv,f'rev_{i}') for i in pics}
+        result=upload(inventory,dict(action='fill_images',**revs),{f'bg_{i}':pics[i] for i in reversed(pics)})
+        assert 'không trùng · 16 / 16' in result
+        print('PASS 1.8.8 0/16 -> 16 distinct reverse-order uploads, old Admin event preserved')
+        def scan():
+            return request(a,inventory,action='scan_images',csrf=csrf)
+        assert 'Đối chiếu ảnh BG · 16 / 16' in scan()
+        path='admin/?p=photo&request=16'
+        def change(img):
+            upload(path,dict(action='request_image',request=16,revision=value(request(a,path),'revision')),{'product_file':img})
+        change(pics[1])
+        inv=scan()
+        assert 'Trùng ảnh' in inv and 'không trùng · 14 / 16' in inv
+        change(pics[16])
+        assert 'không trùng · 16 / 16' in scan()
+        print('PASS duplicate BG-1/BG-16 flagged, 14 unique, corrected to 16 distinct')
+        edit=product+'&id=1'
+        pending=request(a,edit)
+        assert 'Cần tên shop' in pending
+        def confirm(rev):
+            return request(a,edit,action='confirm_shop',id=1,csrf=csrf,revision=rev)
+        stale=value(pending,'revision')
+        assert 'Cần tên shop' in confirm(stale)
+        request(a,edit,csrf=csrf,**dict(data,id=1,shop_vi='Mây',origin_vi='Hàng Châu'))
+        assert 'Nguồn đã thay đổi' in confirm(stale)
+        ready=request(a,edit)
+        assert 'Shop chờ xác nhận' in ready
+        rev=value(ready,'revision')
+        assert 'Đã xác nhận shop' in confirm(rev)
+        assert 'Shop đã xác nhận' in confirm(rev)
+        assert request(u,'?p=chat').count('Đã xác nhận shop')==1
+        assert 'Đã xác nhận shop' not in request(v,'?p=chat')
+        print('PASS invalid, stale, pending, confirm_shop, repeat refused, one owner notification')
+        manage='admin/?p=orders'
+        def act(op,**args):
+            return request(a,manage,action='manage',id=1,csrf=csrf,revision=value(request(a,manage),'revision'),op=op,**args)
+        act('confirm_shipping',china=-1,local_fee=1)
+        assert 'Phí vận chuyển chờ xác nhận' in request(u,'?p=orders')
+        act('confirm_shipping',china=12000,local_fee=8000)
+        assert 'Phí vận chuyển đã xác nhận' in act('confirm_shipping',china=12000,local_fee=8000)
+        act('deposit')
+        assert request(u,'?p=chat').count('Đã xác nhận phí vận chuyển')==1
+        assert 'Đã xác nhận phí vận chuyển' not in request(v,'?p=chat')
+        print('PASS invalid and repeated freight rejected, one notification, simulated deposit')
+        old.extractall(d)
+        assert '28.268' in request(u,'?p=orders')
+        new.extractall(d)
+        assert 'Đã xác nhận shop' in request(u,'?p=links&q=BG-16')
+        for who,prefix in [(a,'admin/'),(u,'')]:
+            order=request(who,prefix+'?p=orders')
+            assert 'Đã xác nhận phí vận chuyển' in order and '28.268' in order
+            assert base64.b64encode(pics[16]).decode() in order
+        assert 'Kẹp cáp' not in request(v,'?p=orders')
+        print('PASS 1.8.8 rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles')
+        def history(term):
+            page=request(a,inventory+'&'+urlencode({'history':term}))
+            return page.split('id="operations"')[1].split('</details>')[0].split('</form>')[-1]
+        # The first order predates checkout journaling. Exercise a new order separately.
+        assert 'Tạo đơn' not in history('')
+        cart=request(u,'?p=detail&id=1',action='add',id=1,qty=1,variant='',buy_now=1,csrf=guest)
+        request(u,'?p=cart',action='checkout',csrf=guest,plan='later',name='An',phone='0000000000',address='HN',
+                quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
+        rows=history('')
+        for label in ['Tạo đơn','Bổ sung ảnh BG-16','Tải ảnh BG-16','Đối chiếu ảnh BG','Xác nhận shop #1','Xác nhận phí vận chuyển','Ghi nhận cọc · mô phỏng']:
+            assert label in rows,label
+        filtered=history('Xác nhận shop #1')
+        assert 'admin186' in filtered and 'giờ Việt Nam' in filtered and 'Tạo đơn' not in filtered
+        assert filtered.count('Xác nhận shop #1')==1
+        print('PASS filtered journal, actor, server timestamp, 7 action categories, no duplicate confirmation')
+        with (out/'distinct.tsv').open('w') as f:
+            print('BG','offer','SHA256','customer','admin','other',sep='\t',file=f)
+            for i,img in pics.items():
+                path=f'?p=links&q=BG-{i:02d}'
+                for who,prefix in [(u,''),(a,'admin/')]:
+                    page=request(who,prefix+path)
+                    assert page.count('id="quote-')==1,(i,prefix)
+                    payloads=re.findall('src="data:image/webp;base64,([^"]+)"',page)
+                    assert payloads and all(base64.b64decode(x)==img for x in payloads),(i,prefix)
+                assert 'id="quote-' not in request(v,path)
+                print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match','denied',sep='\t',file=f)
+        print('PASS 16/16 distinct SHA256 BG-01..BG-16 after rollback, 32 exact image reads, 16 denials')
+    finally:
+        server.terminate()
+        server.wait()

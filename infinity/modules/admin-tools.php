@@ -16,7 +16,7 @@ function photoRequest($id,$lock=false){
 }
 // Use only this request or its authorized product. Never borrow another buyer's image.
 function requestPhoto($meta,$product){
-    if(!empty($meta['request_photo'])&&usablePhoto($meta['request_photo']))return $meta['request_photo'];
+    if(!empty($meta['request_photo']))return usablePhoto($meta['request_photo']);
     if(!$product||internalDisplayItem($product))return '';
     $cover=metaRow('cover:'.$product['id'])['src']??'';
     $photo=usablePhoto($cover)?:usablePhoto($product['photo']);
@@ -27,7 +27,11 @@ function requestPhoto($meta,$product){
 }
 function usablePhoto($src){
     if(!$src||(!str_starts_with($src,'pic:')&&!mediaUrl($src)))return '';
-    return productImage($src)?$src:'';
+    if(!str_starts_with($src,'pic:'))return $src;
+    $data=productImage($src);
+    if(!preg_match('~^data:image/(?:png|jpeg|webp);base64,~',$data))return '';
+    $bytes=base64_decode(explode(',',$data,2)[1],true);
+    return $bytes&&hash_equals(substr($src,4),hash('sha256',$bytes))&&@getimagesizefromstring($bytes)?$src:'';
 }
 function photoRevision($state){
     return hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
@@ -56,7 +60,8 @@ function saveRequestImage(){
     if($freight==='')unset($m['freight_cny']);
     else $m['freight_cny']=$freight;
     putMeta('link:'.$id,$m);
-    logAdmin('Ảnh hoặc ship nguồn BG-'.$id);
+    if($image)logAdmin('Tải ảnh BG-'.$id.' · '.photoKey($image));
+    if($freight!==($state[1]['freight_cny']??''))logAdmin('Ship nguồn BG-'.$id.' · '.($freight===''?'Chưa xác nhận':$freight.' CNY'));
     commitShop();
     $_SESSION['message']=($image?'Đã lưu ảnh riêng cho BG-':'Đã cập nhật ship cho BG-').$id.'. Giá và trạng thái giữ nguyên.';
     go('/admin/?p=photo&request='.$id);
@@ -170,7 +175,7 @@ function liveInventory(){
         foreach($group['rows'] as [$row,$meta]){
             $product=$group['quoted']?$group['product']:null;
             [$src,$reason]=bgImageStatus($meta,$product,$row['url']);
-            $bgEntries[]=[(int)$row['id'],$reason,$product,$meta['freight_cny']??''];
+            $bgEntries[]=[(int)$row['id'],$reason,$product,$meta['freight_cny']??'',$src];
             if(!$src&&count($batch)<16)$batch[]=(int)$row['id'];
             $groups['Yêu cầu BG'][]=$src;
             if(!$src)$missing['BG-'.$row['id']]='?p=photo&request='.(int)$row['id'];
@@ -220,7 +225,9 @@ function inventoryPage(){
 __MOOZ_INVENTORY__
 INVENTORY,true,16,JSON_THROW_ON_ERROR);
     echo '<h1>Kiểm kê mooz-test</h1><p>Đối chiếu mã PHP với mooz-test · 0ce8aaa. Đây là bản kiểm kê của đợt phát hành, không phải trạng thái kiểm thử trực tiếp trên hosting.</p>';
+    if(!empty($GLOBALS['snapshot']))echo '<p>Kho JSON đã lưu · '.$GLOBALS['snapshot']->storedBytes().' / 950000 byte · Gồm cả ảnh và nhật ký</p>';
     liveInventory();
+    echo '<p>Sprint 1 · 8 mục P0 · <a href="?p=inventory&amp;priority=P0">Xem kiểm kê P0</a> · Cần kiểm tra lại trên dữ liệu hosting.</p>';
     echo '<details id="flow-checks"><summary>7 luồng cần kiểm tra trên hosting</summary>';
     foreach([
         '#bg-status'=>'Ảnh BG · đối chiếu mã, ảnh gốc và nhật ký',
@@ -260,7 +267,7 @@ function fillQuoteImages(){
         check(!quoteImage($meta,$product,$row['url']),'BG-'.$id.' đã có ảnh. Dùng Đổi ảnh để thay.');
         $meta['request_photo']=mediaFile($field,'pic:');
         $meta['photo_by']=auditStamp();
-        putMeta('link:'.$id,$meta);logAdmin('Bổ sung ảnh BG-'.$id);
+        putMeta('link:'.$id,$meta);logAdmin('Bổ sung ảnh BG-'.$id.' · '.photoKey($meta['request_photo']));
     }
     check($count>0,'Chọn ít nhất một tệp ảnh đúng với mã báo giá.');
     commitShop();
@@ -269,54 +276,81 @@ function fillQuoteImages(){
 }
 
 // Record only an action and object reference. No addresses, contact data or credentials.
+function photoKey($src){
+    return str_starts_with($src,'pic:')?substr($src,4,12):'URL '.substr(hash('sha256',$src),0,12);
+}
 function logAdmin($event){
     global $manager,$db;
     check($manager&&$db->inTransaction());
+    journalEntry(auditStamp().' · '.$event);
+}
+function logCustomer($event){
+    global $owner,$db;
+    check($db->inTransaction());
+    journalEntry('Khách #'.substr(hash('sha256',$owner),0,12).' · '.vietnamTime(gmdate('Y-m-d H:i:s')).' · '.$event);
+}
+function journalEntry($entry){
     $log=metaRow('admin:journal',true);
-    array_unshift($log,auditStamp().' · '.$event);
+    array_unshift($log,$entry);
     putMeta('admin:journal',array_slice($log,0,100));
 }
 function adminJournal(){
     $rows=metaRow('admin:journal');
-    echo '<details id="operations"><summary>Lịch sử thao tác Admin · '.count($rows).' / 100</summary>';
+    $term=queryText('history');
+    if($term!=='')$rows=array_filter($rows,fn($row)=>str_contains(searchKey($row),searchKey($term)));
+    echo '<details id="operations" '.($term!==''?'open':'').'><summary>Lịch sử thao tác Admin · '.count($rows).' / 100</summary>';
+    echo '<form method="get" action="#operations">';hidden('p','inventory');
+    field('history','Lọc theo người, ngày, mã hoặc thao tác',$term,'search',false);
+    echo '<button>Lọc lịch sử</button></form>';
     foreach($rows as $event)echo '<p>'.h($event).'</p>';
-    if(!$rows)echo '<p>Nhật ký chung bắt đầu từ bản này. Lịch sử cũ nằm trong từng mục.</p>';
+    if(!$rows)echo '<p>Không có thao tác phù hợp. Lịch sử cũ nằm trong từng mục.</p>';
     echo '</details>';
 }
 function scanQuoteImages(){
     global $db;
     $db->beginTransaction();
-    $found=$n=0;
+    $found=$n=0;$sources=[];
     foreach(linkRows(true,'',false,'',false) as $group){
         foreach($group['rows'] as [$row,$meta]){
             [$src,$reason]=bgImageStatus($meta,$group['quoted']?$group['product']:null,$row['url']);
             $n++;
-            if($src)$found++;
+            if($src){$found++;$sources[$src]=($sources[$src]??0)+1;}
             $id=(int)$row['id'];
             $key='bg-audit:'.$id;
             $log=metaRow($key,true);
-            $result=$reason.($src?' · '.substr(hash('sha256',$src),0,12):'');
+            $result=$reason.($src?' · '.photoKey($src):'');
             if(($log[0][1]??null)!==$result){
                 array_unshift($log,[auditStamp(),$result]);
                 putMeta($key,array_slice($log,0,10));
             }
         }
     }
-    logAdmin("Đối chiếu ảnh BG · $found / $n");
+    $single=count(array_filter($sources,fn($count,$src)=>$count===1&&str_starts_with($src,'pic:'),ARRAY_FILTER_USE_BOTH));
+    logAdmin("Đối chiếu ảnh BG · $found / $n · Ảnh lưu không trùng $single / $n");
     commitShop();
-    $_SESSION['message']="Đã đối chiếu $found / $n BG có nguồn ảnh. Không thay đổi giá.";
+    $_SESSION['message']="Đã đối chiếu $found / $n BG có nguồn ảnh. Ảnh lưu không trùng $single / $n. Không thay đổi giá.";
     go('/admin/?p=inventory');
 }
 function bgInventory($entries){
     echo '<details id="bg-status"><summary>Đối chiếu ảnh, dịch và ship theo mã BG</summary>';
     form('scan_images');echo '<button>Đối chiếu và ghi nhật ký BG</button></form>';
-    foreach($entries as [$id,$reason,$product,$freight]){
+    $byPhoto=[];
+    foreach($entries as [$id,,,,$src])if($src)$byPhoto[$src][]=$id;
+    $unique=count(array_filter($byPhoto,fn($ids,$src)=>count($ids)===1&&str_starts_with($src,'pic:'),ARRAY_FILTER_USE_BOTH));
+    echo '<p>Ảnh lưu riêng biệt, không trùng · '.$unique.' / '.count($entries).'</p>';
+    foreach($entries as [$id,$reason,$product,$freight,$src]){
+        if($src){
+            $reason.=' · '.photoKey($src);
+            if(!str_starts_with($src,'pic:'))$reason.=' · URL chưa kiểm chứng';
+            if(count($byPhoto[$src])>1)$reason.=' · Trùng ảnh, đối chiếu BG-'.implode(', BG-',$byPhoto[$src]);
+        }
         echo '<p><a href="?p=links&amp;q=BG-'.$id.'">BG-'.$id.'</a> · '.h($reason);
         if($product){
             $facts=productFacts($product);
             $pending=false;
             foreach(['shop','origin'] as $k)if(empty($facts[$k.'_vi'])&&preg_match('/\p{sc=Han}/u',$facts[$k]??''))$pending=true;
-            echo ' · <a href="?p=products&amp;id='.(int)$product['id'].'">'.($pending?'Chờ dịch':'Kiểm tra nguồn').'</a>';
+            $confirmed=(metaRow('shop-confirm:'.$product['id'])['revision']??'')===shopRevision($product,$facts);
+            echo ' · <a href="?p=products&amp;id='.(int)$product['id'].'">'.($confirmed?'Đã xác nhận shop':($pending?'Chờ dịch':'Shop chờ xác nhận')).'</a>';
             if($freight==='')$freight=$facts['freight']??'';
         }
         echo ' · <a href="?p=photo&amp;request='.$id.'">Ảnh và ship nguồn'.($freight===''?' chờ xác nhận':'').'</a></p>';

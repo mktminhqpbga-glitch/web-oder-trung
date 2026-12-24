@@ -37,18 +37,36 @@ function accountAction($a){
         $p=sql('SELECT * FROM mz_products WHERE id=?'.(usingSqlite()?'':' FOR UPDATE'),[num('id',1)])->fetch();
         check(available($p));
         $version=verifyOfferVersion($p);
-        $qty=isset($_POST['zalo_qty'])?num('zalo_qty',1,999):minimumQty($p);
+        $merged=isset($_POST['zalo_action']);
+        $qty=$merged?num('qty',1,999):(isset($_POST['zalo_qty'])?num('zalo_qty',1,999):minimumQty($p));
+        $variant='';
+        if(isset($_POST['variant'])){
+            $choices=variants($p);
+            $index=array_search(val('variant',500),array_map('skuValue',$choices),true);
+            check($index!==false);
+            $variant=$choices[$index];
+        }
+        $bgMeta=[];
+        if(!empty($_POST['bg'])){
+            $state=photoRequest(num('bg',1));
+            check($state&&hash_equals($owner,$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$p['id']);
+            $bgMeta=$state[1];
+        }
         requireMinimum($p,$qty);
         $contact=val('contact',64);
         $snapshot=['id'=>$p['id'],'title'=>$p['title'],'fen'=>$p['fen'],'unit'=>price($p,$GLOBALS['settings']),
-            'terms'=>$GLOBALS['settings'],'version'=>$version,'photo'=>requestPhoto([],$p)];
-        $meta=['qty'=>$qty,'model'=>val('zalo_model',120),'note'=>val('zalo_note',250),'zalo'=>$contact,
+            'terms'=>$GLOBALS['settings'],'version'=>$version,'photo'=>requestPhoto($bgMeta,$p)];
+        $meta=['qty'=>$qty,'model'=>val($merged?'line_model':'zalo_model',120),'note'=>val($merged?'line_note':'zalo_note',250),'zalo'=>$contact,
             'client'=>$user['login']??'Khách vãng lai','zalo_snapshot'=>$snapshot,'contact_mode'=>'simulation'];
+        if($variant!=='')$meta['variant']=$variant;
+        if($meta['model']===$variant)$meta['model']='';
+        if($bgMeta)$meta['parent_bg']=(int)$_POST['bg'];
+        check(!internalDisplayItem(['title'=>$p['title'].' '.$variant.linePreferences($meta)]));
         $key='zalo:'.hash('sha256',serialize([$owner,$meta]));
         $ref=metaRow($key,true);
         if($ref){
             commitShop();
-            $_SESSION['message']='Đã có BG-'.$ref['id'].' · Zalo mô phỏng, không gửi tin.';go('/?p=chat');
+            $_SESSION['message']='Đã có BG-'.$ref['id'].' · Đã lưu yêu cầu tại shop.';go('/?p=chat');
         }
         $url=$p['source']?:'/?p=detail&id='.$p['id'];
         sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
@@ -62,10 +80,12 @@ function accountAction($a){
         }
         putMeta('link:'.$id,$meta);
         putMeta($key,['id'=>$id]);
-        $body='Zalo mô phỏng · BG-'.$id.' · '.$contact.' · #'.$p['id'].' '.$p['title'].' × '.$qty.' · '.moneyText($snapshot['unit']*$qty);
+        logCustomer('Zalo mô phỏng · BG-'.$id.' · #'.$p['id'].' × '.$qty.' · '.$snapshot['unit'].' VND');
+        $body='BG-'.$id.' · #'.$p['id'].' '.$p['title'].($variant!==''?' · '.$variant:'').linePreferences($meta).' · '.moneyText($snapshot['unit']).' × '.$qty;
+        if($qty>1)$body.=' = '.moneyText($snapshot['unit']*$qty);
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,0,?)',[$owner,$body]);
         commitShop();
-        $_SESSION['message']='BG-'.$id.' · Zalo mô phỏng, chỉ lưu nội bộ, không gửi tin.';go('/?p=chat');
+        $_SESSION['message']='BG-'.$id.' · Đã lưu yêu cầu tại shop.';go('/?p=chat');
     }
 }
 function manageAction($a){
@@ -128,9 +148,15 @@ function manageAction($a){
             }
         }
     }
+    $details=' · Bước '.$stage.' · Tổng '.$total.' VND';
+    if(in_array($op,['edit','confirm_shipping'],true)){
+        $details.=' · Ship '.$china.' + '.$local;
+        sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total)]);
+    }
+    if(in_array($op,['deposit','full'],true))$details.=' · '.$m['simulated_paid'].' VND';
     $m['audit'][]=[auditStamp(),$labels[$op],$memo,$stage,$total,$m['simulated_paid']??$m['paid']??null];
     sql('UPDATE mz_orders SET stage=?,total=?,due=? WHERE id=?',[$stage,$total,$due,$o['id']]);
-    putMeta($key,$m);logAdmin($labels[$op].' · '.$o['code']);commitShop();
+    putMeta($key,$m);logAdmin($labels[$op].' · '.$o['code'].$details);commitShop();
     $_SESSION['message']='Đã cập nhật '.$o['code'].' · '.$labels[$op];
     go('/admin/?p=orders&code='.$o['code']);
 }
