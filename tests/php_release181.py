@@ -38,7 +38,7 @@ def shot(page,title,region=None):
             })""")
             name.evaluate('(e,v)=>e.textContent=v',original)
             row=[v for v in positions if abs(v[2]-positions[0][2])<1]
-            assert len(row)==(2 if width==390 else 4),positions
+            assert len(row)==(2 if width==390 else 5),positions
             assert all(abs(v[0]-v[1])<1 and min(v[5:7])>=44 for v in positions),positions
             assert all(abs(v[k]-row[0][k])<1 for v in row for k in (3,4,7)),row
             assert page.locator('.cover').evaluate('e=>e.complete && e.naturalWidth>0')
@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         rejected=post(u,'?p=detail&id=1',action='add',id='1',qty='1',variant='')
         assert 'MOQ tối thiểu 2' in rejected.text()
         qty.fill('2')
-        with u.expect_navigation():u.get_by_role('button',name='Đặt ngay').tap()
+        with u.expect_navigation():u.get_by_role('button',name='Mua ngay').tap()
         decoded(u,'.cart-item img',1)
         shot(u,'cart')
         key=u.locator('.cart-item [name=key]').first.input_value()

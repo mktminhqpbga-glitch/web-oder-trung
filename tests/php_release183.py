@@ -16,7 +16,7 @@ def check_ui(page):
         assert text.count('TEST')==2
     else:
         assert not re.search(r'(?<![\w-])(?:TEST|Balo)(?![\w-])',text,re.I),page.url
-    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)'")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).backgroundColor===(document.body.classList.contains('store')?'rgb(245, 245, 245)':'rgb(255, 255, 255)')")
 def upload(i):
     return dict(name=f'photo{i}.webp',mimeType='image/webp',buffer=images[i])
 def submit(page,path,**fields):

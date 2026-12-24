@@ -46,21 +46,26 @@ if($admin&&$manager){
     echo '</nav><a class="bag"'.($current==='cart'?' aria-current="page"':'').' aria-live="polite" href="/?p=cart">'.viewIcon('bag').'Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
-echo '</header><main id="main-content" tabindex="-1"><script defer src="'.MOOZ_ASSETS.'/verify.js"></script>';notice($error);
+echo '</header><main id="main-content" tabindex="-1"><script defer src="'.MOOZ_ASSETS.'/verify.js?v=1810"></script>';notice($error);
 if($admin && in_array($tab,['products','links'],true)){
     echo '<aside class="guide"><strong>1688 · Admin nhập thủ công</strong><span>Kiểm tra đúng mẫu trên trang nguồn. Tự nhập giá, ảnh, số lượng tối thiểu và phí vận chuyển trước khi duyệt.</span></aside>';
 }
 if(!$admin && in_array($tab,['quotes','links'],true)){
     echo '<ol class="quote-path" aria-label="Các bước mua hộ"><li>Tìm báo giá</li><li>Shop kiểm tra mẫu</li><li>Chọn hàng và đặt</li></ol>';
 }
-if($tab==='orders' || ($admin && $tab==='settings')){
+if($admin&&in_array($tab,['orders','settings'],true)){
     echo '<aside class="guide"><strong>Thanh toán mô phỏng</strong><span>Trạng thái do shop ghi nhận. Hệ thống không thu tiền hoặc xác nhận giao dịch ngân hàng.</span></aside>';
 }
 if($admin&&in_array($tab,['chat','links','orders'],true)){
     echo '<p class="service-note">Zalo mô phỏng · Thông tin liên hệ chỉ lưu tại shop. Không gửi tin qua Zalo.</p>';
 }
-if(!$admin&&($notice=announcementText($public))){
-    if(in_array($tab,['detail','cart','chat'],true)&&preg_match('/thử nghiệm|mô phỏng|nội bộ|chờ shop/iu',$notice))$notice='Vui lòng không chuyển tiền.';
+if(!$admin){
+    echo '<div class="service-row"><form class="search finder" id="search" action="/#shop"><input type="search" name="q" placeholder="Tìm hàng" aria-label="Tìm sản phẩm" value="'.h($tab==='shop'?queryText('q'):'').'">';
+    if($tab==='shop'){hidden('group',queryText('group'));hidden('sort',queryText('sort'));}
+    echo '<button aria-label="Tìm"><span>'.viewIcon('search').'</span></button></form><a href="/?p=quotes">Báo giá</a><a href="/?p=chat&amp;zalo=1">Chat / Zalo</a></div>';
+}
+if(!$admin&&$tab!=='detail'&&($notice=announcementText($public))){
+    if(preg_match('/thử nghiệm|mô phỏng|nội bộ|chờ shop/iu',$notice))$notice='Vui lòng không chuyển tiền thật.';
     echo '<aside class="shop-alert">'.h($notice).'</aside>';
 }
 if(!$admin&&$tab==='account'){accountPage();return;}
@@ -343,15 +348,18 @@ if($admin&&$updates){
             $quoteMeta=$state[1];
         }
     }
-    $original=$p['photo'];
-    $p['photo']=requestPhoto($quoteMeta,$p);
+    $p['photo']=detailPhoto($p,$quoteMeta);
     echo '<div class="split detail'.(!$p['photo']?' no-photo':'').'">';
-    if($p['photo'])echo '<button type="button" class="zoom-photo"><img'.imageFallback(alternatePhoto($p['photo'],$original)).' src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh</button>';
-    echo '<div><h1>'.h(productLabel($p)).'</h1><h2>'.money(price($p,$settings)) .'</h2>';
-
+    if($p['photo'])echo '<button type="button" class="zoom-photo"><img src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh</button>';
+    echo '<div class="purchase"><a class="back-catalog" href="/#shop">← Sản phẩm</a><h1>'.h(productLabel($p)).'</h1>';
+    echo '<div class="price-panel"><h2>'.money(price($p,$settings)).'</h2>';
+    priceNote($p);
+    echo '</div>';
     if($quoteMeta)echo '<a class="link-action" href="/?p=links&amp;q=BG-'.$bg.'">BG-'.$bg.'</a>';
     buyForm($p,true,$quoteMeta?$bg:0);
-    echo '</div></div>';
+    echo '<section class="buy-info"><h3>Giao hàng &amp; hỗ trợ</h3><p>Ship hai chặng · '.money($settings['china']+$settings['local_fee']).' / đơn</p>';
+    if($quoteMeta)freightNote(productFacts($p),$quoteMeta);
+    echo '<a href="/?p=chat">Hỏi shop về giao hàng và hoàn cọc →</a></section></div></div>';
 }elseif($tab==='cart'){
     echo '<h1>Giỏ hàng</h1>';
     [$items,$total,$deposit,$quote,$photos,$bill,,$minimums,$alternates]=basket();
@@ -405,7 +413,7 @@ if($admin&&$updates){
     echo '<section class="discover" data-revision="'.liveVersion().'">';
     $photos=[];
     foreach($rows as $item){
-        $item['photo']=requestPhoto([],$item);
+        $item['photo']=detailPhoto($item);
         if($item['photo'])$photos[]=$item;
         if(count($photos)===5)break;
     }
@@ -424,17 +432,14 @@ if($admin&&$updates){
         foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.imageAttr(productImage($item['photo'])).'" alt="'.h($item['title']).'"></a>';
         echo '</div>';
     }
-    echo '<div class="intro"><h1>'.($cover&&$cover['headline']!=='MooZ'?h($cover['headline']):'Tìm món bạn thích').'</h1>';
+    echo '<div class="intro"><span class="shop-kicker">MOOZ · MUA HỘ THEO YÊU CẦU</span><h1>'.($cover&&$cover['headline']!=='MooZ'?h($cover['headline']):'Tìm món bạn thích').'</h1>';
     if($cover&&$cover['description'])echo '<p>'.h($cover['description']).'</p>';
     echo '<div class="hero-actions">';
     if($cover&&$cover['cta'])echo '<a class="btn" href="'.h(shopText($cover['target'],'/#shop')).'">'.h($cover['cta']).'</a>';
     elseif($rows)echo '<a class="btn" href="#shop">Xem sản phẩm ↓</a>';
     echo '<a class="hero-link" href="#by-link">'.viewIcon('link').'Đặt theo link</a></div>';
-    echo '        <form class="search finder" action="/#shop">
-        <input type="search" name="q" placeholder="Hôm nay bạn muốn tìm gì?" aria-label="Tìm sản phẩm" value="'.h($q).'">';
-    hidden('group',$group);
-    hidden('sort',$sort);
-    echo '<button aria-label="Tìm"><span>'.viewIcon('search').'</span></button></form></div></section>';
+    echo '</div></section>';
+    echo '<nav class="perks" aria-label="Dịch vụ"><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Hỗ trợ kiểm hàng</a><a href="/?p=links">Đặt theo link</a></nav>';
     echo '<section id="by-link" class="quote"><div><h2>Đặt theo link</h2><span>Shop kiểm tra và nhập giá thủ công sau khi nhận link.</span></div>';
     form('link');
     echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form></section>
@@ -442,7 +447,7 @@ if($admin&&$updates){
         <article><small>Tỷ giá áp dụng</small><b>1 CNY = '.money($settings['rate']).'</b></article>
         <article><small>Phí dịch vụ</small><b>'.$settings['fee'].'% giá sản phẩm</b></article>
         <article><small>Đặt cọc</small><b>'.$settings['deposit'].'% tổng đơn</b>'.($settings['minimum']?'<small>Mua hộ tối thiểu '.money($settings['minimum']).'</small>':'').'</article></div>
-        <a class="inspection link-action" href="/?p=chat">Hỗ trợ kiểm hàng →</a>';
+';
 
     if($slots){
         echo '<div class="split banner-strip">';
@@ -451,7 +456,7 @@ if($admin&&$updates){
         }
         echo '</div>';
     }
-    echo '<div class="heading" id="shop"><h2>Sản phẩm</h2><form class="sort" action="/#shop">';
+    echo '<div class="heading" id="shop"><h2>'.($q!==''?'Kết quả tìm kiếm':($group!==''?h($groups[$group]??'Sản phẩm'):($sort===''?'Sản phẩm mới nhất':'Sản phẩm'))).'</h2><form class="sort" action="/#shop">';
     hidden('q',$q);hidden('group',$group);
     echo '<select name="sort" aria-label="Sắp xếp">';
     foreach([''=>'Mới nhất','asc'=>'Giá tăng dần','desc'=>'Giá giảm dần'] as $key=>$name)echo '<option value="'.$key.'" '.($sort===$key?'selected':'').'>'.$name.'</option>';
@@ -459,7 +464,12 @@ if($admin&&$updates){
     echo '<nav class="tabs sources" aria-label="Lọc sản phẩm">';
     foreach($groups as $key=>$label){
         $link='/?'.http_build_query(['q'=>$q,'sort'=>$sort,'group'=>$key]).'#shop';
-        echo '<a href="'.h($link).'" '.((string)$key===$group?'aria-current="page"':'').'>'.$label.'</a>';
+        $glyph=[''=>'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+            'shop'=>'M4 9v12h16V9 M2 9l3-6h14l3 6 M2 9q3 5 7 0 3 5 6 0 4 5 7 0 M9 21v-6h6v6',
+            '1688'=>'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M8 5l9 4',
+            'taobao'=>'M4 7h16l1 14H3L4 7Z M8 10V6a4 4 0 018 0v4',
+            'tmall'=>'M3 6l5 3 4-6 4 6 5-3-2 12H5z M6 21h12'];
+        echo '<a href="'.h($link).'" '.((string)$key===$group?'aria-current="page"':'').'><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'.$glyph[$key].'"/></svg></span>'.$label.'</a>';
     }
     echo '</nav><div class="grid catalog">';
     if($group!=='')$rows=array_filter($rows,function($p)use($group){

@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         print('PASS simulated Zalo BG owner, price snapshot, MOQ, duplicate, no cross-account chat')
         go(u,path)
         u.fill('[name=line_note]','Gói riêng')
-        tap(u,'Đặt ngay')
+        tap(u,'Mua ngay')
         expect(u.locator('.cart-info')).to_contain_text('Gói riêng')
         fields.update(action='save',id='1',price='1.50',reviewed='on',active='on')
         assert post(a,'admin/?p=products',**fields).status==303
@@ -114,7 +114,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         print('PASS manual edit invalidates old form and reloaded stale cart while preserving Zalo snapshot')
         go(v,path)
         v.fill("[name=line_note]","Bọc kín")
-        tap(v,'Đặt ngay')
+        tap(v,'Mua ngay')
         v.select_option('[name=plan]','full')
         for field in ['name','phone','address']:v.fill('[name='+field+']',order[field])
         tap(v,'Chốt đơn')

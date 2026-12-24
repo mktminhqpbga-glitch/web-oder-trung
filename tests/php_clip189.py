@@ -71,10 +71,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 if op=='cart':
                     assert '2.756' in page.locator('.detail').inner_text()
                     page.screenshot(path=out/f'detail-{w}.png',full_page=True)
-                    page.get_by_role('button',name='Thêm vào giỏ',exact=True).tap()
+                    page.get_by_role('button',name='Thêm giỏ',exact=True).tap()
                     expect(page.locator('.bag b')).to_have_text('3')
                     go(page,'?p=cart')
-                else:tap(page,'Đặt ngay' if op=='buy' else 'Lưu yêu cầu Zalo')
+                else:tap(page,'Mua ngay' if op=='buy' else 'Lưu yêu cầu Zalo')
                 clean(page)
                 result=page.locator('main article p') if op=='zalo' else page.locator('.cart-info')
                 assert result.count()==1

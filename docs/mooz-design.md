@@ -1,5 +1,13 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.10 · Cửa hàng cam đỏ
+
+Quy chuẩn này thay thế hướng tối giản trước đây ở phía khách. Dùng nền xám nhạt, thẻ trắng bo góc có bóng nhẹ, đầu trang chuyển sắc cam đỏ, tìm kiếm nổi bật, lối tắt danh mục hình tròn. Lưới 5 cột ở desktop lớn và 2 cột tại 390px. Giá cam đỏ đậm, chỉ dùng nhãn nguồn và ưu đãi khi có dữ liệu. Không tạo số lượt bán, đánh giá hay giá gạch ngang.
+
+Chi tiết chia ảnh bên trái, giá và một biểu mẫu bên phải. Trên điện thoại giữ giá và hai thao tác trong thanh cố định, “Mua ngay” nền cam đỏ, “Thêm giỏ” viền cam. Báo giá, giỏ, thanh toán và đơn dùng chung màu, thẻ và thứ bậc tổng tiền. Zalo lưu vào hộp thư nội bộ. Giữ cảnh báo không chuyển tiền thật. Admin tiếp tục nhập tay 1688. [Ảnh và kiểm thử](evidence/php-1810/report.md).
+
+## Tham chiếu lịch sử
+
 **Mẫu chủ dự án chọn** · [Refero 4fa67bd1-f01d-454a-b522-4a0359ff9815](https://styles.refero.design/style/4fa67bd1-f01d-454a-b522-4a0359ff9815)
 
 **Chuẩn áp dụng từ PHP 1.6.1** · Shop light theo 9 trang của shop-design-system-codex.pdf do chủ dự án gửi. Tài liệu tổng hợp từ Refero, chưa đối chiếu trang trực tuyến. Ảnh trong PDF chỉ để tham khảo. Không đưa font thương mại hoặc hình của mẫu vào gói phát hành.

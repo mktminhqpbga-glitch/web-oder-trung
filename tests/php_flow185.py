@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(u,'?p=links')
         expect(u.locator('.quoted')).to_have_count(1)
         go(u,'?p=detail&id=1&bg=1')
-        click(u,'Đặt ngay')
+        click(u,'Mua ngay')
         for qty in ('4','3'):
             fill(u,quantity=qty)
             click(u,'Cập nhật số lượng')
@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         u.on('request',lambda r:posts.append(r.post_data) if r.method=='POST' else None)
         for count,plan in enumerate(['deposit','later','full'],1):
             go(u,'?p=detail&id=2')
-            fill(u,qty='3');click(u,'Đặt ngay')
+            fill(u,qty='3');click(u,'Mua ngay')
             posts.clear()
             for value in ['full','later',plan]:u.select_option('[name=plan]',value)
             u.wait_for_timeout(250)

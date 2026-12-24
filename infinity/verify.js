@@ -187,6 +187,11 @@ root.querySelectorAll('main img:not([data-bound-photo])').forEach(image => {
             if (!row.childElementCount) row.remove();
             return;
         }
+        if(image.closest('.detail .zoom-photo')){
+            image.closest('.detail').classList.add('no-photo');
+            image.closest('.zoom-photo').remove();
+            return;
+        }
         const note = document.createElement('div');
         note.className = 'placeholder missing';
         note.textContent = document.body.classList.contains('seller')

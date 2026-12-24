@@ -1,4 +1,12 @@
-# MooZ PHP 1.8.9 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.10 · JSON, SQLite hoặc MySQL
+
+## 1.8.10 · Giao diện cửa hàng
+
+Kế thừa luồng 1.8.9 (9cbb8de). Phần hiển thị nằm ở shop.css, views.php, helpers.php, verify.js, modules/editor.php và app.php. Giữ nguyên hợp đồng nút mua, giỏ, yêu cầu Zalo, MOQ và quy tắc 3.500 / 5% / 50%. Không thêm dữ liệu bán hàng giả.
+
+Sao lưu dữ liệu trước khi dùng Cập nhật trong Admin. Giữ nguyên cấu hình và kho ảnh khi nâng cấp thủ công. Mở Banner, chọn ba tệp khác nhau, giữ tùy chọn lưu gốc (tối đa 350 KB mỗi tệp), lưu và kiểm tra bản công khai trong cửa sổ riêng. Trước đây khi bật xử lý ảnh, trình duyệt có thể gửi bản cắt nén thay tệp gốc. Cập nhật không khôi phục được tệp gốc đã mất. Nếu ba ảnh vẫn lỗi, kiểm tra phản hồi HTTP của từng ảnh và bản ghi tham chiếu trên hosting.
+
+Với sản phẩm có tên chuẩn hóa bắt đầu bằng “Kẹp cáp”, hãy lưu ảnh bìa sạch riêng. Giao diện thẻ và chi tiết bỏ ảnh nguồn bị phản ánh khi chưa có bìa khác. Đây là biện pháp theo tên, có thể ảnh hưởng mẫu cùng tên. Chưa có nhận diện chữ trên ảnh tự động. [Ảnh kiểm thử và giới hạn](evidence/php-1810/report.md).
 
 Gói [MooZ-InfinityFree.zip](../MooZ-InfinityFree.zip) chạy riêng bằng PHP 8.1+ 64-bit, HTTPS và PDO SQLite hoặc PDO MySQL với InnoDB. Không cần Node hay Composer. Đã thử cục bộ trên PHP 8.4 và MariaDB 11.8. Chưa xác nhận trực tiếp trên InfinityFree. Dùng site thử và database mới. Không nhập đơn, mật khẩu hay dữ liệu thật khi thử.
 

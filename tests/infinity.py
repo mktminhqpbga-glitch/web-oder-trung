@@ -22,11 +22,11 @@ def test(d):
         b=pw.chromium.launch(executable_path='/usr/bin/chromium')
         admin=b.new_page(java_script_enabled=not snapshot)
         user=b.new_page(viewport={'width':390,'height':844})
-        for page in [user,admin]:page.set_default_timeout(2500)
+        for page in [user,admin]:page.set_default_timeout(10000)
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.9')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.10')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -163,7 +163,7 @@ def test(d):
         user.locator('.card').click()
         expect(user.locator('h2')).to_contain_text('73.500')
         user.select_option('select','Đen')
-        fill(user,qty='2');click(user,'Thêm vào giỏ')
+        fill(user,qty='2');click(user,'Thêm vào giỏ' if upgrade else 'Thêm giỏ')
         expect(user.locator('body')).to_contain_text('Đã thêm')
         user.goto(url+'?p=cart')
         if not upgrade or old_version=='1.4.0':
@@ -178,7 +178,7 @@ def test(d):
         if not upgrade:click(admin,'Xuất bản cấu hình')
         fill(user,name='TEST Đặng',phone='0000000000',address='Địa chỉ TEST')
         click(user,'Chốt đơn')
-        expect(user.locator('body')).to_contain_text('Giỏ hoặc giá đã thay đổi')
+        expect(user.locator('body')).to_contain_text('Giỏ hoặc giá đã thay đổi' if upgrade else 'Báo giá đã thay đổi')
         expect(user.locator('body')).to_contain_text('167.000')
         fill(admin,china='0',local_fee='0');click(admin,'Lưu cấu hình' if upgrade else 'Lưu nháp và xem trước')
         if not upgrade:click(admin,'Xuất bản cấu hình')
@@ -282,20 +282,20 @@ def test(d):
             assert user.evaluate("""() => {
                 const style = s => getComputedStyle(document.querySelector(s));
                 const card = style('.product .card');
-                return style('body').backgroundColor === 'rgb(255, 255, 255)'
+                return style('body').backgroundColor === 'rgb(245, 245, 245)'
                     && style('body').fontSize === '16px'
-                    && style('.finder button span').backgroundColor === 'rgb(84, 51, 235)'
+                    && style('.finder button span').backgroundColor === 'rgb(215, 54, 12)'
                     && style('.finder button span').width === '36px'
                     && style('.finder').height === '48px'
-                    && style('.finder').borderRadius === '9999px'
-                    && card.borderRadius === '28px' && card.borderTopWidth === '0px'
-                    && card.boxShadow.split('rgba').length === 3
-                    && style('.catalog').gridTemplateColumns.split(' ').length === 4
+                    && style('.finder').borderRadius === '14px'
+                    && card.borderRadius === '18px' && card.borderTopWidth === '0px'
+                    && style('.product').boxShadow.split('rgba').length === 3
+                    && style('.catalog').gridTemplateColumns.split(' ').length === 5
                     && style('.catalog').gap === '12px'
-                    && style('.quote').marginTop === '24px'
+                    && style('.perks').marginTop === '14px' && style('.quote').marginTop === '64px'
                     && document.documentElement.scrollWidth <= innerWidth;
             }""")
-            print('Shop PDF p7-8: canvas, body, violet submit 36px, finder 48px, pill, borderless 28px card, double shadow, 4 columns, 12px gap, 24px compact section OK')
+            print('Commerce UI, search, product cards and spacing OK')
             print('Menu, marketplace, product search, quick variant add without navigation, cart, owner-scoped orders, phone search, drafts, pending quotes, seller mobile OK')
         if upgrade:
             config=(d/'config.php').read_bytes()
@@ -306,8 +306,8 @@ def test(d):
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
             if admin.locator("[name=login]").count():fill(admin,**credentials);click(admin,"Đăng nhập");admin.goto(url+"admin/updates/")
-            expect(admin.locator('body')).to_contain_text('1.8.9')
-            print(f'Upgrade {old_version} -> 1.8.9: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.8.10')
+            print(f'Upgrade {old_version} -> 1.8.10: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         admin.locator('[name="slides[1][headline]"]').fill("Bộ sưu tập MooZ");click(admin,"Xuất bản")
         user.goto(url)

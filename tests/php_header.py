@@ -58,15 +58,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 target='/#shop' if key in ('shop','detail') else '/?p='+key
                 expect(u.locator('header [aria-current]')).to_have_count(1)
                 expect(u.locator('header [aria-current]')).to_have_attribute('href',target)
-                assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(0, 0, 0)"
+                assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(255, 242, 223)"
                 snap(key)
                 if w==390:u.locator('.toggle').tap()
                 if key=='detail':
-                    box=u.locator('.detail .pending-photo').bounding_box()
-                    ratio=box['width']/box['height']
-                    print(w,'placeholder ratio',round(ratio,3))
-                    assert abs(ratio-(1 if w>760 else 4/3))<.01
-                    u.get_by_role('button',name='Thêm vào giỏ',exact=True).click()
+                    expect(u.locator('.detail .pending-photo')).to_have_count(0)
+                    expect(u.locator('.detail.no-photo .purchase')).to_be_visible()
+                    u.get_by_role('button',name='Thêm giỏ',exact=True).click()
                     expect(u.locator('.bag b')).to_have_text('1')
                 if key=='cart':
                     expect(u.locator('.bag b')).to_have_text('1')

@@ -278,7 +278,7 @@ function contentEditor(){
             $saved=$s['photo'];
             $key=str_starts_with($saved,'img:')?'IMG-'.strtoupper(substr($saved,4,12)):($saved?'URL-'.strtoupper(substr(hash('sha256',$saved),0,12)):'MOOZ-DEFAULT');
             echo '<p class="asset-key">Mã ảnh đã lưu · <strong>'.h($key).'</strong></p>';
-            echo '<small class="image-status">'.(str_starts_with($s['photo'],'img:')?'Ảnh trên hosting · '.substr($s['photo'],4,12):($s['photo']?'Ảnh từ URL':'Ảnh mặc định chỉ dùng cho bìa chính. Banner phụ cần ảnh riêng.')).'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><label class="original-choice" hidden><input type="checkbox" class="keep-original"> Giữ ảnh gốc · tối đa 350 KB</label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
+            echo '<small class="image-status">'.(str_starts_with($s['photo'],'img:')?'Ảnh trên hosting · '.substr($s['photo'],4,12):($s['photo']?'Ảnh từ URL':'Ảnh mặc định chỉ dùng cho bìa chính. Banner phụ cần ảnh riêng.')).'</small><div class="file-zone"><label>Ảnh banner '.$id.' · JPEG, PNG, WebP<input type="file" name="banner_'.$id.'" accept="image/jpeg,image/png,image/webp"></label><label class="original-choice" hidden><input type="checkbox" class="keep-original" checked> Giữ ảnh gốc · tối đa 350 KB</label><button type="button" class="pick-photo" hidden>Chọn ảnh tải lên</button><button class="upload-draft" name="mode" value="draft">Tải lên hosting và lưu nháp</button><small>Lưu nháp giữ cả ba vị trí. Chỉ bỏ chọn giữ ảnh gốc khi cần cắt và nén. Xuất bản để khách thấy ảnh mới.</small></div></div><div>';
             $prefix="slides[$id]";
             echo '<label class="toggle-line"><input type="checkbox" name="'.$prefix.'[enabled]" '.($s['enabled']?'checked':'').'> Hiển thị khi xuất bản</label>';
             foreach(['headline'=>'Tiêu đề','description'=>'Mô tả','cta'=>'Chữ trên nút','target'=>'Liên kết đích','photo'=>'URL ảnh HTTPS'] as $k=>$label)field($prefix."[$k]",$label,$k==='photo'&&str_starts_with($s[$k],'img:')?'':$s[$k],'text',false);
@@ -338,7 +338,7 @@ function coverForm($id,$photo){
     $cover=metaRow('cover:'.$id);
     $src=$cover['src']??'';
     $pos=$cover['position']??'center';
-    echo '<section class="cover-editor"><h3>Ảnh bìa thẻ sản phẩm</h3><p>Ưu tiên ảnh rõ sản phẩm, ít chữ, không có bao bì che khuất. Bìa đã lưu dùng cho cả thẻ và chi tiết. Ảnh riêng theo báo giá được ưu tiên.</p>';
+    echo '<section class="cover-editor"><h3>Ảnh bìa thẻ sản phẩm</h3><p>Chọn ảnh đúng mẫu đã làm sạch chữ Trung. Ảnh bìa dùng cho thẻ và chi tiết, kể cả khi phóng to. Kiểm tra ảnh trước khi xuất bản.</p>';
     echo '<div class="tile-media crop-'.$pos.'"><img id="cover-preview" '.($src?'data-custom="1"':'').' alt="Xem trước bìa" '.($src||$photo?'src="'.imageAttr(productImage($src?:$photo)).'"':'hidden').'><span class="tile-caption">'.h($cover['vi']??'').'</span></div>';
     echo '<label>Thay ảnh bìa · tối đa 350 KB<input type="file" name="cover_file" accept="image/png,image/jpeg,image/webp"></label>';
     field('cover_url','Hoặc URL bìa HTTPS',str_starts_with($src,'pic:')?'':$src,'url',false);

@@ -71,10 +71,12 @@ function listing($p,$bg=0,$catalog=false){
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
     $cover=($catalog||!$bg)?metaRow('cover:'.$p['id']):[];
     $photo=usablePhoto($cover['src']??'')?:usablePhoto($p['photo']);
-    $fallback=imageFallback(alternatePhoto($photo,$p['original_photo']??$p['photo']));
+    $reported=!$admin&&preg_match('/^kep cap(?: |$)/',searchKey(productLabel($p)));
+    if($reported&&(!$bg||$p['photo']===($p['original_photo']??'')))$photo=detailPhoto($p);
+    $fallback=$reported||!empty($cover['src'])?'':imageFallback(alternatePhoto($photo,$p['original_photo']??$p['photo']));
     if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
     if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
-    else productPlaceholder();
+    elseif(!$reported)productPlaceholder();
     if($catalog){
         echo '<span class="market">'.marketLabel($p['source']).'</span>';
         if(!empty($cover['vi']))echo '<span class="tile-caption">'.h($cover['vi']).'</span>';
@@ -85,7 +87,7 @@ function listing($p,$bg=0,$catalog=false){
     if(!$catalog)priceNote($p);
     echo '</a>';
     if(!$admin){
-        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(productLabel($p)).'"><span>+</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(productLabel($p)).'</b><button type="button" aria-label="Đóng">×</button></div>';
+        echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(productLabel($p)).'"><span>'.($catalog?'Chọn mua':'+').'</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(productLabel($p)).'</b><button type="button" aria-label="Đóng">×</button></div>';
         if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
         echo '<b>'.money(price($p,$settings)).'</b>';
         if($catalog)priceNote($p);
@@ -108,6 +110,13 @@ function queryText(string $key):string {
     $value=$_GET[$key]??'';
     return is_string($value)&&strlen($value)<=500?trim($value):'';
 }
+function detailPhoto($p,$meta=[]){
+    $cover=usablePhoto(metaRow('cover:'.$p['id'])['src']??'');
+    if(!empty($meta['request_photo']))return requestPhoto($meta,$p);
+    // The owner reported the raw cable-clip photo. Use only a separately saved cover for this listing.
+    if(preg_match('/^kep cap(?: |$)/',searchKey(productLabel($p))))return $cover!==$p['photo']?$cover:'';
+    return $cover?:requestPhoto($meta,$p);
+}
 function buyForm($p,$direct=false,$bg=0){
     form('add');hidden('offer_version',offerVersion($p));if($bg)hidden('bg',$bg);hidden('id',$p['id']);
     echo '<label>Phân loại<select name="variant">';
@@ -117,6 +126,11 @@ function buyForm($p,$direct=false,$bg=0){
     if($direct){
         field('line_model','Mẫu mong muốn','','text',false);
         field('line_note','Ghi chú cho món này','','text',false);
+    }
+    if($direct&&($GLOBALS['tab']??'')==='detail'){
+        echo '<div class="buy-actions"><strong>'.money(price($p,$GLOBALS['settings'])).'</strong><button class="add-bag">Thêm giỏ</button><button name="buy_now" value="1">Mua ngay</button></div>';
+        echo '<div class="buy-contact"><button type="submit" name="zalo_action" value="1">Lưu yêu cầu Zalo</button><small>Chỉ gửi vào hộp thư của shop.</small></div></form>';
+        return;
     }
     echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button> <button name="zalo_action" value="1">Lưu yêu cầu Zalo</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }
