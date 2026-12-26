@@ -73,9 +73,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             check('cart')
             assert p.locator('.cart-edit').bounding_box()['y']>p.locator('.cart-info .money').bounding_box()['y']
             p.screenshot(path='cart-'+str(w)+'.png',full_page=True)
-            p.select_option('select','deposit')
+            p.select_option('select[name=plan]','deposit')
             expect(p.locator('[data-plan=deposit]')).to_be_visible()
-            p.select_option('select','full')
+            p.select_option('select[name=plan]','full')
             for key,v in [('name','Khách TEST'),('phone','0000000000'),('address','Địa chỉ thử')]:
                 p.locator('[name='+key+']').fill(v)
             p.get_by_role('button',name='Chốt đơn',exact=True).tap()

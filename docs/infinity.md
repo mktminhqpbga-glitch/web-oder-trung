@@ -1,4 +1,10 @@
-# MooZ PHP 1.8.13 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.14 · JSON, SQLite hoặc MySQL
+
+## 1.8.14 · Từ giỏ đến giao hàng
+
+Tích hợp 1.8.13 tại b62ea0c. Xem [kiểm thử, ảnh và giới hạn](evidence/php-1814/report.md). Để cập nhật, sao lưu cấu hình và dữ liệu, dùng mục Cập nhật trong Admin hoặc giải nén ZIP đè mã trong htdocs, giữ nguyên cấu hình và kho dữ liệu. Kiểm tra phiên bản, ba ảnh trên trang chủ và lịch sử banner. Trong giỏ có nhiều phân loại, chọn mẫu, sửa số lượng và nhấn **Cập nhật giỏ**. Ba phương thức dùng cùng trường plan. Đối chiếu số hiện tại và còn lại trước khi chốt. Không chuyển tiền thật. Admin xem hướng dẫn cạnh thao tác đơn, nhập lý do sửa phí và đối chiếu số mới.
+
+Không kèm dữ liệu hosting hoặc tiện ích nhập hàng. Không tự động lấy sản phẩm từ liên kết. 1688 do Admin nhập tay. Zalo và thanh toán mô phỏng. Không thay tỷ giá 3.500, phí 5%, cọc 50%, đã thu thật 0.
 
 ## 1.8.13 · Giỏ hàng và thông báo đơn
 

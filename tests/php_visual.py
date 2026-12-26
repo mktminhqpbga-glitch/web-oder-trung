@@ -153,7 +153,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(u.locator('[name=name]')).to_have_value('Khách TEST')
             print('Checkout form retained OK')
         fill(u,name='Khách TEST',phone='0000000000',address='Địa chỉ thử')
-        u.select_option('select','deposit');click(u,'Chốt đơn');snap(u,'orders')
+        u.select_option('select[name=plan]','deposit');click(u,'Chốt đơn');snap(u,'orders')
         if cart_ui:expect(u.locator('[role=status]')).to_contain_text('Đã lưu đơn, không thu tiền')
         if revised:
             expect(u.locator('.order small')).to_contain_text('giờ Việt Nam')

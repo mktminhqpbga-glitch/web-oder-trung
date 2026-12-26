@@ -60,8 +60,8 @@ def decoded(page,selector,count):
         if(!img.naturalWidth||!img.getBoundingClientRect().width) throw Error('empty image');
     }))""")
 
-def save(i,moq='',upload=False):
-    params=dict(action='save',id=str(i+1 if upload else 0),price='0.75',source=sources[i],
+def save(i,moq='',upload=False,price='0.75'):
+    params=dict(action='save',id=str(i+1 if upload else 0),price=price,source=sources[i],
                 title=f'Mẫu kiểm thử {i+1}',reviewed='on',moq=moq,cover_position='center',
                 description='Vải mềm | Shop nguồn: Sen | Ship nội địa: 2,50 CNY | MOQ: 2 cái' if not upload else 'Vải mềm',
                 csrf=a.locator('[name=csrf]').first.input_value())
@@ -200,6 +200,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert 'MOQ tối thiểu 3' in post(u,'?p=cart',**checkout).text()
         u.reload()
         expect(u.locator('[name=confirm_order]')).to_be_disabled()
+        shot(u,'minimum')
+        save(0,'2',True)
+        u.reload()
+        for field,value in dict(name='An',phone='0000000000',address='Hà Nội').items():
+            u.fill('[name='+field+']',value)
+        save(0,'2',True,price='1.25')
+        with u.expect_navigation():u.get_by_role('button',name='Chốt đơn').tap()
+        expect(u.locator('main>[role=status]')).to_contain_text('giá đã thay đổi')
+        shot(u,'stale')
+        u.goto(url+'?p=cart')
         save(0,'2',True)
         u.reload()
         for field in ('name','phone','address'):u.fill('[name='+field+']',checkout[field])

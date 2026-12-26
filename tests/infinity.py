@@ -184,7 +184,7 @@ def test(d):
         if not upgrade:click(admin,'Xuất bản cấu hình')
         user.goto(url+'?p=cart')
         print('Stale checkout blocked, shipping 12000+8000 once per order OK')
-        user.select_option('select','deposit')
+        user.select_option('select[name=plan]','deposit')
         fill(user,name='TEST Đặng',phone='0000000000',address='Địa chỉ TEST')
         click(user,'Chốt đơn')
         expect(user.locator('body')).to_contain_text('73.500')

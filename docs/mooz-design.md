@@ -1,5 +1,9 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.14 · Giỏ, thanh toán và đóng đơn
+
+Giữ hệ màu 1.8.12. Nhãn mẫu trong giỏ dùng phần chiều ngang còn lại cạnh số lượng. Ở màn hẹp, nút cập nhật giỏ nằm dưới cả hai ô. Ba lựa chọn thanh toán cùng hiển thị, giải thích số tiền theo phương thức đang chọn. Giữ trạng thái bằng chữ và dấu hiệu bước hiện tại cho trình đọc màn hình. Admin có hướng dẫn theo thao tác, đường dẫn nguồn riêng và mã nhận biết ảnh trong bản lưu. Không đổi API hoặc cách tính. [Ma trận màn hình](evidence/php-1814/report.md).
+
 ## 1.8.12 · Chuẩn hiện hành cho khách và Admin
 
 Mọi quy tắc màu cũ bên dưới chỉ còn là lịch sử. Dùng nền trắng và #f6f6f6, chữ #1c1c1c, hành động chính #202020 chữ trắng, hành động phụ viền đen. Nhãn nguồn và trạng thái dùng xám. Thông báo dùng chữ, dấu kiểm, biểu tượng thông tin hoặc cảnh báo và viền nét đứt. Không dùng gradient, không tô lại hình ảnh. Tiêu điểm bàn phím có viền rõ. Chữ nội dung 16px, nút chính tối thiểu 44px. Giá được nhấn bằng độ đậm và cỡ chữ.
