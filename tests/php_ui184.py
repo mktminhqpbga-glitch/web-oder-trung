@@ -116,6 +116,18 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(u.locator('.offer')).to_have_count(1)
         expect(u.locator('.quote-path li')).to_have_count(3)
         expect(u.locator('.quote-costs > span')).to_have_count(4)
+        for width in (390,1366):
+            u.set_viewport_size(dict(width=width,height=844))
+            actions=u.locator('.offer>form>button')
+            expect(actions).to_have_count(3)
+            assert actions.evaluate_all('''buttons=>{
+                const [cart,buy,contact]=buttons.map(b=>b.getBoundingClientRect());
+                return cart.right+8<=buy.left && contact.top>=buy.bottom+8 &&
+                    buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && b.offsetHeight>=44) &&
+                    getComputedStyle(buttons[0]).backgroundColor==='rgb(255, 255, 255)' &&
+                    getComputedStyle(buttons[1]).backgroundColor==='rgb(32, 32, 32)' &&
+                    getComputedStyle(buttons[2]).backgroundColor==='rgb(240, 240, 240)';
+            }''')
         snap(u,'quote')
         u.goto(url+'?p=chat')
         snap(u,'chat')

@@ -1248,3 +1248,19 @@ body :is(button,.btn):not(:disabled):active{transform:translateY(1px)}
 .store #example-quotes .link-action{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
 .store footer .logo[data-version]{font-size:18px;color:#414141}
 .seller main>small[data-version]{display:block;text-align:center;color:#565656;margin:18px 0}
+
+/* Keep buying, contact and navigation distinct on a priced quote. */
+.store footer .logo[data-version]::after{content:none}
+.store .request-form label:has([name=url],[name=note]),.store .request-form form>p{grid-column:1/-1}
+.store .request>form:has(>button[name=buy_now]){
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+    align-items:end;margin-top:16px;padding-top:16px;border-top:1px solid #e6e6e6
+}
+.store .request>form:has(>button[name=buy_now])>label{margin:0}
+.store .request>form:has(>button[name=buy_now])>label:has([name=line_note],[name=line_model]){grid-column:1/-1}
+.store main .request>form:has(>button[name=buy_now])>button{margin:0;width:100%;padding:10px 6px;min-height:48px;font-size:16px}
+.store main .request>form:has(>button[name=buy_now])>button:not([name],:disabled){background:white;color:#202020;border:1px solid #404040}
+.store main .request>form>button[name=zalo_action]:not(:disabled){background:#f0f0f0;color:#202020}
+.store .request>form>button[name=zalo_action],.store .request>form>small,.store .request>form>a[href="/?p=cart"]{grid-column:1/-1}
+.store .request>form>small{color:#535353;text-align:center}
+.store .request>form>a[href="/?p=cart"]{display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:650}

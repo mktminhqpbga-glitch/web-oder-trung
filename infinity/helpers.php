@@ -126,7 +126,7 @@ function buyForm($p,$direct=false,$bg=0){
         echo '<div class="buy-contact"><button type="submit" name="zalo_action" value="1">Lưu yêu cầu Zalo</button><small>Mô phỏng · Chỉ gửi vào hộp thư của shop.</small></div></form>';
         return;
     }
-    echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button> <button name="zalo_action" value="1">Lưu yêu cầu Zalo</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
+    echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button> <button name="zalo_action" value="1">Lưu yêu cầu Zalo</button><small>Mô phỏng · Chỉ gửi vào hộp thư của shop.</small>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';
 }
 
 // JSON and SQLite use SQLite's ASCII-only lower(). Normalize Vietnamese for search.
