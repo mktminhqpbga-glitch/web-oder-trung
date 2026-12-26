@@ -26,7 +26,7 @@ def test(d):
         admin.goto(url)
         assert admin.url==url+'install/'
         if snapshot:
-            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.10')
+            expect(admin.locator('main')).to_contain_text('JSON · '+old_version if upgrade else 'JSON · 1.8.11')
             expect(admin.locator('#install-submit')).to_be_enabled()
         elif guard:admin.goto(url+'install/?db=guard')
         elif sqlite:admin.goto(url+'install/?db=sqlite')
@@ -282,9 +282,9 @@ def test(d):
             assert user.evaluate("""() => {
                 const style = s => getComputedStyle(document.querySelector(s));
                 const card = style('.product .card');
-                return style('body').backgroundColor === 'rgb(245, 245, 245)'
+                return style('body').backgroundColor === 'rgb(246, 246, 246)'
                     && style('body').fontSize === '16px'
-                    && style('.finder button span').backgroundColor === 'rgb(215, 54, 12)'
+                    && style('.finder button span').backgroundColor === 'rgb(32, 32, 32)'
                     && style('.finder button span').width === '36px'
                     && style('.finder').height === '48px'
                     && style('.finder').borderRadius === '14px'
@@ -292,7 +292,7 @@ def test(d):
                     && style('.product').boxShadow.split('rgba').length === 3
                     && style('.catalog').gridTemplateColumns.split(' ').length === 5
                     && style('.catalog').gap === '12px'
-                    && style('.perks').marginTop === '14px' && style('.quote').marginTop === '64px'
+                    && style('.perks').marginTop === '14px' && style('.quote').marginTop === '16px'
                     && document.documentElement.scrollWidth <= innerWidth;
             }""")
             print('Commerce UI, search, product cards and spacing OK')
@@ -306,8 +306,8 @@ def test(d):
             assert config==(d/'config.php').read_bytes() and data.read_bytes()==before
             admin.goto(url+'admin/updates/')
             if admin.locator("[name=login]").count():fill(admin,**credentials);click(admin,"Đăng nhập");admin.goto(url+"admin/updates/")
-            expect(admin.locator('body')).to_contain_text('1.8.10')
-            print(f'Upgrade {old_version} -> 1.8.10: config and encrypted snapshot byte-identical after extraction')
+            expect(admin.locator('body')).to_contain_text('1.8.11')
+            print(f'Upgrade {old_version} -> 1.8.11: config and encrypted snapshot byte-identical after extraction')
         admin.goto(url+'admin/?p=banners')
         admin.locator('[name="slides[1][headline]"]').fill("Bộ sưu tập MooZ");click(admin,"Xuất bản")
         user.goto(url)

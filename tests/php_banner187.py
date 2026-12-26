@@ -35,6 +35,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 row.locator('.toggle-line input').check()
                 row.locator('[name$="[headline]"]').fill(['MooZ','Gợi ý cho bạn','Khám phá thêm'][i-1])
                 row.locator('[name$="[photo]"]').fill(src)
+                row.locator('[name$="[target]"]').fill(['/products','/?p=products','/san-pham/'][i-1])
+                row.locator('[name$="[cta]"]').fill('Sản phẩm')
             with admin.expect_navigation():
                 admin.get_by_role('button',name='Xuất bản',exact=True).first.click()
         def snap(page,key,w):
@@ -62,6 +64,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.route(host+'**',serve)
             page.goto(url,wait_until='domcontentloaded')
             expect(page.locator('.secondary-cover')).to_have_count(1)
+            for link in page.locator('.hero-actions a.btn,.banner-strip a').all():
+                expect(link).to_have_attribute('href','/?p=shop#shop')
+                response=page.request.get(link.evaluate('e=>e.href'))
+                assert response.status==200 and 'id="shop"' in response.text()
+            print('PASS',w,'banner catalog links and destination')
             expect(page.locator('.cover.loading + span')).to_be_visible()
             before=page.locator('.finder').bounding_box()
             frame=page.locator('.cover-frame').bounding_box()

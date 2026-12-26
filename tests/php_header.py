@@ -55,10 +55,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             for key in ['shop','detail','cart','links','orders','login','chat']:
                 u.goto(url+('' if key=='shop' else '?p='+key+('&id=1' if key=='detail' else '')))
                 if w==390:u.locator('.toggle').tap()
-                target='/#shop' if key in ('shop','detail') else '/?p='+key
+                target='/?p=shop#shop' if key in ('shop','detail') else '/?p='+key
                 expect(u.locator('header [aria-current]')).to_have_count(1)
                 expect(u.locator('header [aria-current]')).to_have_attribute('href',target)
-                assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(255, 242, 223)"
+                assert u.locator("header [aria-current]").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(237, 237, 237)"
+                for link in u.locator('header a,footer a').all():
+                    response=u.request.get(link.evaluate('a=>a.href'))
+                    assert response.status==200,(response.url,response.status)
+                if key=='shop':
+                    expect(u.locator('footer a[href="/?p=shop#shop"]')).to_have_count(1)
+                    u.locator('#navigation [aria-current]').click()
+                    expect(u.locator('#shop')).to_be_visible()
+                    if w==390:u.locator('.toggle').tap()
                 snap(key)
                 if w==390:u.locator('.toggle').tap()
                 if key=='detail':

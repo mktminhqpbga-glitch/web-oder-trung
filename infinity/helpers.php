@@ -71,12 +71,10 @@ function listing($p,$bg=0,$catalog=false){
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
     $cover=($catalog||!$bg)?metaRow('cover:'.$p['id']):[];
     $photo=usablePhoto($cover['src']??'')?:usablePhoto($p['photo']);
-    $reported=!$admin&&preg_match('/^kep cap(?: |$)/',searchKey(productLabel($p)));
-    if($reported&&(!$bg||$p['photo']===($p['original_photo']??'')))$photo=detailPhoto($p);
-    $fallback=$reported||!empty($cover['src'])?'':imageFallback(alternatePhoto($photo,$p['original_photo']??$p['photo']));
+    $fallback=!empty($cover['src'])?'':imageFallback(alternatePhoto($photo,$p['original_photo']??$p['photo']));
     if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
     if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
-    elseif(!$reported)productPlaceholder();
+    else productPlaceholder();
     if($catalog){
         echo '<span class="market">'.marketLabel($p['source']).'</span>';
         if(!empty($cover['vi']))echo '<span class="tile-caption">'.h($cover['vi']).'</span>';
@@ -111,11 +109,7 @@ function queryText(string $key):string {
     return is_string($value)&&strlen($value)<=500?trim($value):'';
 }
 function detailPhoto($p,$meta=[]){
-    $cover=usablePhoto(metaRow('cover:'.$p['id'])['src']??'');
-    if(!empty($meta['request_photo']))return requestPhoto($meta,$p);
-    // The owner reported the raw cable-clip photo. Use only a separately saved cover for this listing.
-    if(preg_match('/^kep cap(?: |$)/',searchKey(productLabel($p))))return $cover!==$p['photo']?$cover:'';
-    return $cover?:requestPhoto($meta,$p);
+    return requestPhoto($meta,$p);
 }
 function buyForm($p,$direct=false,$bg=0){
     form('add');hidden('offer_version',offerVersion($p));if($bg)hidden('bg',$bg);hidden('id',$p['id']);
@@ -129,7 +123,7 @@ function buyForm($p,$direct=false,$bg=0){
     }
     if($direct&&($GLOBALS['tab']??'')==='detail'){
         echo '<div class="buy-actions"><strong>'.money(price($p,$GLOBALS['settings'])).'</strong><button class="add-bag">Thêm giỏ</button><button name="buy_now" value="1">Mua ngay</button></div>';
-        echo '<div class="buy-contact"><button type="submit" name="zalo_action" value="1">Lưu yêu cầu Zalo</button><small>Chỉ gửi vào hộp thư của shop.</small></div></form>';
+        echo '<div class="buy-contact"><button type="submit" name="zalo_action" value="1">Lưu yêu cầu Zalo</button><small>Mô phỏng · Chỉ gửi vào hộp thư của shop.</small></div></form>';
         return;
     }
     echo '<button>Thêm vào giỏ</button> '.($direct?'<button name="buy_now" value="1">Đặt ngay</button> <button name="zalo_action" value="1">Lưu yêu cầu Zalo</button>':'').' <a href="/?p=cart">Xem giỏ hàng →</a></form>';

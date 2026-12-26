@@ -58,6 +58,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                     const all=[...document.querySelectorAll('a,button,input,select,textarea,summary')].filter(visible);
                     const size=e=>e.getBoundingClientRect();
                     return {
+                        colored:[...document.querySelectorAll('body,body *')].filter(visible).filter(e=>{
+                            const s=getComputedStyle(e);
+                            return [s.color,s.backgroundColor,s.borderTopColor,s.boxShadow,s.outlineColor,s.fill,s.stroke,s.backgroundImage].some(v=>
+                                v.includes('gradient(')||[...v.matchAll(/rgba?\\((\\d+), (\\d+), (\\d+)/g)].some(m=>m[1]!==m[2]||m[2]!==m[3]));
+                        }).length,
                         overflow:document.documentElement.scrollWidth-innerWidth,
                         broken:[...document.images].filter(i=>visible(i)&&!i.naturalWidth).length,
                         smallButtons:all.filter(e=>e.matches('button,.btn')&&(size(e).height<44||size(e).width<44)).length,
@@ -174,6 +179,6 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert not issues and not errors
         if current:
             for name,values in metrics.items():
-                assert values['logo']=='MooZ' and not any(values[k] for k in ('overflow','broken','smallButtons','clipped','tiny')), (name,values)
+                assert values['logo']=='MooZ' and not any(values[k] for k in ('colored','overflow','broken','smallButtons','clipped','tiny')), (name,values)
     finally:
         server.terminate();server.wait()

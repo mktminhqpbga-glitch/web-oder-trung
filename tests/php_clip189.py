@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                         source=f'https://detail.1688.com/offer/{899900+i}.html',active='on',reviewed='on',variants='Đen,Trắng',
                         shop='工厂',origin='杭州',description='Chờ shop xác nhận · Nội bộ · Zalo mô phỏng').status==303
         def clean(page):
-            content=page.locator('body').text_content()
+            content=page.locator('body').text_content().replace('Thanh toán mô phỏng · Không chuyển tiền thật.','').replace('Zalo mô phỏng · Tin nhắn chỉ lưu tại shop.','').replace('Mô phỏng · Chỉ gửi vào hộp thư của shop.','')
             assert not re.search('chờ shop|thử nghiệm|dữ liệu gốc|mô phỏng|nội bộ|1688.com|899901|[一-鿿]|shop nguồn|ship nội địa',content,re.I),content[:300]
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         for w in [390,1366]:

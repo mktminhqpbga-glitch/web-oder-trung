@@ -26,7 +26,7 @@ class Mirror(BaseHTTPRequestHandler):
 
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     d=Path(tmp)
-    old=subprocess.check_output(['git','show','9cbb8de:MooZ-InfinityFree.zip'])
+    old=subprocess.check_output(['git','show','fe440fa:MooZ-InfinityFree.zip'])
     zipfile.ZipFile(io.BytesIO(old)).extractall(d)
     http=ThreadingHTTPServer(('127.0.0.1',0),Mirror)
     Thread(target=http.serve_forever,daemon=True).start()
@@ -110,7 +110,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.get_by_role('button',name='Quay lại bản trước',exact=True).click()
                 click('Xác nhận')
             else:click('Cập nhật từ GitHub')
-            expected='1.8.9' if rollback else '1.8.10'
+            expected='1.8.10' if rollback else '1.8.11'
             expect(p.locator('[role=status]')).to_contain_text('sang '+expected)
             folder=json.loads((d/'mz-release.json').read_text())['active']
             assert (d/folder/'version.txt').read_text().strip()==expected

@@ -13,7 +13,7 @@ def snap(page,name,region=None):
     for w in (1366,390):
         page.set_viewport_size(dict(width=w,height=844))
         page.evaluate('document.fonts.ready')
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).backgroundColor===(document.body.classList.contains('store')?'rgb(245, 245, 245)':'rgb(255, 255, 255)')"),(name,w)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).backgroundColor===(document.body.classList.contains('store')?'rgb(246, 246, 246)':'rgb(255, 255, 255)')"),(name,w)
         if page==u:
             assert not re.search(r'\btest\b|placeholder|detail\.1688\.com|[\u4e00-\u9fff]',page.inner_text('main'),re.I),name
             assert page.locator('header .toggle').is_visible()==(w==390)
@@ -100,12 +100,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(u.locator('body')).not_to_contain_text('Zalo mô phỏng')
         snap(u,'detail')
         with u.expect_navigation():u.locator('[name=buy_now]').tap()
-        expect(u.locator('body')).not_to_contain_text('Thanh toán mô phỏng')
+        expect(u.locator('body')).to_contain_text('Thanh toán mô phỏng')
+        assert u.inner_text('body').count('Thanh toán mô phỏng')==1
         snap(u,'cart')
         for field,value in [('name','Khách mua hàng'),('phone','0000000000'),('address','Hà Nội')]:
             u.fill('[name='+field+']',value)
         with u.expect_navigation():u.locator('[name=confirm_order]').tap()
         expect(u.locator('.order-line')).to_contain_text(names[3])
+        assert u.inner_text('body').count('Thanh toán mô phỏng')==1
         snap(u,'order')
         u.goto(url+'?p=quotes&keyword=tai+nghe')
         expect(u.locator('.offer')).to_have_count(1)

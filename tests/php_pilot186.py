@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         version=u.locator('[name=offer_version]').first.input_value()
         u.fill('[name=line_model]','Xanh ngọc')
         tap(u,'Lưu yêu cầu Zalo')
-        expect(u.locator('main')).not_to_contain_text('Zalo mô phỏng')
+        expect(u.locator('main')).to_contain_text('Zalo mô phỏng')
         go(v,'?p=chat')
         assert 'Xanh ngọc' not in v.content()
         go(u,'?p=links')

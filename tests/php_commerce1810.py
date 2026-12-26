@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             for field in ['qty','line_model','line_note','buy_now']:
                 expect(u.locator(f'.detail [name={field}]')).to_have_count(1)
             expect(u.locator('[name=zalo_qty],[name=zalo_note],[name=zalo_model]')).to_have_count(0)
-            assert not re.search('chờ shop|mô phỏng|dữ liệu gốc|nội bộ|xác minh thêm|thử nghiệm',u.inner_text('body'),re.I)
+            assert not re.search('chờ shop|mô phỏng|dữ liệu gốc|nội bộ|xác minh thêm|thử nghiệm',u.inner_text('body').replace('Mô phỏng · Chỉ gửi vào hộp thư của shop.',''),re.I)
             assert u.locator('.price-panel h2 .money').evaluate("e=>parseFloat(getComputedStyle(e).fontSize)>=32 && parseFloat(getComputedStyle(e).fontWeight)>=700")
             if u.viewport_size['width']==390:
                 bar=u.locator('.buy-actions')
@@ -65,6 +65,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             u.set_viewport_size(dict(width=w,height=844))
             u.goto(url)
             capture('home',True)
+            assert u.evaluate('''()=> {
+                const style = sel=>getComputedStyle(document.querySelector(sel))
+                return style('header').backgroundColor==='rgb(255, 255, 255)' &&
+                    style('.discover').backgroundImage==='none' &&
+                    style('.quick').backgroundColor==='rgb(32, 32, 32)' &&
+                    !Array.from(document.querySelectorAll('*')).some(x=>getComputedStyle(x).backgroundImage.includes('gradient'))
+            }''')
             expect(u.locator('.sources svg')).to_have_count(5)
             u.locator('#shop').scroll_into_view_if_needed()
             u.evaluate("document.querySelector('#shop').scrollIntoView()")
@@ -91,7 +98,20 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         # Never use a catalog image from a different item for the cable clip.
         file=os.getenv('MOOZ_CABLE_COVER')
         clean=Path(file).read_bytes() if file else None
-        save('Kẹp cáp','0.75',clean,shop='青山店',origin='杭州',photo=dirty)
+        save('Kẹp cáp','0.75',clean,shop='青山店',origin='杭州',photo=dirty if clean else '')
+        if clean:
+            for width in (1366,390):
+                u.set_viewport_size(dict(width=width,height=844))
+                u.goto(url+'?q=k%E1%BA%B9p+c%C3%A1p')
+                card=u.locator('.catalog a[href*="id=5"]')
+                assert base64.b64decode(card.locator('img').get_attribute('src').split(',')[1])==clean
+                card.screenshot(path=out/f'cable-card-{width}.png')
+        # Same prefix, different item. Inspect its URL before any network response.
+        save('Kẹp cáp nhỏ','1',photo='https://images.example.org/clip.webp')
+        u.route('**/clip.webp',lambda r:r.abort())
+        raw=u.request.get(url+'?p=detail&id=6').text()
+        assert 'https://images.example.org/clip.webp' in raw
+        assert 'https://images.example.org/clip.webp' in u.request.get(url).text()
         for w in [1366,390]:
             u.set_viewport_size(dict(width=w,height=844))
             u.goto(url+'?p=detail&id=5')
@@ -104,13 +124,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             else:
                 expect(u.locator('.detail img,.detail .placeholder')).to_have_count(0)
             capture('cable',w!=390)
+            if clean:
+                u.locator('.zoom-photo').tap()
+                assert base64.b64decode(u.locator('.photo-dialog img').get_attribute('src').split(',')[1])==clean
+                capture('cable-gallery')
+                u.get_by_role('button',name='Đóng ảnh').tap()
             if w==390:
                 u.locator('[name=line_note]').scroll_into_view_if_needed()
                 u.evaluate('document.body.scrollTop=10000')
                 assert u.evaluate('document.body.scrollTop>0')
                 detail()
                 capture('cable-scroll')
-            print('PASS',w,'Kẹp cáp 2.756 ₫, one field set, no internal notes, image:', 'provided cover' if clean else 'reported source excluded, no clean asset supplied')
+            print('PASS',w,'Kẹp cáp 2.756 ₫, one field set, no internal notes, image:', 'provided cover' if clean else 'no original supplied, text-only case')
         assert not leaked,leaked
         u.locator('.add-bag').tap()
         expect(u.locator('.bag b')).to_have_text('1')
