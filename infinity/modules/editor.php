@@ -315,7 +315,8 @@ function contentEditor(){
     if($b)foreach($contentState['banner_archive']??[] as $fingerprint=>$entry){
         if($entry['slides']===$public['slides'])continue;
         form('content');hidden('rev',$contentState['rev']);hidden('snapshot',$fingerprint);
-        echo '<p>'.h(implode(' / ',array_column($entry['slides'],'headline'))).' · '.h($entry['saved']).'</p><button name="mode" value="restore_banner">Khôi phục banner</button></form>';
+        $sources=array_map(static fn($slide)=>substr((string)($slide["photo"]??""),0,14) ?: "Không có ảnh",$entry["slides"]);
+        echo '<p>'.h(implode(' / ',array_column($entry['slides'],'headline'))).' · '.h($entry['saved']).' · '.h(implode(' / ',$sources)).'</p><button name="mode" value="restore_banner">Khôi phục banner</button></form>';
     }
     echo '</details>';
 }

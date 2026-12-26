@@ -652,3 +652,24 @@ document.querySelectorAll('.zoom-photo').forEach(link=>{
         modal.showModal();
     };
 });
+
+// Describe the existing server action. Never change the selected operation or submitted values.
+document.querySelectorAll('.ops select[name="op"]').forEach(select => {
+    const note = select.form.querySelector('.op-note');
+    if (!note) return;
+    const guidance = {
+        note: 'Ghi chú chỉ hiện trong lịch sử nội bộ.',
+        contact: 'Nội dung ghi chú sẽ gửi vào chat của khách kèm mã đơn. Không gửi qua Zalo.',
+        confirm_shipping: 'Kiểm tra phí Trung → Việt và phí giao đến khách. Sau xác nhận, khách thấy tổng tiền mới.',
+        edit: 'Nhập lý do bắt buộc vào Ghi chú. Kiểm tra cả hai chặng và khoản điều chỉnh. Tổng đơn và số tiền đợt đầu sẽ được tính lại.',
+        cancel: 'Hủy sẽ dừng đơn. Không tự hoàn tiền. Có thể khôi phục trong mục này.',
+        reject: 'Từ chối sẽ dừng đơn. Khách thấy trạng thái mới. Ghi chú vẫn là nội bộ.',
+        restore: 'Mở lại đơn tại bước đã dừng. Kiểm tra các khoản phí trước khi tiếp tục.',
+        back: 'Lùi một bước trong tiến trình đơn. Khách sẽ thấy trạng thái mới.',
+        deposit: 'Chỉ ghi nhận cọc mô phỏng. Không thu tiền thật.',
+        full: 'Chỉ ghi nhận đủ tiền mô phỏng. Không thu tiền thật.'
+    };
+    const showHint = () => { note.textContent = guidance[select.value] || select.selectedOptions[0].textContent; };
+    select.addEventListener('change', showHint);
+    showHint();
+});

@@ -4,13 +4,13 @@ function checkoutPlans($total,$deposit,$bill,$blocked=false){
     echo '<p class="deposit-example">Nếu đặt cọc '.money($deposit).' · Còn lại sau cọc '.money($total-$deposit).'</p>';
     $_SESSION['checkout']??=bin2hex(random_bytes(20));
     echo '<aside class="guide"><strong>Phương thức thanh toán</strong><span>Chốt đơn chỉ gửi yêu cầu, không trừ tiền.</span></aside>';
-    echo '<label>Phương thức thanh toán<select name="plan">';
+    echo '<label>Phương thức thanh toán<select name="plan" size="3" aria-describedby="plan-help">';
     foreach(['later'=>'Trả sau khi nhận','deposit'=>'Đặt cọc '.$bill['deposit'].'%','full'=>'Trả đủ 100%'] as $k=>$label)
         echo '<option value="'.$k.'" '.(submitted('plan','later')===$k?'selected':'').'>'.$label.'</option>';
-    echo '</select></label>';
+    echo '</select></label><small id="plan-help">Chọn một phương thức để xem số tiền dự kiến. Chỉ tạo đơn khi bấm Chốt đơn.</small>';
     foreach(['later','deposit','full'] as $k){
         $now=dueNow($k,$total,$deposit);
-        echo '<p data-plan="'.$k.'">'.h(planText($k,$bill)).'<br>Phải trả ngay '.money($now).' · Còn lại '.money($total-$now).'</p>';
+        echo '<div class="plan-breakdown" aria-live="polite" data-plan="'.$k.'"><strong>'.h(planText($k,$bill)).'</strong><div>Đợt đầu dự kiến '.money($now).'</div><div>Còn lại khi nhận '.money($total-$now).'</div><small>Phí vận chuyển có thể thay đổi sau xác nhận.</small></div>';
     }
     echo '<button '.($blocked?'disabled':'').' name="confirm_order" value="'.h($_SESSION['checkout']).'">Chốt đơn</button></form>';
 }
@@ -56,6 +56,7 @@ function orderTools($o,$m){
     }
     foreach($options as $k=>$label)echo '<option value="'.$k.'">'.$label.'</option>';
     echo '</select></label>';
+    echo '<p class="op-note" aria-live="polite">Chọn thao tác để xem hướng dẫn. Chỉ tin gửi qua chat mới chuyển nội dung ghi chú đến khách.</p>';
     if(isset($b)){
         field('china','Ship Trung → Việt',$b['china'],'number');
         field('local_fee','Ship kho → khách',$b['local_fee'],'number');

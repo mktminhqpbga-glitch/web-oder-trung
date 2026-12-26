@@ -1264,3 +1264,34 @@ body :is(button,.btn):not(:disabled):active{transform:translateY(1px)}
 .store .request>form>button[name=zalo_action],.store .request>form>small,.store .request>form>a[href="/?p=cart"]{grid-column:1/-1}
 .store .request>form>small{color:#535353;text-align:center}
 .store .request>form>a[href="/?p=cart"]{display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:650}
+
+/* Order journeys. Native form controls work with and without scripting. */
+.store .checkout select[name=plan]{
+    appearance:auto;height:170px;width:100%;padding:5px;background:white;
+    border:1px solid #c5c5c5;border-radius:14px;font-size:16px;line-height:1.4
+}
+.checkout select[name=plan] option{display:flex;align-items:center;min-height:50px;padding:12px;border-radius:9px;font-weight:600}
+.checkout select[name=plan] option+option{margin-top:3px}
+.checkout select[name=plan] option:checked{background:#222;color:white}
+.checkout select[name=plan] option:checked::before{content:"✓  ";margin-right:8px}
+.checkout .plan-breakdown{display:grid;gap:10px;margin-block:16px;border:1px solid #ddd}
+.checkout .plan-breakdown>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.checkout .plan-breakdown>div .money{font-size:19px;font-weight:750}
+.checkout .plan-breakdown small,#plan-help,.seller .source-panel p{color:#505050}
+.checkout .deposit-example{background:none;padding:0;font-size:15px;color:#444}
+.store .request>a.link-action[href*="q=BG-"]{border:1px solid #bbb;border-radius:10px;padding:0 14px;margin-block:6px;font-variant-numeric:tabular-nums}
+.store .cart-detail{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+body .step-hint,body .op-note,.seller .source-panel{
+    display:block;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:14px;
+    padding:14px 16px;margin-block:14px;line-height:1.5;overflow-wrap:anywhere;font-size:15px
+}
+body .step-hint strong{display:block;color:#191919;margin-bottom:3px}
+body .progress [aria-current=step]{font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.seller .source-panel,.seller .ops .op-note{grid-column:1/-1}
+.seller .source-panel label{margin-bottom:0}
+.seller .source-panel a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.seller .ops summary{min-height:48px;line-height:1.45}
+.seller .ops form:has([value=cancel]:checked,[value=reject]:checked) .op-note{border:1px dashed #222;background:white;font-weight:650}
+.seller .ops form:has([value=edit]:checked,[value=confirm_shipping]:checked) input[type=number]{border-color:#555;background:#fafafa}
+.store button[name=confirm_order][aria-busy=true]::after{content:" · Đang gửi đơn…"}
+.store .request-form button[aria-busy=true]::after{content:" · Đang gửi yêu cầu…"}

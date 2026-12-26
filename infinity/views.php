@@ -125,8 +125,13 @@ if($admin&&$updates){
     if(str_starts_with($photo,'pic:'))echo '<small>Ảnh gốc trên hosting · '.h(substr($photo,4,12)).'</small><label><input type="checkbox" name="remove_photo"> Bỏ ảnh đã tải khi lưu</label>';
     echo '</div>';
     coverForm($p["id"]??0,$photo);
-    echo '<h3>Nguồn hàng · Nội bộ</h3>';
+    echo '<section class="source-panel"><h3>Nguồn hàng · Nội bộ</h3><p>Nhập tay từ 1688, Taobao hoặc Tmall. Đối chiếu đúng mẫu, giá CNY và MOQ trên trang nguồn trước khi lưu.</p>';
+    if(!empty($p['source'])&&sourceCandidate($p['source'])){
+        $identity=listingIdentity($p['source']);
+        echo '<a class="link-action" target="_blank" rel="noopener noreferrer" href="'.h($p['source']).'">Mở nguồn '.h($identity?:marketLabel($p['source'])).' ↗</a>';
+    }
     field('source','Link gốc',$p['source']??(is_string($_GET['url']??null)?$_GET['url']:''),'url',false);
+    echo '</section>';
     $req=(int)queryText('request');
     $info=!empty($p['id'])?productFacts($p):[];
     foreach(['shop_vi'=>'Tên shop tiếng Việt','origin_vi'=>'Nơi gửi tiếng Việt'] as $name=>$label)
@@ -252,6 +257,7 @@ if($admin&&$updates){
             buyForm($p,true,$request);
         }
         if(!$admin&&!$r['quoted']){
+            echo '<p class="step-hint"><strong>Đã nhận BG-'.(int)$request.'</strong> Shop đang kiểm tra mẫu và giá. Dùng mã này để tra lại trong mục Dán link.</p>';
             $img=quoteImage($r['meta'],null,$r['url']);
             if($img)echo '<img class="quote-photo" alt="Ảnh BG-'.$request.'" src="'.imageAttr(productImage($img)).'">';
             else echo '<p class="no-quote-image">Shop chưa có ảnh cho yêu cầu này.</p>';
@@ -338,9 +344,17 @@ if($admin&&$updates){
         echo '</div><div><b>Tổng '.money($o['total']).'</b></div></div>';
         if(!$code)echo '<a class="link-action" href="?p=orders&amp;code='.h($o['code']).'">Xem chi tiết đơn →</a>';
         if(isset($m['payment_method']))echo '<span class="payment-label">'.h(['full'=>'Trả đủ 100%','later'=>'Trả sau','deposit'=>'Đặt cọc '.$m['bill']['deposit'].'%'][$m['payment_method']]).'</span>';
+        if(!empty($m['closed'])){
+            $hint=$admin?'Muốn xử lý tiếp, chọn Khôi phục đơn trong mục Xử lý đơn.':'Đơn đã dừng. Liên hệ shop nếu bạn cần hỗ trợ.';
+        }elseif($admin){
+            $hint=isset($m['bill'])&&empty($m['shipping_confirmed'])?'Kiểm tra phí hai chặng trong Xử lý đơn rồi chọn Xác nhận phí vận chuyển.':(isset($stages[$o['stage']+1])?'Kiểm tra đơn trước khi chuyển sang “'.$stages[$o['stage']+1].'”.':'Đã đến bước cuối. Xem nhật ký trong Xử lý đơn.');
+        }else{
+            $hint=['Kiểm tra mẫu, số lượng và tổng tiền. Báo shop nếu cần sửa.','Theo dõi xác nhận đặt hàng của shop.','Shop đã đặt hàng. Theo dõi khi kiện về kho.','Kiểm tra địa chỉ nhận hàng với shop trước khi giao.','Chuẩn bị nhận hàng và kiểm tra kiện khi giao.','Kiểm tra sản phẩm và liên hệ shop nếu có vấn đề.'][$o['stage']];
+        }
+        echo '<p class="step-hint"><strong>'.(!empty($m['closed'])?'Đã dừng':'Bước '.($o['stage']+1).'/'.count($stages)).'</strong> '.h($hint).'</p>';
         orderTools($o,$m);
         echo '<ol class="progress">';
-        foreach($stages as $i=>$stage)echo '<li class="'.($i<=$o['stage']?'done':'').'">'.h($stage).'</li>';
+        foreach($stages as $i=>$stage)echo '<li '.($i==(int)$o['stage']&&empty($m['closed'])?'aria-current="step" ':'').'class="'.($i<=$o['stage']?'done':'').'">'.h($stage).'</li>';
         echo '</ol>';
         if($admin&&empty($m['closed'])&&$o['stage']<5){form('advance');hidden('revision',orderRevision($o,$m));hidden('id',$o['id']);hidden('stage',$o['stage']);echo '<button>'.$stages[$o['stage']+1].'</button></form>';}
         echo '</article>';
@@ -400,6 +414,11 @@ if($admin&&$updates){
         if($qty<$min){
             $belowMinimum=true;
             echo '<p role="alert">Tăng số lượng lên ít nhất '.$min.' trước khi chốt.</p>';
+        }
+        $line=$_SESSION['cart'][$key];
+        if(!empty($line[0])&&$amount>0){
+            $detail='/?p=detail&amp;id='.(int)$line[0].(!empty($line[3])?'&amp;bg='.(int)$line[3]:'');
+            echo '<a class="link-action cart-detail" href="'.$detail.'">Xem lại sản phẩm →</a>';
         }
         form('quantity');hidden('key',$key);
         echo '<label>Số lượng<input type="number" min="'.$min.'" max="999" required name="quantity" value="'.(int)$qty.'"></label><button>Cập nhật số lượng</button></form>';

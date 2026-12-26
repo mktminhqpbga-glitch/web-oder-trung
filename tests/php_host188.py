@@ -101,10 +101,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert '16 / 16' in inventory and 'Ghép theo 1688:780003' in inventory
         assert inventory.count('Ghép theo 1688:')>=32
         with (out/'bg.tsv').open('w') as f:
-            print('BG','URL','Sản phẩm','SHA256 ảnh gốc = khách = Admin','1.8.5','1.8.12',sep='\t',file=f)
+            print('BG','URL','Sản phẩm','SHA256 ảnh gốc = khách = Admin','1.8.5','1.8.14',sep='\t',file=f)
             for i,url in enumerate(urls):
                 print(i+1,url,labels[i%4],hashlib.sha256(images[i%4]).hexdigest(),0,1,sep='\t',file=f)
-        print('PASS 1.8.12 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants')
+        print('PASS 1.8.14 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants')
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path='/usr/bin/chromium')

@@ -26,7 +26,7 @@ class Mirror(BaseHTTPRequestHandler):
 
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     d=Path(tmp)
-    old=subprocess.check_output(['git','show','f4d6825:MooZ-InfinityFree.zip'])
+    old=subprocess.check_output(['git','show','c1ff496:MooZ-InfinityFree.zip'])
     zipfile.ZipFile(io.BytesIO(old)).extractall(d)
     http=ThreadingHTTPServer(('127.0.0.1',0),Mirror)
     Thread(target=http.serve_forever,daemon=True).start()
@@ -110,7 +110,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.get_by_role('button',name='Quay lại bản trước',exact=True).click()
                 click('Xác nhận')
             else:click('Cập nhật từ GitHub')
-            expected='1.8.11' if rollback else '1.8.12'
+            expected='1.8.12' if rollback else '1.8.14'
             expect(p.locator('[role=status]')).to_contain_text('sang '+expected)
             folder=json.loads((d/'mz-release.json').read_text())['active']
             assert (d/folder/'version.txt').read_text().strip()==expected
@@ -129,6 +129,31 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             client.send('Network.clearBrowserCache')
             client.send('Network.setCacheDisabled',{'cacheDisabled':True})
         verify('cache')
+        # A genuine fourth file changes one banner while the two siblings stay intact.
+        replacement=d/'hero.webp'
+        row=p.locator('[data-slide="2"]')
+        row.locator('input[type=file]').set_input_files(replacement)
+        expect(row.locator('.image-status')).to_contain_text('Ảnh gốc')
+        row.locator('[name$="[headline]"]').fill('Bộ sưu tập mới')
+        shot(p,'replacement')
+        click('Xuất bản')
+        shop.reload()
+        imgs=shop.locator('.cover,.secondary-cover')
+        expect(imgs).to_have_count(3)
+        for i,img in enumerate(imgs.all()):
+            img.evaluate('e=>e.decode()')
+            assert base64.b64decode(img.get_attribute('src').split(',')[1])==[originals[0],replacement.read_bytes(),originals[2]][i]
+        shot(shop,'changed')
+        original=p.locator('#journal form').filter(has_text=refs[1][4:14]).first
+        expect(original).to_be_visible()
+        shot(p,'archive')
+        with p.expect_navigation():original.locator('[value=restore_banner]').click()
+        verify('history')
+        shot(shop,'restored')
+        click('Quay lại bản trước')
+        shop.reload()
+        assert base64.b64decode(imgs.nth(1).get_attribute('src').split(',')[1])==replacement.read_bytes()
+        print('PASS replaced one file, restored exact three originals and undid restore')
         print('SHA-256',*refs)
     finally:
         srv.terminate()

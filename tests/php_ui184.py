@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         snap(u,'detail')
         with u.expect_navigation():u.locator('[name=buy_now]').tap()
         expect(u.locator('body')).to_contain_text('Thanh toán mô phỏng')
-        assert u.inner_text('body').count('Thanh toán mô phỏng')==1
+        expect(u.locator('.checkout [data-plan]:visible')).to_contain_text('Đợt đầu dự kiến')
         snap(u,'cart')
         for field,value in [('name','Khách mua hàng'),('phone','0000000000'),('address','Hà Nội')]:
             u.fill('[name='+field+']',value)
