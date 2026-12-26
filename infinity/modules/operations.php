@@ -89,7 +89,7 @@ function accountAction($a){
     }
 }
 function manageAction($a){
-    global $db,$user;
+    global $db,$user,$stages;
     if($a==='content')saveContent();
     if($a==='assign'){
         $id=num('request',1);
@@ -155,6 +155,12 @@ function manageAction($a){
     if(in_array($op,['edit','confirm_shipping'],true)){
         $details.=' · Ship '.$china.' + '.$local;
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total)]);
+    }
+    if(in_array($op,['next','back','cancel','reject','restore'],true)){
+        $status=$m['closed']??$stages[$stage];
+        if($op==='restore')$status='Mở lại · '.$status;
+        $details.=' · '.$status;
+        sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · '.$status]);
     }
     if(in_array($op,['deposit','full'],true))$details.=' · '.$m['simulated_paid'].' VND';
     if($op==='confirm_shipping')$details.=' · mô phỏng';

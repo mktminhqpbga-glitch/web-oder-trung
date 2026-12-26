@@ -11,7 +11,7 @@ def exercise_updates(admin,user,d,base,data,output=None):
     endpoint=base+'admin/updates/'
     package=json.loads((root/'hosting/php-release.json').read_text())
     upstream='https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/hosting/php-release.json'
-    assert package['version']=='1.8.12'
+    assert package['version']=='1.8.13'
     with ZipFile(root/'MooZ-InfinityFree.zip') as archive:
         for name,item in package['files'].items():
             assert archive.read(name)==base64.b64decode(item['data'])
@@ -56,7 +56,7 @@ def exercise_updates(admin,user,d,base,data,output=None):
         assert admin.request.post(endpoint,form={'action':'release','operation':'install'}).status==403
         user.goto(endpoint)
         csrf=user.locator('[name=csrf]').first.input_value()
-        user.request.post(endpoint,form={'action':'release','current':'1.8.12','operation':'install','csrf':csrf})
+        user.request.post(endpoint,form={'action':'release','current':'1.8.13','operation':'install','csrf':csrf})
         unchanged()
         install='Cập nhật từ GitHub'
         button(install);message('Hosting không tải');unchanged()
@@ -65,9 +65,9 @@ def exercise_updates(admin,user,d,base,data,output=None):
         expect(admin.locator('[value=install]')).to_have_count(0)
         admin.reload()
         expect(admin.locator('.latest')).to_have_text('Đã mới nhất')
-        package['version']='1.8.13'
-        put('version.txt',b'1.8.13\n')
-        button('Kiểm tra phiên bản');message('Đã có bản 1.8.13')
+        package['version']='1.8.14'
+        put('version.txt',b'1.8.14\n')
+        button('Kiểm tra phiên bản');message('Đã có bản 1.8.14')
         expect(admin.locator('[value=install]')).to_be_enabled()
         package['files']['app.php']['sha256']='0'*64
         button(install);message('SHA-256');unchanged()
@@ -79,7 +79,7 @@ def exercise_updates(admin,user,d,base,data,output=None):
             fcntl.flock(lock,fcntl.LOCK_EX)
             button(install);message('lượt cập nhật khác');unchanged()
         print('Blocked missing CSRF, guest, HTTP 503, same version, invalid SHA, extra path and concurrent lock')
-        button('Kiểm tra phiên bản');message('Đã có bản 1.8.13');unchanged()
+        button('Kiểm tra phiên bản');message('Đã có bản 1.8.14');unchanged()
         message('main @ aaaaaaaaaaaa')
         print('Outdated raw branch ignored, API version pinned to head commit, content digest checked')
         history=admin.locator('#history')
@@ -96,15 +96,15 @@ def exercise_updates(admin,user,d,base,data,output=None):
         tmp=d/('mz-release-'+'a'*20+'.tmp')
         tmp.write_bytes(b'tmp')
         button('Bật dọn tự động')
-        button(install);message('Đã chuyển từ 1.8.12 sang 1.8.13')
+        button(install);message('Đã chuyển từ 1.8.13 sang 1.8.14')
         expect(admin.locator('.latest')).to_have_text('Đã mới nhất')
         expect(admin.locator('[value=install]')).to_have_count(0)
         print('Latest after check, reload and install, new version unlocks install OK')
         target=json.loads((d/'mz-release.json').read_text())['active']
-        assert (d/target/'version.txt').read_text().strip()=='1.8.13'
+        assert (d/target/'version.txt').read_text().strip()=='1.8.14'
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         assert not old.exists() and not tmp.exists() and (keep/'config.php').exists()
-        expect(history).to_contain_text('1.8.12 → 1.8.13')
+        expect(history).to_contain_text('1.8.13 → 1.8.14')
         button('Tắt dọn tự động')
         admin.goto(base+'admin/')
         expect(admin.locator('body')).to_contain_text('Túi vải Đen × 2')
@@ -114,7 +114,7 @@ def exercise_updates(admin,user,d,base,data,output=None):
         expect(admin.locator('[data-version]')).to_have_attribute('data-version',package['version'])
         assert target in user.locator('link[rel=stylesheet]').get_attribute('href')
         admin.goto(endpoint)
-        button('Quay lại bản trước');message('Đã chuyển từ 1.8.13 sang 1.8.12')
+        button('Quay lại bản trước');message('Đã chuyển từ 1.8.14 sang 1.8.13')
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         user.reload()
         current=(d/'version.txt').read_text().strip()
@@ -125,7 +125,7 @@ def exercise_updates(admin,user,d,base,data,output=None):
         button('Dọn dẹp ngay');message('Đã giải phóng 3 byte')
         assert not old.exists() and (d/target/'app.php').exists() and (keep/'app.php').exists()
         expect(history.locator('p')).to_have_count(4)
-        expect(history.locator('p').first).to_contain_text('Quay lại · 1.8.13 → 1.8.12')
+        expect(history.locator('p').first).to_contain_text('Quay lại · 1.8.14 → 1.8.13')
         assert before==[p.read_bytes() for p in [data,d/'config.php']]
         admin.screenshot(path=(output or root/'docs/evidence')/'php-updates.png',full_page=True)
         print('4 private history rows, failures, install, rollback, auto and manual cleanup, unknown files and backup retained OK')

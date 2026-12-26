@@ -17,8 +17,8 @@ def token(html):
 
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
-    latest = "--from-1810" in sys.argv
-    baseline = "fe440fa" if latest else "641b383"
+    latest = "--from-1810" in sys.argv or "--from-1812" in sys.argv
+    baseline = "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
     old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:
@@ -197,7 +197,7 @@ with tempfile.TemporaryDirectory() as tmp:
         def history(term):
             page=request(a,inventory+'&'+urlencode({'history':term}))
             return page.split('id="operations"')[1].split('</details>')[0].split('</form>')[-1]
-        # Only the 1.8.10 baseline journals the first checkout.
+        # Only the newer baseline journals the first checkout.
         assert history("").count("Tạo đơn") == int(latest)
         cart=request(u,'?p=detail&id=1',action='add',id=1,qty=1,variant='',buy_now=1,csrf=guest)
         request(u,'?p=cart',action='checkout',csrf=guest,plan='later',name='An',phone='0000000000',address='HN',

@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         import re
         for i,name in enumerate(['Bút bi','Kẹp cáp','Túi vải']):
             assert post(a,'admin/?p=products',action='save',id='0',title=name,price='0.75' if i==1 else '9',
-                        source=f'https://detail.1688.com/offer/{899900+i}.html',active='on',reviewed='on',variants='Đen,Trắng',
+                        source=f'https://detail.1688.com/offer/{899900+i}.html',active='on',reviewed='on',variants='Đen,Trắng',moq='2',
                         shop='工厂',origin='杭州',description='Chờ shop xác nhận · Nội bộ · Zalo mô phỏng').status==303
         def clean(page):
             content=page.locator('body').text_content().replace('Thanh toán mô phỏng · Không chuyển tiền thật.','').replace('Zalo mô phỏng · Tin nhắn chỉ lưu tại shop.','').replace('Mô phỏng · Chỉ gửi vào hộp thư của shop.','')
@@ -97,6 +97,91 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                     for item in ['Kẹp cáp','Trắng','Bản nhỏ',note,'8.268']:assert page.locator('.order-line').inner_text().count(item)==1
                 print('PASS',w,op,'#2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes')
                 page.close()
+        for width in [390,1366]:
+            page=b.new_page(viewport=dict(width=width,height=844),is_mobile=width==390,has_touch=True)
+            page.set_default_timeout(30000)
+            go(page,'')
+            page.locator('#search input[name=q]').fill('Kẹp')
+            page.locator('#search input[name=q]').press('Enter')
+            expect(page.locator('.catalog .product')).to_have_count(1)
+            page.locator('.sources a').filter(has_text='1688').click()
+            expect(page.locator('.catalog .product')).to_have_count(1)
+            page.locator('.catalog a.card').click()
+            expect(page).to_have_url(url+'?p=detail&id=2')
+            clean(page)
+            for variant in ['Đen','Trắng']:
+                go(page,'?p=detail&id=2')
+                page.select_option('[name=variant]',variant)
+                page.fill('[name=qty]','3')
+                page.fill('[name=line_note]','Hộp riêng')
+                tap(page,'Mua ngay')
+            lines=page.locator('.cart-item')
+            expect(lines).to_have_count(2)
+            row=lines.filter(has=page.locator('.cart-info',has_text='Đen'))
+            form=row.locator('form:has([name=quantity])')
+            data=form.evaluate('f=>Object.fromEntries(new FormData(f))')
+            def change(**changes):
+                return page.request.post(url+'?p=cart',form={**data,**changes},max_redirects=0)
+            assert change(variant='XX').status!=303
+            assert 'MOQ' in change(quantity='1').text()
+            assert change(variant='Trắng',quantity='999').status!=303
+            page.reload()
+            expect(lines).to_have_count(2)
+            form.locator('[name=quantity]').fill('4')
+            form.locator('button').click()
+            expect(form.locator('[name=quantity]')).to_have_value('4')
+            assert change(quantity='5').status!=303
+            form.locator('[name=variant]').select_option('Trắng')
+            form.locator('button').click()
+            expect(lines).to_have_count(1)
+            expect(lines.locator('[name=quantity]')).to_have_value('7')
+            assert lines.locator('[name=variant]').input_value()=='Trắng'
+            info=lines.locator('.cart-info').inner_text()
+            assert all(info.count(v)==1 for v in ['Kẹp cáp','Trắng','Hộp riêng','19.292'])
+            clean(page)
+            page.screenshot(path=out/f'merged-{width}.png',full_page=True)
+            page.get_by_role('button',name='Bỏ món',exact=True).tap()
+            tap(page,'Xác nhận')
+            expect(lines).to_have_count(0)
+            print('PASS',width,'home/search/1688/detail, edit, invalid, overflow, stale tab, merge 4+3, note, remove')
+            for count,plan in enumerate(['deposit','later','full'],1):
+                go(page,'')
+                page.locator('#search input[name=q]').fill('Kẹp')
+                page.locator('#search input[name=q]').press('Enter')
+                page.locator('.sources a').filter(has_text='1688').click()
+                page.locator('.catalog a.card').click()
+                page.select_option('[name=variant]','Trắng')
+                page.fill('[name=qty]','3')
+                if plan=='later':
+                    page.get_by_role('button',name='Thêm giỏ',exact=True).tap()
+                    expect(page.locator('.bag b')).to_have_text('3')
+                    go(page,'?p=cart')
+                else:tap(page,'Mua ngay')
+                edit=page.locator('form:has([name=quantity])')
+                edit.locator('[name=variant]').select_option('Đen')
+                edit.locator('[name=quantity]').fill('4')
+                edit.locator('button').click()
+                expect(lines.locator('.cart-info')).to_contain_text('11.024')
+                page.select_option('[name=plan]',plan)
+                for k,val in dict(name='An',phone='0000000000',address='Hà Nội').items():
+                    page.fill('[name='+k+']',val)
+                payload=page.locator('form:has([name=plan])').evaluate('f=>Object.fromEntries(new FormData(f))')
+                tap(page,'Chốt đơn')
+                expect(page.locator('.order')).to_have_count(count)
+                code=page.locator('.order h2 a').first.inner_text()
+                record=meta('order:'+code)
+                assert record['payment_method']==plan and record['paid']==record['simulated_paid']==0
+                assert 'Đơn đã gửi' in page.request.post(url+'?p=cart',form=payload).text()
+                go(page,'?p=orders')
+                expect(page.locator('.order')).to_have_count(count)
+                go(page,'?p=orders&code='+code)
+                expect(page.locator('.order-line')).to_contain_text('Đen')
+                expect(page.locator('.order-line')).to_contain_text('11.024')
+                go(v,'?p=orders&code='+code)
+                expect(v.locator('.order')).to_have_count(0)
+                page.screenshot(path=out/f'guest-{plan}-{width}.png',full_page=True)
+                print('PASS guest',width,plan,'4 x 2756, paid=0, replay rejected, lookup owner only')
+            page.close()
     finally:
         srv.terminate()
         srv.wait()

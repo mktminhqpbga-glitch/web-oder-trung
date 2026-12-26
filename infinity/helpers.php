@@ -30,7 +30,11 @@ function verifyOfferVersion($p){
 function linePreferences($data){
     return (!empty($data['model'])?' · Mẫu: '.$data['model']:'').(!empty($data['note'])?' · Ghi chú: '.$data['note']:'');
 }
+function cartLineKey($id,$variant,$bg,$model,$note){
+    return hash('sha256',$id.':'.$variant.($bg?'|bg='.$bg:'').($model!==''||$note!==''?serialize([$model,$note]):''));
+}
 function basket($lock=false){
+    $options=[];
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
     $base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
@@ -38,6 +42,7 @@ function basket($lock=false){
         $p=sql("SELECT * FROM mz_products WHERE id=?$tail",[$id])->fetch();
         $valid=available($p)&&in_array($v,variants($p),true);
         if($lock)check($valid,'Vui lòng bỏ sản phẩm không còn bán.');
+        $options[$k]=$valid?variants($p):[];
         $minimums[$k]=$valid?minimumQty($p,$lock):1;
         if($lock)check($q>=$minimums[$k],'MOQ tối thiểu '.$minimums[$k].' sản phẩm cho mỗi phân loại. Vui lòng tăng số lượng.');
         $line=$_SESSION['cart'][$k];
@@ -63,7 +68,7 @@ function basket($lock=false){
     $total=$sum+$s['china']+$s['local_fee'];
     $deposit=min($total,max($custom?$s['minimum']:0,ceil($total*$s['deposit']/100)));
     $bill=$s+['qty'=>array_sum(array_column($items,1))]+compact('base','fen','custom')+['service'=>$sum-$base,'adjustment'=>0];
-    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill,$images,$minimums,$alternates];
+    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill,$images,$minimums,$alternates,$options];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
 function listing($p,$bg=0,$catalog=false){

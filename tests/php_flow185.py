@@ -155,6 +155,22 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             for x in [u,a]:expect(x.locator('.order h2 .pill')).to_have_text(stage)
             print('PASS buyer/admin',stage)
         assert not a.locator('input[value=advance]').count()
+        go(u,'?p=chat')
+        body=u.locator('main').inner_text()
+        for status in ['Đã hủy','Mở lại · Đã đặt','Đã từ chối','Xác nhận đơn hoặc cọc','Shop đã đặt','Hàng về kho','Đang giao','Đã giao']:
+            assert body.count(code+' · '+status)==(2 if status.startswith('Mở lại') else 1),(status,body[:900])
+        assert 'GhiChuRieng' not in body
+        snap(u,'notifications')
+        go(v,'?p=chat')
+        assert code not in v.locator('main').inner_text()
+        go(a,'admin/?p=inventory&history='+code)
+        log=a.locator('#operations').text_content()
+        for label,count in [('Tạo đơn',1),('Chỉnh tiền',1),('Ghi nhận cọc',1),('Đã hủy · '+code,1),('Mở lại · '+code,2),('Đã từ chối · '+code,1),('Ghi nhận đủ',1),('Tiến một bước',5)]:
+            assert log.count(label)==count,(label,log[:500])
+        assert log.count('test_admin')==12 and log.count('giờ Việt Nam')>=13
+        a.locator('#operations').evaluate('el=>el.open=true')
+        snap(a,'closing-history')
+        print('PASS 12 Admin events plus creation, timestamp/actor, nine status messages only to owner')
         go(a,'admin/?p=products')
         r=post(a,'admin/?p=products',action='save',id='0',price='5',title='Áo mùa hè',shop='Sen Hồng',
                description='#cotton',origin='Quảng Châu',freight='2',moq='2',active='on',reviewed='on',source=source)
