@@ -58,6 +58,7 @@ function saveAI(){
         $settings['encrypted']=base64_encode($iv.$tag.$cipher);
     }elseif(isset($previous['encrypted']))$settings['encrypted']=$previous['encrypted'];
     putMeta('ai-settings',$settings);
+    if($settings!=$previous)logAdmin('Cập nhật cấu hình AI');
     commitShop();
     $_SESSION['message']='Đã lưu cấu hình AI. Kiểm tra kết nối để xác minh quyền truy cập.';
     go('/admin/?p=ai');

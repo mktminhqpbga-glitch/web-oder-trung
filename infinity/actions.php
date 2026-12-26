@@ -59,13 +59,19 @@ if($admin){
             foreach($group['rows'] as [$row])sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',
                 [$row['owner'],'BG-'.$row['id'].' · Đã xác nhận shop']);
         }
-        logAdmin('Xác nhận shop #'.$id.' · '.substr($rev,0,12));
+        logAdmin('Xác nhận shop #'.$id.' · '.substr($rev,0,12).' · mô phỏng');
         commitShop();
         $_SESSION['message']='Đã xác nhận shop #'.$id;
         go('/admin/?p=products&id='.$id);
     }
     manageAction($a);
     if($a==='save'){
+        // Session locking serializes double submits. Legacy clients can omit the token.
+        $submission=val('submission',32);
+        if($submission!==''){
+            check(preg_match('/^[a-f0-9]{32}$/D',$submission));
+            check(!isset($_SESSION['saved_forms'][$submission]),'Phiếu này đã lưu. Tải lại trước khi sửa tiếp.');
+        }
         $send=isset($_POST['send_offer']);
         $link=source(val('source',600));
         check(!$link||(!$send&&!isset($_POST['active']))||isset($_POST['reviewed']),'Hãy xác minh nguồn, phân loại và giá trước khi đăng bán hoặc lưu nháp.');
@@ -116,14 +122,18 @@ if($admin){
         $facts['tags']=isset($_POST['tags'])?val('tags',250):(metaRow('product:'.$id)['tags']??'');
         putMeta('product:'.$id,$facts);
         if(isset($before)&&($before['source']!==$link||$oldFacts!==$facts))putMeta('shop-confirm:'.$id,[]);
-        if(($facts['shop_vi']??'')!==($oldFacts['shop_vi']??'')||($facts['origin_vi']??'')!==($oldFacts['origin_vi']??''))logAdmin('Cập nhật bản dịch shop #'.$id);
+        $translated=($facts['shop_vi']??'')!==($oldFacts['shop_vi']??'')||($facts['origin_vi']??'')!==($oldFacts['origin_vi']??'');
+        $previousCover=metaRow('cover:'.$id,true);
         saveCover($id);
+        $changed=!isset($before)||$before!==sql('SELECT * FROM mz_products WHERE id=?',[$id])->fetch()
+            ||$oldFacts!=$facts||$previousCover!=metaRow('cover:'.$id);
         if($send)sendOffer(num('request',1),$id,$link);
         elseif(isset($_POST['request'])){
             $rid=num('request',1);
             $req=sql('SELECT * FROM mz_links WHERE id=?',[$rid])->fetch();
             $meta=metaRow('link:'.$rid,true);
             check($req&&$link!==''&&(!empty($meta['query'])||source($req['url'])===$link),'Link phải khớp yêu cầu gốc.');
+            $priorLink=$meta;
             $meta['draft_id']=$id;
             if($values[6]&&!empty($meta['query'])){
                 $meta['public_id']=$id;
@@ -131,8 +141,12 @@ if($admin){
             }
             putMeta('link:'.$rid,$meta);
         }
-        logAdmin(($send?'Gửi BG-'.(int)$_POST['request']:'Lưu sản phẩm').' · #'.$id);
+        if($changed||($send||isset($priorLink)&&$priorLink!=$meta)){
+            $event=$send?'Gửi BG-'.(int)$_POST['request']:'Lưu sản phẩm'.(isset($rid)?' BG-'.$rid:'');
+            logAdmin($event.' · #'.$id.($translated?' · Cập nhật bản dịch shop':''));
+        }
         commitShop();
+        if($submission!=='')$_SESSION['saved_forms']=array_slice([$submission=>true]+($_SESSION['saved_forms']??[]),0,100,true);
         if($send){$_SESSION['message']='Đã gửi báo giá cho đúng yêu cầu.';go('/admin/?p=links');}
         $_SESSION['message']='Đã lưu sản phẩm.';
         go('/admin/?p=products');
@@ -250,7 +264,7 @@ if($a==='checkout'){
 
     logCustomer('Tạo đơn '.$code.' · '.$plan.' · '.$total.' VND · mô phỏng');
     commitShop();
-    $_SESSION['message']='Đặt hàng thành công · Thanh toán mô phỏng, không thu tiền · Mã đơn '.$code;
+    $_SESSION['message']='Đã lưu đơn, không thu tiền · Mã đơn '.$code;
     unset($_SESSION['checkout']);$_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];
     go('/?p=orders');
 }

@@ -109,7 +109,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             fields=dict(parse_qsl(posts[0]))
             assert fields['plan']==plan
             expect(u.locator(".order").first).to_contain_text({"deposit":"Đặt cọc 50%","full":"Trả đủ 100%","later":"Trả sau"}[plan])
-            if plan!="later":expect(u.locator(".qr svg").first).to_have_count(1)
+            if plan!='later':
+                expect(u.locator('.qr svg').first).to_have_count(1)
+                assert 'không phải mã chuyển khoản' in u.locator('.order').first.text_content()
+            assert 'mô phỏng' not in u.locator('body').text_content()
             u.request.post(url+'?p=cart',form=fields)
             go(u,'?p=orders')
             expect(u.locator('.order')).to_have_count(count)
@@ -132,7 +135,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         expect(a.locator('.ops')).to_contain_text('GhiChuRieng')
         snap(a,'manage')
         go(u,'?p=orders&code='+code)
-        expect(u.locator('.order')).to_contain_text('Đã nhận đủ')
+        expect(u.locator('.order')).not_to_contain_text('Đã nhận đủ')
         expect(u.locator('body')).not_to_contain_text('GhiChuRieng')
         print('Direct cross-owner code blocked, ship edit, deposit, cancel, restore, reject, full, note privacy OK')
         go(u,'?p=detail&id=2');fill(u,line_note='LienHeRieng');click(u,'Lưu yêu cầu Zalo')

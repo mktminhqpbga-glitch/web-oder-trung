@@ -1,8 +1,8 @@
-# Kiểm kê MooZ PHP 1.8.9 và mooz-test
+# Kiểm kê MooZ PHP 1.8.11 và mooz-test
 
 Đối chiếu mã ở [mooz-test 0ce8aaa](https://github.com/mktminhqpbga-glitch/mooz-test/tree/0ce8aaa834116960b36262a34bf487dfbd2f4eac) với gói PHP InfinityFree trong infinity/. Cột kết quả áp dụng cho gói PHP. “Có” kèm tên kiểm thử là kết quả trên máy thử. Với phần chưa có, đây là rà soát mã nguồn theo nhóm nghiệp vụ, chưa chạy toàn bộ nút của mooz-test.
 
-| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.8.9 và bằng chứng |
+| Ưu tiên và nghiệp vụ | Bằng chứng mooz-test | Kết quả PHP 1.8.11 và bằng chứng |
 |---|---|---|
 | P0 · Tách dữ liệu khách, xác nhận đơn | app/quotes.php qAction | Hai phiên độc lập, BG theo link hoặc từ khóa, chống chốt lặp. php_flow185, php_pilot186. |
 | P0 · Tách phí, cọc và trả đủ | app/quotes.php qTotals, app/quote-ui.php qBill | Tách tiền hàng và phí làm tròn mỗi món, hai chặng ship, cọc làm tròn lên. Khoản mô phỏng tách riêng. php_pilot186. |

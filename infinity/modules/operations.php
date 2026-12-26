@@ -96,6 +96,7 @@ function manageAction($a){
         check(sql('SELECT id FROM mz_links WHERE id=?',[$id])->fetch());
         $db->beginTransaction();
         $m=metaRow('link:'.$id,true);
+        check(($m['staff']??'')!==val('staff',100)||($m['deadline']??'')!==val('deadline',24),'Phân công không thay đổi.');
         $m['staff']=val('staff',100);$m['deadline']=val('deadline',24);
         putMeta('link:'.$id,$m);logAdmin('Phân công BG-'.$id);commitShop();go('/admin/?p=links');
     }
@@ -132,6 +133,8 @@ function manageAction($a){
                     $b['adjustment']=num('adjustment',-10000000,10000000);
                 }
                 $china=num('china');$local=num('local_fee');
+                if($op==='edit'&&!empty($m['shipping_confirmed']))
+                    check($china!==(int)$b['china']||$local!==(int)$b['local_fee']||$b['adjustment']!==(int)$m['bill']['adjustment'],'Số tiền không thay đổi.');
                 if($op==='confirm_shipping'&&!empty($m['shipping_confirmed']))
                     check($china!==(int)$b['china']||$local!==(int)$b['local_fee'],'Phí vận chuyển đã xác nhận.');
                 $b['china']=$china;$b['local_fee']=$local;
@@ -154,6 +157,7 @@ function manageAction($a){
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total)]);
     }
     if(in_array($op,['deposit','full'],true))$details.=' · '.$m['simulated_paid'].' VND';
+    if($op==='confirm_shipping')$details.=' · mô phỏng';
     $m['audit'][]=[auditStamp(),$labels[$op],$memo,$stage,$total,$m['simulated_paid']??$m['paid']??null];
     sql('UPDATE mz_orders SET stage=?,total=?,due=? WHERE id=?',[$stage,$total,$due,$o['id']]);
     putMeta($key,$m);logAdmin($labels[$op].' · '.$o['code'].$details);commitShop();
