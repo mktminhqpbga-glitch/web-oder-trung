@@ -107,7 +107,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             u.fill('[name='+field+']',value)
         with u.expect_navigation():u.locator('[name=confirm_order]').tap()
         expect(u.locator('.order-line')).to_contain_text(names[3])
-        assert u.inner_text('body').count('Thanh toán mô phỏng')==1
+        expect(u.locator('main > [role=status]')).to_contain_text('Thanh toán mô phỏng')
+        expect(u.locator('main > .service-note,main > .shop-alert')).to_have_count(0)
+        expect(u.locator('.order')).to_contain_text('Thanh toán mô phỏng')
         snap(u,'order')
         u.goto(url+'?p=quotes&keyword=tai+nghe')
         expect(u.locator('.offer')).to_have_count(1)

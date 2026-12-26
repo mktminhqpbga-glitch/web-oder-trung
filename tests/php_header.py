@@ -26,6 +26,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         p.fill('[name=price]','1')
         p.get_by_text('Lưu sản phẩm').click()
         for w,h in [(1920,1080),(390,844)]:
+            p.set_viewport_size(dict(width=w,height=h))
+            for path in ['admin/','admin/?p=inventory','admin/updates/']:
+                p.goto(url+path)
+                target=p.locator('header nav a[href="/admin/?p=products"]')
+                expect(target).to_be_visible()
+                target.click()
+                expect(p.locator('[name=title]').first).to_be_visible()
+                assert p.url==url+'admin/?p=products'
+            print('PASS',w,'Admin products from orders, inventory, updates')
             u=b.new_page(viewport=dict(width=w,height=h),is_mobile=w==390,has_touch=w==390)
             u.set_default_timeout(5000)
             def snap(key):
