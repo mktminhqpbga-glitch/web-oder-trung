@@ -1,0 +1,35 @@
+2026-12-26 16:18:18.293931+00:00
+https://mooz.gt.tc/ Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/
+https://mooz.gt.tc/version.txt Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/version.txt
+https://mooz.gt.tc/admin/ Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/admin/
+http://mooz.gt.tc/ Page.goto: Navigation to "http://mooz.gt.tc/" is interrupted by another navigation to "chrome-error://chromewebdata/"
+Sat Dec 26 16:27:26 UTC 2026
+curl: (56) CONNECT tunnel failed, response 403
+HTTP/1.1 403 Forbidden
+content-length: 16
+content-type: text/plain
+date: Sat, 26 Dec 2026 16:27:26 GMT
+server: envoy
+connection: close
+
+curl: (56) CONNECT tunnel failed, response 403
+HTTP/1.1 403 Forbidden
+content-length: 16
+content-type: text/plain
+date: Sat, 26 Dec 2026 16:27:26 GMT
+server: envoy
+connection: close
+
+curl: (56) CONNECT tunnel failed, response 403
+HTTP/1.1 403 Forbidden
+content-length: 16
+content-type: text/plain
+date: Sat, 26 Dec 2026 16:27:26 GMT
+server: envoy
+connection: close
+
+HTTP/1.1 403 Forbidden
+content-length: 16
+content-type: text/plain
+date: Sat, 26 Dec 2026 16:27:26 GMT
+server: envoy

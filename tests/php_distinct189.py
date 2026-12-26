@@ -17,7 +17,9 @@ def token(html):
 
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
-    old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show","641b383:MooZ-InfinityFree.zip"])))
+    latest = "--from-1810" in sys.argv
+    baseline = "fe440fa" if latest else "641b383"
+    old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
@@ -136,7 +138,7 @@ with tempfile.TemporaryDirectory() as tmp:
         revs={f'rev_{i}':value(inv,f'rev_{i}') for i in pics}
         result=upload(inventory,dict(action='fill_images',**revs),{f'bg_{i}':pics[i] for i in reversed(pics)})
         assert 'không trùng · 16 / 16' in result
-        print('PASS 1.8.8 0/16 -> 16 distinct reverse-order uploads, old Admin event preserved')
+        print("PASS", baseline, '0/16 -> 16 distinct reverse-order uploads, old Admin event preserved')
         def scan():
             return request(a,inventory,action='scan_images',csrf=csrf)
         assert 'Đối chiếu ảnh BG · 16 / 16' in scan()
@@ -191,12 +193,12 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'Đã xác nhận phí vận chuyển' in order and '28.268' in order
             assert base64.b64encode(pics[16]).decode() in order
         assert 'Kẹp cáp' not in request(v,'?p=orders')
-        print('PASS 1.8.8 rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles')
+        print("PASS", baseline, 'rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles')
         def history(term):
             page=request(a,inventory+'&'+urlencode({'history':term}))
             return page.split('id="operations"')[1].split('</details>')[0].split('</form>')[-1]
-        # The first order predates checkout journaling. Exercise a new order separately.
-        assert 'Tạo đơn' not in history('')
+        # Only the 1.8.10 baseline journals the first checkout.
+        assert history("").count("Tạo đơn") == int(latest)
         cart=request(u,'?p=detail&id=1',action='add',id=1,qty=1,variant='',buy_now=1,csrf=guest)
         request(u,'?p=cart',action='checkout',csrf=guest,plan='later',name='An',phone='0000000000',address='HN',
                 quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))

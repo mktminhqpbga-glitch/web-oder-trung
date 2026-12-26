@@ -1,4 +1,8 @@
-# MooZ PHP 1.8.10 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.11 · JSON, SQLite hoặc MySQL
+
+## 1.8.11 · Báo giá và nhật ký
+
+[Xem kết quả và giới hạn kiểm thử](evidence/php-1811/report.md). Kiểm tra số phiên bản ở chân trang và Admin sau cập nhật hoặc hoàn tác. Giữ nguyên cấu hình và dữ liệu khi cập nhật.
 
 ## 1.8.10 · Giao diện cửa hàng
 
