@@ -104,6 +104,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             submit(u,'form:has([value=quantity]) button')
             expect(u.locator('.cart-info')).to_contain_text('× 3')
             snap(u,'edited')
+            for choice in ('Ngắn','Dài'):
+                u.select_option('.cart-item [name=variant]',choice)
+                submit(u,'form:has([value=quantity]) button')
+                expect(u.locator('.cart-info')).to_contain_text(choice)
+                expect(u.locator('.cart-info')).to_contain_text('× 3')
+                if choice=='Ngắn':snap(u,'variant')
             u.locator('form:has([value=remove]) button').tap()
             with u.expect_navigation():u.get_by_role('button',name='Xác nhận',exact=True).tap()
             expect(u.locator('.cart-item')).to_have_count(0)

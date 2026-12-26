@@ -213,7 +213,7 @@ if($a==='add'){
     if($model===$variant)$model='';
     $suffix=($model!==''?' · Mẫu: '.$model:'').($note!==''?' · Ghi chú: '.$note:'');
     check(!internalDisplayItem(['title'=>$p['title'].' '.$variant.$suffix]),'Mẫu hoặc ghi chú có nhãn nội bộ.');
-    $key=hash('sha256',$p['id'].':'.$variant.($bg?'|bg='.$bg:'').($suffix!==''?serialize([$model,$note]):''));
+    $key=cartLineKey($p['id'],$variant,$bg,$model,$note);
     $old=$_SESSION['cart'][$key]??[];
     check(!isset($old[4])||hash_equals($old[4],$version),'Báo giá đã thay đổi. Bỏ món cũ và chọn lại.');
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
@@ -236,7 +236,30 @@ if($a==='quantity'){
     check(available($p),'Sản phẩm không còn bán.');
     $qty=num('quantity',1,999);
     requireMinimum($p,$qty);
-    $_SESSION['cart'][$key][2]=$qty;
+    $line=$_SESSION['cart'][$key];
+    $version=offerVersion($p);
+    $changed='Báo giá đã thay đổi. Bỏ món cũ và chọn lại.';
+    check(!isset($line[4])||hash_equals($line[4],$version),$changed);
+    if(isset($_POST['line_version']))check(hash_equals(hash('sha256',serialize($line)),val('line_version')),'Giỏ đã thay đổi. Tải lại giỏ hàng.');
+    $choices=variants($p);
+    $index=isset($_POST['variant'])?array_search(val('variant',500),array_map('skuValue',$choices),true):array_search($line[1],$choices,true);
+    check($index!==false,'Phân loại không còn bán.');
+    $variant=$choices[$index];
+    $target=$key;
+    if($variant!==$line[1]){
+        $prefs=$line[5]??[];
+        check(!internalDisplayItem(['title'=>$p['title'].' '.$variant.linePreferences($prefs)]),'Phân loại không còn bán.');
+        $target=cartLineKey($line[0],$variant,$line[3]??0,$prefs['model']??'',$prefs['note']??'');
+        $other=$_SESSION['cart'][$target]??[];
+        check(!isset($other[4])||hash_equals($other[4],$version),$changed);
+        $qty+=$other[2]??0;
+        check($qty<=999,'Tổng số lượng của phân loại vượt 999.');
+        unset($_SESSION['cart'][$key]);
+    }
+    $line[1]=$variant;
+    $line[2]=$qty;
+    $line[4]=$version;
+    $_SESSION['cart'][$target]=$line;
     go('/?p=cart');
 }
 if($a==='remove'){
