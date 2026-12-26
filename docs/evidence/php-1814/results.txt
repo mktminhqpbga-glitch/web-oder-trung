@@ -1,0 +1,348 @@
+SHA-256  9c81a3c36a353802b1d8c0a53563f4e34b751fff84748913994379748d8803b6  MooZ-InfinityFree.zip
+ZIP CRC, PHP lint, 13/13 update files, node --check verify.js OK
+Mã thoát lần cuối từng bộ (0 là đạt)
+compare_mooz 0
+infinityjson 0
+infinityupgrade 0
+php_banner187 0
+php_boundaries186 0
+php_cards175 0
+php_clip189 0
+php_commerce1810 0
+php_distinct189 0
+php_distinct_auto 0
+php_distinct_closing 0
+php_flow185 0
+php_header 0
+php_host188 0
+php_journeys 0
+php_logo182 0
+php_migrate175 0
+php_palette1812 0
+php_persistence1810 0
+php_pilot186 0
+php_reference186 0
+php_release170 0
+php_release171 0
+php_release172 0
+php_release173 0
+php_release174 0
+php_release176 0
+php_release180 0
+php_release181 0
+php_release183 0
+php_sections175 0
+php_supplier 0
+php_totals188 0
+php_touch 0
+php_ui184 0
+php_upgrade185 0
+php_visual 0
+php_workflow1811 0
+sqlite 0
+
+php_persistence1810
+PASS legacy 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS upgrade 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS reload 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS rollback 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS re-upgrade 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS cache 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS history 3/3 published refs, stored bytes, decoded admin and customer images match originals
+PASS replaced one file, restored exact three originals and undid restore
+SHA-256 img:f734e51a3c258df2f6fbbc9217a94a2547097eaf7b8b750f76c939fc604433e2 img:2249f1af10fb2cd02e0d154f5dee35d4cfbea8d2086ff95645a5ab6b5ad74cfd img:5acce3cc77c17efd1e2e18c5116aaa3ad67868892ecea8f1fc050f13e2c29691
+
+php_host188
+PASS 1.8.5 real JSON installer, 4 catalog photos, 16 mobile URLs, buyer/Admin 0/16
+PASS 1.8.14 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants
+PASS automatic BG-16 decoded on touch Chromium 390x844 for owner and Admin
+PASS exact BG lookup both paths, no cross-owner link, guest denied inventory
+PASS missing reference, absent approved source and missing image remain empty
+PASS pending translation -> reviewed shop and origin, owner only, source freight confirmed as reference
+PASS order BG-16, 7350 + 12000 + 8000 = 27350, due 13675, stale/duplicate denied, correction 15350, both roles
+PASS legacy banner A -> B, publish C, restore A, undo C, one cover, admin logs persist through 1.8.5 rollback/re-upgrade
+PASS seven inventory actions linked
+PASS duplicate identical photo retained, conflicting photos withheld for Admin review
+
+php_journeys
+PASS 390 guest search, filter, gallery, MOQ, add, edit, remove
+PASS 390 paste error, BG request, private offer, source and shop confirmation
+PASS 390 later 0 147.000 paid=0
+PASS 390 deposit 73.500 73.500 paid=0
+PASS 390 full 147.000 0 paid=0
+PASS 390 ship, fees, chat notification, cancel/reject/restore and six stages
+PASS 1366 guest search, filter, gallery, MOQ, add, edit, remove
+PASS 1366 paste error, BG request, private offer, source and shop confirmation
+PASS 1366 later 0 147.000 paid=0
+PASS 1366 deposit 73.500 73.500 paid=0
+PASS 1366 full 147.000 0 paid=0
+PASS 1366 ship, fees, chat notification, cancel/reject/restore and six stages
+
+php_flow185
+PASS numbered TEST banner blocked
+PASS mobile accounts, same link, private chat, quote replacement, stale checkout, MOQ
+PASS buyer/admin Đã đặt
+PASS buyer/admin Xác nhận đơn hoặc cọc
+PASS buyer/admin Shop đã đặt
+PASS buyer/admin Hàng về kho
+PASS buyer/admin Đang giao
+PASS buyer/admin Đã giao
+PASS 12 Admin events plus creation, timestamp/actor, nine status messages only to owner
+PASS catalog, title, shop, tag, exact/mobile link, origin, MOQ and freight
+
+php_workflow1811
+PASS active version 1.8.14 Admin products, updates, inventory, ZIP, feed
+PASS 390 two labeled examples, both actions, no automatic BG or price
+PASS 1366 two labeled examples, both actions, no automatic BG or price
+PASS own BG replaces examples, second session still empty, exact lookup private
+PASS duplicate submit rejected, one quote, one event, one owner notification
+PASS filter by actor/object, no event on no-op edit, no guest Admin history
+
+php_supplier
+PASS six supplier descriptions and four URL checks
+PASS eight item identity cases and five sample classifications
+PASS four placeholder URL cases
+
+php_palette1812
+PASS 275 monochrome hex declarations, RGB neutral, no gradients
+PASS gray 32 on 255, text contrast 16.29:1
+PASS gray 28 on 246, text contrast 15.77:1
+PASS gray 83 on 255, text contrast 7.69:1
+PASS gray 104 on 232, text contrast 4.55:1
+
+php_distinct189
+PASS over-capacity batch rollback in response, journal and byte-identical storage
+PASS 641b383 0/16 -> 16 distinct reverse-order uploads, old Admin event preserved
+PASS duplicate BG-1/BG-16 flagged, 14 unique, corrected to 16 distinct
+PASS invalid, stale, pending, confirm_shop, repeat refused, one owner notification
+PASS invalid and repeated freight rejected, one notification, simulated deposit
+PASS 641b383 rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles
+PASS filtered journal, actor, server timestamp, 7 action categories, no duplicate confirmation
+PASS 16/16 distinct SHA256 BG-01..BG-16 after rollback, 32 exact image reads, 16 denials
+
+php_distinct_auto
+PASS auto 16/16 distinct local sources, reverse catalog order, mobile offerId, config and JSON unchanged at extraction
+
+php_ui184
+PASS internal products blocked on checkout replay and direct add
+PASS old-cart 1366 / 390
+PASS category, query, quote search, direct detail and stale cart presentation
+PASS shop 1366 / 390
+PASS guide 1366 / 390
+PASS cards 1366 / 390
+PASS detail 1366 / 390
+PASS cart 1366 / 390
+PASS order 1366 / 390
+PASS quote 1366 / 390
+PASS chat 1366 / 390
+PASS admin-orders 1366 / 390
+PASS admin-list 1366 / 390
+PASS admin-products 1366 / 390
+PASS admin-inventory 1366 / 390
+PASS admin-ai 1366 / 390
+PASS admin-logo 1366 / 390
+PASS admin-content 1366 / 390
+PASS admin-banners 1366 / 390
+PASS admin-links 1366 / 390
+PASS admin-settings 1366 / 390
+PASS admin-chat 1366 / 390
+
+php_distinct_closing
+PASS over-capacity batch rollback in response, journal and byte-identical storage
+PASS c1ff496 0/16 -> 16 distinct reverse-order uploads, old Admin event preserved
+PASS duplicate BG-1/BG-16 flagged, 14 unique, corrected to 16 distinct
+PASS invalid, stale, pending, confirm_shop, repeat refused, one owner notification
+PASS invalid and repeated freight rejected, one notification, simulated deposit
+PASS c1ff496 rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles
+PASS guest BG-16 through Admin closing: 30269 due 15135, 13 audited changes, back and final stage guard
+PASS filtered journal, actor, server timestamp, 7 action categories, no duplicate confirmation
+PASS 16/16 distinct SHA256 BG-01..BG-16 after rollback, 32 exact image reads, 16 denials
+
+php_header
+PASS 1920 Admin products from orders, inventory, updates
+1920 sweep motion, reduced motion, shift 0 OK
+1920 7 routes and basket OK
+PASS 390 Admin products from orders, inventory, updates
+390 sweep motion, reduced motion, shift 0 OK
+390 7 routes and basket OK
+
+php_visual
+Screens: 72 PHP issues: 0 JS or HTTP 5xx: 0
+
+php_commerce1810
+PASS 1366 home, search, category, clean cover and zoom exact bytes, purchase form
+PASS 390 home, search, category, clean cover and zoom exact bytes, purchase form
+PASS 1366 Kẹp cáp 2.756 ₫, one field set, no internal notes, image: no original supplied, text-only case
+PASS 390 Kẹp cáp 2.756 ₫, one field set, no internal notes, image: no original supplied, text-only case
+PASS add to cart and buy now on touch viewport
+
+php_pilot186
+PASS guest keyword, duplicate BG, privacy, manual 1688 draft, review, publish, keyword linked
+PASS tag, mobile equivalent, supplier, platform filters
+PASS simulated Zalo BG owner, price snapshot, MOQ, duplicate, no cross-account chat
+PASS manual edit invalidates old form and reloaded stale cart while preserving Zalo snapshot
+PASS 3 x (5250 + 263) = 16539, simulated 8270 -> 16539, paid stays zero, inventory
+
+php_banner187
+PASS 1366 banner catalog links and destination
+PASS 1366 slow hero 1600ms, load and failure shift 0, repeated URL reduced to one secondary
+PASS 390 banner catalog links and destination
+PASS 390 slow hero 1600ms, load and failure shift 0, repeated URL reduced to one secondary
+PASS distinct retained, missing and broken secondaries omitted, quote and home report failed image
+
+php_clip189
+PASS 390 cart #2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes
+PASS 390 buy #2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes
+PASS 390 zalo #2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes
+PASS 1366 cart #2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes
+PASS 1366 buy #2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes
+PASS 1366 zalo #2 Kẹp cáp Trắng Bản nhỏ, note once, 2756 × 3 = 8268, no internal notes
+PASS 390 home/search/1688/detail, edit, invalid, overflow, stale tab, merge 4+3, note, remove
+PASS guest 390 deposit 4 x 2756, paid=0, replay rejected, lookup owner only
+PASS guest 390 later 4 x 2756, paid=0, replay rejected, lookup owner only
+PASS guest 390 full 4 x 2756, paid=0, replay rejected, lookup owner only
+PASS 1366 home/search/1688/detail, edit, invalid, overflow, stale tab, merge 4+3, note, remove
+PASS guest 1366 deposit 4 x 2756, paid=0, replay rejected, lookup owner only
+PASS guest 1366 later 4 x 2756, paid=0, replay rejected, lookup owner only
+PASS guest 1366 full 4 x 2756, paid=0, replay rejected, lookup owner only
+
+php_release180
+PASS legacy title, SKU, description, DOM attributes and URL privacy
+PASS missing key, missing image, dictionary fallback and CSRF
+PASS simulated model probe using encrypted key, no live provider
+PASS PHP mock translation + 3 multipart edits, WebP persisted
+admin/orders 2 visible buttons
+admin/links 2 visible buttons
+admin/products 7 visible buttons
+admin/chat 1 visible buttons
+admin/settings 2 visible buttons
+admin/ai 3 visible buttons
+admin/banners 27 visible buttons
+admin/content 5 visible buttons
+admin/announcement 5 visible buttons
+admin/logo 6 visible buttons
+admin/inventory 1 visible buttons
+PASS admin/ 27 internal link targets
+shop 5 visible buttons
+cart 2 visible buttons
+links 4 visible buttons
+quotes 5 visible buttons
+orders 3 visible buttons
+chat 3 visible buttons
+login 3 visible buttons
+detail&id=1 6 visible buttons
+PASS shop 24 internal link targets
+PASS 19 routes width, button names, forms, links and page errors
+
+php_release183
+PASS 1.8.2 reproduced 0/16 pending images
+PASS 12/16 via unambiguous mobile offer IDs after upgrade
+PASS 4/4 submitted by reference, pending customer tab updated without reload
+PASS 16/16 buyer and 16/16 Admin, including BG-16, exact decoded bytes, no price grants
+PASS stale upload rejected, failed batch rolled back, demo excluded and four catalog cards retained
+PASS release seed scan, visible text/attributes and sample publishing guard
+
+php_release181
+PASS reproduced 1.8.0 regression, 0/6 cards and 7 missing in Admin
+PASS upgrade, CDN path with intercepted image responses, 6/6 cards and details, 7/7 Admin
+PASS layout and screenshots admin 390 1366
+PASS layout and screenshots list 390 1366
+PASS layout and screenshots shop 390 1366
+PASS layout and screenshots detail 390 1366
+PASS local uploads without interception, 6/6 cards, 6/6 exact detail files and 7/7 Admin
+PASS 21 requests with seven uploaded photos, encrypted bytes 857039
+PASS layout and screenshots quote 390 1366
+PASS layout and screenshots admin-bg16 390 1366
+PASS six quotes, test BG-16 customer and Admin, supplier name and freight
+PASS layout and screenshots empty-search 390 1366
+PASS tai nghe excludes unrelated BG-16 and positive folded search
+PASS layout and screenshots inventory 390 1366
+PASS inventory 7 products, 6 live, 21 requests, 15 missing, 20 reference entries
+PASS layout and screenshots cart 390 1366
+PASS layout and screenshots minimum 390 1366
+PASS layout and screenshots stale 390 1366
+PASS layout and screenshots order 390 1366
+PASS layout and screenshots seller-orders 390 1366
+PASS MOQ on add, quantity, stale checkout and UI, order photos both roles, pay later 5512
+PASS layout and screenshots ai 390 1366
+PASS local AI configuration, model persistence, key redaction and removal, no live AI call
+
+infinityjson
+
+
+php_reference186
+PASS Khách 50 PHP entries referenced
+PASS Admin 20 PHP entries referenced
+PASS Khối Admin 22 PHP entries referenced
+PASS 39 Admin view keys referenced
+PASS quote pilot screen names referenced (document coverage only)
+
+php_totals188
+PASS 144 ZIP price/deposit cases vs mooz-test qTotals, deposit/later/full due
+
+compare_mooz
+
+
+php_upgrade185
+PASS 1.8.5 -> 1.8.14 config and encrypted JSON byte-identical, customer link retained
+PASS Admin and customer active version after mirror update and rollback 1.8.15 -> 1.8.14
+
+php_boundaries186
+PASS missing CSRF 403 and guest product write denied
+PASS 32 publications retain last 30 journal entries, undo to previous public value
+PASS 30 of 32 approved matches, ascending and descending prices
+PASS private keyword quote, wrong owner BG cannot attach to public product
+
+sqlite
+
+
+php_migrate175
+PASS 174 -> 175 split legacy history 2 content + 1 banner, draft preserved, undo isolated
+
+php_logo182
+PASS logo preview, private draft, public image, rollback, private history
+
+php_release172
+
+
+php_release171
+
+
+php_release173
+
+
+php_touch
+320 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+360 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+390 banner held, loading text and reserved frame OK
+390 HTML instead of JSON after add, counter 1 and toast OK
+390 failed POST, counter unchanged and button enabled OK
+390 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+430 touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK
+
+php_cards175
+1920 [230, 343, 230, '18px', '26px']
+1920 PASS square, clamp, badge, overflow, 44px, quick + detail
+390 [175, 273, 175, '16px', '20px']
+390 PASS square, clamp, badge, overflow, 44px, quick + detail
+320 [140, 238, 140, '16px', '20px']
+320 PASS square, clamp, badge, overflow, 44px, quick + detail
+PASS upload, crop, VI caption, publication, restore original bytes
+PASS quote with linked cover only
+
+php_sections175
+PASS 4 isolated journals and revision summaries, announcement undo retains logo
+
+php_release170
+
+
+infinityupgrade
+PASS Admin and customer active version after mirror update and rollback 1.8.15 -> 1.8.14
+
+php_release176
+PASS logo text -> image -> text
+PASS default notice ON, publish OFF, undo ON
+PASS BG-16 cart image, quantity 2, pay later 7350 VND
+PASS BG-16 2.50 CNY = 8750 VND, item 3675, BG-17 unknown, mobile overflow 0
+
+php_release174
