@@ -1,0 +1,16 @@
+2026-12-26 16:23:50.091023+00:00
+http://mooz.gt.tc/ CONNECT 000 HTTP 403
+https://mooz.gt.tc/ CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+https://mooz.gt.tc/?p=shop CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+https://mooz.gt.tc/?p=quotes CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+https://mooz.gt.tc/admin/ CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+Chromium 1366 Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/
+Chromium 390 Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/?p=shop
+2026-12-26 16:43:40.258912+00:00
+http://mooz.gt.tc/ CONNECT 000 HTTP 403
+https://mooz.gt.tc/ CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+https://mooz.gt.tc/?p=shop CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+https://mooz.gt.tc/?p=quotes CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+https://mooz.gt.tc/admin/ CONNECT 403 HTTP 000 curl: (56) CONNECT tunnel failed, response 403
+Chromium 1366 Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/
+Chromium 390 Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://mooz.gt.tc/?p=shop
