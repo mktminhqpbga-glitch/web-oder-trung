@@ -6,8 +6,9 @@ paths = {
     '2': ['?p=quotes','?p=links','?p=links&q=BG-16'],
     '3': ['?p=cart'],
     '4 deposit/later/full': ['?p=cart'],
-    '5': ['?p=orders'],
-    '6': ['admin/','admin/?p=products','admin/?p=links','admin/?p=orders','admin/?p=inventory','admin/updates/'],
+    '5': ['?p=orders','?p=chat'],
+    '6': ['admin/','admin/?p=products','admin/?p=links','admin/?p=orders','admin/?p=inventory','admin/updates/','admin/?p=inventory&history=BG-16','admin/?p=chat'],
+    '1688 manual': ['?group=1688','admin/?p=products'],
     '7': ['admin/?p=banners','admin/?p=links&q=BG-16','?p=links&q=BG-01','?p=links&q=BG-16']
 }
 base='https://mooz.gt.tc/'

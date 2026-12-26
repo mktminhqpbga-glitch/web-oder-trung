@@ -169,7 +169,7 @@ def test(d):
         if not upgrade or old_version=='1.4.0':
             for qty in ['3','2']:
                 fill(user,quantity=qty)
-                click(user,'Cập nhật giỏ')
+                click(user,'Cập nhật số lượng' if upgrade else 'Cập nhật giỏ')
                 if qty=='3':expect(user.locator('body')).to_contain_text('220.500')
             print('Unreviewed source listing denied; reviewed listing and cart edit OK')
         expect(user.locator('body')).to_contain_text('147.000')
