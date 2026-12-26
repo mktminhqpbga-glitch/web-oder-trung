@@ -1,5 +1,20 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.12 · Chuẩn hiện hành cho khách và Admin
+
+Mọi quy tắc màu cũ bên dưới chỉ còn là lịch sử. Dùng nền trắng và #f6f6f6, chữ #1c1c1c, hành động chính #202020 chữ trắng, hành động phụ viền đen. Nhãn nguồn và trạng thái dùng xám. Thông báo dùng chữ, dấu kiểm, biểu tượng thông tin hoặc cảnh báo và viền nét đứt. Không dùng gradient, không tô lại hình ảnh. Tiêu điểm bàn phím có viền rõ. Chữ nội dung 16px, nút chính tối thiểu 44px. Giá được nhấn bằng độ đậm và cỡ chữ.
+
+| Tham chiếu mooz-test 0ce8aaa | Giao diện PHP |
+|---|---|
+| app/storefront/layout.php, danh mục và tìm kiếm | Tìm kiếm ngay dưới đầu trang, lối tắt nguồn và 5 cột ở desktop lớn, 2 cột tại 390px. Thẻ vuông, tên, giá, MOQ khi có. |
+| product.php | Thư viện ảnh bên trái, mua bên phải, một bộ mẫu, số lượng và ghi chú. Thanh mua cố định trên điện thoại. |
+| quote.php, app/quote-ui.php | Báo giá, thẻ nguồn, lộ trình, tỷ giá, phí, cọc và tìm kiếm. Chỉ dùng ảnh hợp lệ của bản ghi. |
+| cart.php, checkout.php, theo dõi đơn | Giỏ và chốt chung một trang, tách dòng tiền, ghi rõ mô phỏng. |
+| admin/views, admin/quotes.php | Điều hướng theo vai trò, nhập 1688 thủ công, kiểm kê, cảnh báo, lịch sử và khôi phục. Bảng màu chung. |
+| Mẫu tải lên, yêu thích và tác vụ hàng loạt | Không đưa nút chưa có luồng PHP tương ứng. Cần hợp đồng lưu trữ, quyền và thao tác phía máy chủ. |
+
+Xem [đối chiếu chi tiết](mooz-ui-186.md) và [bằng chứng mới](evidence/php-1812/report.md).
+
 ## 1.8.10 · Cửa hàng cam đỏ
 
 Quy chuẩn này thay thế hướng tối giản trước đây ở phía khách. Dùng nền xám nhạt, thẻ trắng bo góc có bóng nhẹ, đầu trang chuyển sắc cam đỏ, tìm kiếm nổi bật, lối tắt danh mục hình tròn. Lưới 5 cột ở desktop lớn và 2 cột tại 390px. Giá cam đỏ đậm, chỉ dùng nhãn nguồn và ưu đãi khi có dữ liệu. Không tạo số lượt bán, đánh giá hay giá gạch ngang.

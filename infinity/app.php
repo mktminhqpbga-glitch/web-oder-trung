@@ -66,14 +66,19 @@ function money($n){
     return '<span class="money">'.number_format($n,0,',','.').' <span>₫</span></span>';
 }
 function price($p,$s){$unit=intdiv($p['fen']*$s['rate']+50,100);return $unit+intdiv($unit*$s['fee']+50,100);}
+function runningVersion():string{
+    static $version;
+    return $version??=releaseVersion(ltrim(MOOZ_ASSETS,'/'));
+}
 function page($title){
     global $public;
-    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css?v=1811"><body class="'.($title==='Quản trị'?'seller':'store').'"><a class="skip-main" href="#main-content">Đến nội dung chính</a><header><a class="logo" href="/">'.(isset($public)&&$title!=='Quản trị'?brand($public):'MooZ').'</a>';
+    echo '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).' · MooZ</title><link rel="stylesheet" href="'.MOOZ_ASSETS.'/shop.css?v='.str_replace('.','',runningVersion()).'"><body class="'.($title==='Quản trị'?'seller':'store').'"><a class="skip-main" href="#main-content">Đến nội dung chính</a><header><a class="logo" href="/">'.(isset($public)&&$title!=='Quản trị'?brand($public):'MooZ').'</a>';
 }
 function finish(){
     global $admin,$install;
+    if($admin&&!$install)echo '<small data-version="'.runningVersion().'">MooZ '.runningVersion().'</small>';
     echo '</main>';
-    if(!$admin&&!$install)echo '<footer><a class="logo" href="/">MooZ</a><nav aria-label="Cuối trang"><a href="/?p=shop#shop">Sản phẩm</a><a href="/?p=links">Đặt theo link</a><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Chat hỗ trợ</a></nav></footer>';
+    if(!$admin&&!$install)echo '<footer><a class="logo" href="/" data-version="'.runningVersion().'">MooZ '.runningVersion().'</a><nav aria-label="Cuối trang"><a href="/?p=shop#shop">Sản phẩm</a><a href="/?p=links">Đặt theo link</a><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Chat hỗ trợ</a></nav></footer>';
     if(!$admin&&!$install&&isset($GLOBALS['public']))storeFooter();
     echo '</body></html>';exit;
 }
@@ -213,9 +218,9 @@ if(!is_file($config)){
     }
     page('Cài đặt');
     echo '</header><main id="main-content" tabindex="-1" class="small"><h1>Cài đặt cửa hàng</h1>';
-    if($json)echo '<h2>JSON · 1.8.11</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
+    if($json)echo '<h2>JSON · '.runningVersion().'</h2><p>Dành cho cửa hàng thử. Dữ liệu được mã hóa trong file. Không cần nhập MySQL.</p><a href="?db=mysql">Dùng MySQL</a> · <a href="?db=sqlite">Dùng SQLite</a>';
     else echo '<p><a href="/install/?db=json">Cài bằng JSON, không kiểm tra HTTP 403 →</a></p>';
-    if($guarded)echo '<h2>SQLite · Hosting giới hạn · 1.8.11</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
+    if($guarded)echo '<h2>SQLite · Hosting giới hạn · '.runningVersion().'</h2><p>Kiểm tra chặn tải file trong thư mục riêng trước khi tạo dữ liệu.</p><a href="?db=mysql">Dùng MySQL</a>';
     elseif(!$json)echo $sqlite?'<h2>SQLite</h2><p>Tự tạo dữ liệu riêng bên ngoài htdocs. Chỉ cần xác minh quyền sở hữu và tạo quản trị viên.</p><a href="?db=mysql">Dùng MySQL</a>':'<a href="?db=sqlite">Dùng SQLite</a>';
     if($unsupported){notice($unsupported);finish();}
     echo '<p>Trong File Manager, tạo một file trống ngay trong htdocs với tên sau rồi giữ nguyên cửa sổ này.</p><code>'.$proof.'</code>';

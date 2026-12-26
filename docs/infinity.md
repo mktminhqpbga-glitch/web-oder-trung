@@ -1,4 +1,16 @@
-# MooZ PHP 1.8.10 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.12 · JSON, SQLite hoặc MySQL
+
+## 1.8.12 · Giao diện trắng xám
+
+Bản giao diện trên nền f4d6825. Xem [ảnh và kiểm thử](evidence/php-1812/report.md). CSS, liên kết và bố cục trong shop.css, views.php, helpers.php và app.php. Không đổi giá, MOQ, ghép ảnh, quyền truy cập hoặc xử lý đơn. Tỷ giá 3.500, phí 5%, cọc 50% và các giá trị 0 giữ nguyên. Nhập 1688 thủ công. Thanh toán và Zalo mô phỏng.
+
+* Thẻ, trang chi tiết và phóng to đọc bìa của đúng sản phẩm. Bỏ điều kiện theo tên Kẹp cáp. Tên giống nhau không còn làm mất ảnh. Ảnh riêng của yêu cầu vẫn theo chủ sở hữu. Nếu chưa có bìa riêng thì ảnh sản phẩm có thể xuất hiện. Quản trị cần kiểm tra ảnh gốc và lưu bìa sạch cho đúng mã sản phẩm nếu ảnh còn chữ Trung. Không tự OCR hay sửa ảnh.
+* Sản phẩm phía khách dùng `/?p=shop#shop`. Phía quản trị tiếp tục dùng `/admin/?p=products`. Khi hiển thị, một số đích banner cũ như `/products`, `/products.php`, `/san-pham/` và `/?p=products` chuyển tới danh mục. Không ghi đè lịch sử. Đường dẫn cũ đã lưu ngoài trang không được chuyển hướng ở máy chủ.
+* Sao lưu trước khi cập nhật. Trong Admin → Cập nhật, kiểm tra rồi cập nhật từ GitHub. Khi cập nhật thủ công giữ cấu hình và kho dữ liệu. Sau khi tải lại hãy kiểm tra phiên bản, logo, mục Banner và mở từng ảnh. Mặc định giữ tệp gốc trong giới hạn 350 KB mỗi ảnh. Bản cập nhật không thể phục hồi tệp đã mất trước đó.
+
+## 1.8.11 · Báo giá và nhật ký
+
+[Xem kết quả và giới hạn kiểm thử](evidence/php-1811/report.md). Kiểm tra số phiên bản ở chân trang và Admin sau cập nhật hoặc hoàn tác. Giữ nguyên cấu hình và dữ liệu khi cập nhật.
 
 ## 1.8.10 · Giao diện cửa hàng
 

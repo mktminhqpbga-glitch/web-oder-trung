@@ -52,6 +52,7 @@ function saveRequestImage(){
     $image=$image?:$url;
     $freight=trim(str_replace(',','.',val('freight_cny',12)));
     check($freight===''||preg_match('/^[0-9]{1,6}(?:[.][0-9]{1,2})?$/D',$freight),'Ship cần là số CNY từ 0, tối đa hai chữ số thập phân.');
+    check(!$image||$image!==($m['request_photo']??'')||$freight!==($m['freight_cny']??''),'Ảnh đã lưu, không có thay đổi.');
     check($image||$freight!==($m['freight_cny']??''),'Chọn ảnh hoặc cập nhật ship nội địa.');
     if($image){
         $m['request_photo']=$image;
@@ -60,7 +61,7 @@ function saveRequestImage(){
     if($freight==='')unset($m['freight_cny']);
     else $m['freight_cny']=$freight;
     putMeta('link:'.$id,$m);
-    if($image)logAdmin('Tải ảnh BG-'.$id.' · '.photoKey($image));
+    if($image&&$image!==($state[1]['request_photo']??''))logAdmin('Tải ảnh BG-'.$id.' · '.photoKey($image));
     if($freight!==($state[1]['freight_cny']??''))logAdmin('Ship nguồn BG-'.$id.' · '.($freight===''?'Chưa xác nhận':$freight.' CNY'));
     commitShop();
     $_SESSION['message']=($image?'Đã lưu ảnh riêng cho BG-':'Đã cập nhật ship cho BG-').$id.'. Giá và trạng thái giữ nguyên.';

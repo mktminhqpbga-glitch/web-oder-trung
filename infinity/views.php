@@ -52,7 +52,7 @@ if($admin&&$manager){
     echo '</nav><a class="bag"'.($current==='cart'?' aria-current="page"':'').' aria-live="polite" href="/?p=cart">'.viewIcon('bag').'Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
-echo '</header><main id="main-content" tabindex="-1"><script defer src="'.MOOZ_ASSETS.'/verify.js?v=1811"></script>';notice($error);
+echo '</header><main id="main-content" tabindex="-1"><script defer src="'.MOOZ_ASSETS.'/verify.js?v='.str_replace('.','',runningVersion()).'"></script>';notice($error);
 if($admin && in_array($tab,['products','links'],true)){
     echo '<aside class="guide"><strong>1688 · Admin nhập thủ công</strong><span>Kiểm tra đúng mẫu trên trang nguồn. Tự nhập giá, ảnh, số lượng tối thiểu và phí vận chuyển trước khi duyệt.</span></aside>';
 }
@@ -116,7 +116,7 @@ if($admin&&$updates){
             echo '<button '.(shopReady($facts)?'':'disabled').'>Xác nhận shop</button></form>';
         }
     }
-    form('save');hidden('id',$p['id']??0);field('title','Tên sản phẩm',sampleTitle($p['title']??'')?'':($p['title']??''));
+    form('save');hidden('submission',bin2hex(random_bytes(16)));hidden('id',$p['id']??0);field('title','Tên sản phẩm',sampleTitle($p['title']??'')?'':($p['title']??''));
     field('price','Giá CNY (ví dụ 20.50)',submitted('price',isset($p['fen'])?(string)($p['fen']/100):''));
     $photo=$p['photo']??'';
     echo '<div class="file-zone"><label>Ảnh sản phẩm · tối đa 350 KB<input type="file" name="product_file" accept="image/png,image/jpeg,image/webp"></label>';
@@ -176,7 +176,7 @@ if($admin&&$updates){
             quoteSearch();
         }
         else echo '<a class="link-action" href="/?p=quotes">Tìm báo giá theo từ khóa hoặc link →</a>';
-        echo '<section class="quote request-form"><div><h2>Gửi yêu cầu mới</h2><p class="service-note">Shop kiểm tra và nhập giá thủ công. Thông tin liên hệ chỉ lưu tại shop.</p>'.($tab==='quotes'?'':'<span>'.h($public['quote']).'</span>').'</div>';
+        echo '<section class="quote request-form" id="request-entry"><div><h2>Gửi yêu cầu mới</h2><p class="service-note">Shop kiểm tra và nhập giá thủ công. Thông tin liên hệ chỉ lưu tại shop.</p>'.($tab==='quotes'?'':'<span>'.h($public['quote']).'</span>').'</div>';
         form('link');
         $pendingUrl=$tab==='quotes'?queryText('keyword'):'';
         if(sourceCandidate($pendingUrl)){
@@ -212,8 +212,12 @@ if($admin&&$updates){
     $more=count($links)>20;
     if($more)array_pop($links);
     if(!$admin)$links=array_filter($links,fn($r)=>!$r['product']||!internalDisplayItem($r['product']));
-    if(!$searching&&!$links)echo '<p class="empty">Chưa có link nào.</p>';
-    if(!$admin&&!$searching)echo '<div class="heading quotes"><h2>Báo giá của bạn</h2>'.($links?'<a class="link-action" href="/?p=links&amp;page='.$page.'">Kiểm tra báo giá</a>':'').'</div>';
+    if(!$searching&&!$links){
+        if(!$admin&&$tab==='quotes'&&$term===''&&$page===1)quoteExamples();
+        elseif(!$admin&&bgNumber($term))echo '<p class="empty">Không tìm thấy báo giá của bạn. <a href="/?p=links">Xem yêu cầu đã gửi</a></p>';
+        else echo '<p class="empty">Chưa có link nào.</p>';
+    }
+    if(!$admin&&!$searching&&($links||$tab!=='quotes'))echo '<div class="heading quotes"><h2>Báo giá của bạn</h2>'.($links?'<a class="link-action" href="/?p=links&amp;page='.$page.'">Kiểm tra báo giá</a>':'').'</div>';
     foreach($links as $r){
         echo '<article class="request" id="quote-'.(int)$r['latest'].'" aria-live="polite">';
         if($admin)echo '<a rel="noreferrer" target="_blank" href="'.h($r['url']).'">'.h($r['url']).'</a> ';

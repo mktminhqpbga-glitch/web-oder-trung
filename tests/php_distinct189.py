@@ -1,5 +1,5 @@
 """16 isolated image fixtures, private order repair and confirmation on a 1.8.8 store."""
-import base64, io, hashlib, html as markup
+import atexit, getpass, os, base64, io, hashlib, html as markup
 from urllib.request import Request
 from pathlib import Path
 from urllib.request import build_opener, HTTPCookieProcessor
@@ -17,20 +17,38 @@ def token(html):
 
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
-    old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show","641b383:MooZ-InfinityFree.zip"])))
+    latest = "--from-1810" in sys.argv
+    baseline = "fe440fa" if latest else "641b383"
+    old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         addr='127.0.0.1:'+str(sock.getsockname()[1])
     base='http://'+addr+'/'
-    server=subprocess.Popen(['php8.4','-d','session.save_path='+tmp,'-S',addr],cwd=d,stderr=subprocess.DEVNULL)
+    opts=[]
+    mysql='--mariadb' in sys.argv
+    if mysql:
+        socket_path=os.environ['MOOZ_TEST_SOCKET']
+        assert Path(socket_path).is_socket() and '--auto' not in sys.argv
+        db='mooz_fixture_'+secrets.token_hex(6)
+        def sql(stmt):
+            return subprocess.check_output(['mariadb','--no-defaults','-S',socket_path,'-N','-e',stmt],text=True).strip()
+        print('Local MariaDB',sql('SELECT version()'))
+        sql('CREATE DATABASE '+db+' CHARACTER SET utf8mb4')
+        atexit.register(sql,'DROP DATABASE '+db)
+        opts=['-d','pdo_mysql.default_socket='+socket_path]
+        if os.getenv('MOOZ_TEST_EXT'):
+            for ext in ['mysqlnd','pdo_mysql']:opts+=['-d','extension='+os.environ['MOOZ_TEST_EXT']+'/'+ext+'.so']
+    server=subprocess.Popen(['php8.4',*opts,'-d','session.save_path='+tmp,'-S',addr],cwd=d,stderr=subprocess.DEVNULL)
     try:
         a,u,v=[build_opener(HTTPCookieProcessor()) for _ in range(3)]
         time.sleep(.6)
         html=request(a)
         (d/re.search(r'<code>(owner-[a-f0-9]+.txt)</code>',html)[1]).touch()
         login=dict(login='admin186',password=secrets.token_hex(16))
-        html=request(a,'install/',action='install',csrf=token(html),**login)
+        fields=dict(host='localhost',database=db,user=getpass.getuser()) if mysql else {}
+        html=request(a,'install/?db=mysql' if mysql else 'install/',action='install',csrf=token(html),**login,**fields)
+        if mysql:assert sql('SELECT COUNT(*) FROM '+db+'.mz_users')=='1'
         csrf=token(request(a,'admin/',action='login',csrf=token(html),**login))
         guest=token(request(u,'?p=links'))
         out=Path(sys.argv[2])
@@ -97,25 +115,30 @@ with tempfile.TemporaryDirectory() as tmp:
         inv=request(a,inventory)
         assert 'Lưu sản phẩm' in inv and '0 / 16' in inv
         assert 'BG-16' in inv and 'Sản phẩm chưa có ảnh' in inv
-        assert 'Kho JSON đã lưu' in inv
-        # Three individually valid PNGs exceed the total encrypted JSON ceiling.
-        import random
-        rng=random.Random(189)
-        big={}
-        for i in range(1,4):
-            buf=io.BytesIO()
-            Image.frombytes('RGB',(275,275),rng.randbytes(275*275*3)).save(buf,format='PNG')
-            big[f'bg_{i}']=buf.getvalue()
-        dbfile=next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)
-        saved=dbfile.read_bytes()
-        rejected=upload(inventory,dict(action='fill_images',**{f'rev_{i}':value(inv,f'rev_{i}') for i in range(1,4)}),big)
-        assert 'Kho thử gần 1 MB' in rejected and 'không trùng · 0 / 16' in rejected
-        assert dbfile.read_bytes()==saved and 'Bổ sung ảnh BG-1' not in request(a,inventory)
-        print('PASS over-capacity batch rollback in response, journal and byte-identical storage')
+        if mysql:
+            assert 'Kho JSON đã lưu' not in inv
+            assert sql("SELECT ENGINE FROM information_schema.tables WHERE table_schema='"+db+"' AND table_name='mz_orders'")=='InnoDB'
+            print('PASS InnoDB order table, JSON capacity not applicable')
+        else:
+            assert 'Kho JSON đã lưu' in inv
+            # Three individually valid PNGs exceed the total encrypted JSON ceiling.
+            import random
+            rng=random.Random(189)
+            big={}
+            for i in range(1,4):
+                buf=io.BytesIO()
+                Image.frombytes('RGB',(275,275),rng.randbytes(275*275*3)).save(buf,format='PNG')
+                big[f'bg_{i}']=buf.getvalue()
+            dbfile=next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)
+            saved=dbfile.read_bytes()
+            rejected=upload(inventory,dict(action='fill_images',**{f'rev_{i}':value(inv,f'rev_{i}') for i in range(1,4)}),big)
+            assert 'Kho thử gần 1 MB' in rejected and 'không trùng · 0 / 16' in rejected
+            assert dbfile.read_bytes()==saved and 'Bổ sung ảnh BG-1' not in request(a,inventory)
+            print('PASS over-capacity batch rollback in response, journal and byte-identical storage')
         revs={f'rev_{i}':value(inv,f'rev_{i}') for i in pics}
         result=upload(inventory,dict(action='fill_images',**revs),{f'bg_{i}':pics[i] for i in reversed(pics)})
         assert 'không trùng · 16 / 16' in result
-        print('PASS 1.8.8 0/16 -> 16 distinct reverse-order uploads, old Admin event preserved')
+        print("PASS", baseline, '0/16 -> 16 distinct reverse-order uploads, old Admin event preserved')
         def scan():
             return request(a,inventory,action='scan_images',csrf=csrf)
         assert 'Đối chiếu ảnh BG · 16 / 16' in scan()
@@ -156,6 +179,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert request(u,'?p=chat').count('Đã xác nhận phí vận chuyển')==1
         assert 'Đã xác nhận phí vận chuyển' not in request(v,'?p=chat')
         print('PASS invalid and repeated freight rejected, one notification, simulated deposit')
+        if mysql:
+            import json
+            stored=json.loads(sql("SELECT body FROM "+db+".mz_meta WHERE k LIKE 'order:%' LIMIT 1"))
+            assert stored['paid']==0 and stored['simulated_paid']==14134
+            print('PASS InnoDB paid=0, simulated_paid=14134')
         old.extractall(d)
         assert '28.268' in request(u,'?p=orders')
         new.extractall(d)
@@ -165,12 +193,12 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'Đã xác nhận phí vận chuyển' in order and '28.268' in order
             assert base64.b64encode(pics[16]).decode() in order
         assert 'Kẹp cáp' not in request(v,'?p=orders')
-        print('PASS 1.8.8 rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles')
+        print("PASS", baseline, 'rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles')
         def history(term):
             page=request(a,inventory+'&'+urlencode({'history':term}))
             return page.split('id="operations"')[1].split('</details>')[0].split('</form>')[-1]
-        # The first order predates checkout journaling. Exercise a new order separately.
-        assert 'Tạo đơn' not in history('')
+        # Only the 1.8.10 baseline journals the first checkout.
+        assert history("").count("Tạo đơn") == int(latest)
         cart=request(u,'?p=detail&id=1',action='add',id=1,qty=1,variant='',buy_now=1,csrf=guest)
         request(u,'?p=cart',action='checkout',csrf=guest,plan='later',name='An',phone='0000000000',address='HN',
                 quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))

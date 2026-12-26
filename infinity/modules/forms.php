@@ -24,13 +24,18 @@ function orderTools($o,$m){
         $left=$o['total']-$received;
         echo '<p>'.(!empty($m['shipping_confirmed'])?'Đã xác nhận phí vận chuyển':'Phí vận chuyển chờ xác nhận').'</p>';
         foreach(array_unique($m['bg_codes']??[]) as $bg)echo '<a class="link-action" href="?p=links&amp;q=BG-'.(int)$bg.'">BG-'.(int)$bg.'</a> ';
-        echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($received?'Đã nhận một phần':'Chưa thu')).($simulation?' · Thanh toán mô phỏng, không thu tiền thật':' · Dữ liệu cũ, chưa xác minh').'</p>';
-        echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($received).' · Dư nợ '.money($left).'</p>';
+        if(!$admin&&$simulation){
+            echo '<p><strong>'.h(['deposit'=>'Đặt cọc '.$b['deposit'].'%','later'=>'Trả sau','full'=>'Trả đủ 100%'][$mode]).'</strong> · Số tiền dự kiến. Shop không thu tiền tại đây.</p>';
+            echo '<p>Đợt đầu '.money($o['due']).' · Còn lại theo phương thức đã chọn '.money($o['total']-$o['due']).'</p>';
+        }else{
+            echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($received?'Đã nhận một phần':'Chưa thu')).($simulation?' · Thanh toán mô phỏng, không thu tiền thật':' · Dữ liệu cũ, chưa xác minh').'</p>';
+            echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($received).' · Dư nợ '.money($left).'</p>';
+        }
         echo '<details class="payment" '.(queryText('code')?'open':'').'><summary>Chi tiết tiền và hướng dẫn</summary>';
         billView($b,$o['total']);
-        $now=max(0,$o['due']-$received);
+        $now=(!$admin&&$simulation)?$o['due']:max(0,$o['due']-$received);
         if(empty($m['closed'])){
-            echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
+            if($admin||!$simulation)echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
             if($now){
                 $ref='MOOZ '.$code.' '.$now.' VND';
                 echo '<p>QR đối chiếu đơn, không phải mã chuyển khoản. Nội dung: '.h($ref).'</p><div class="qr">'.local_data_qr_svg($ref,'QR đối chiếu đơn').'</div>';
@@ -122,6 +127,12 @@ function quoteFacts($p,$meta=[],$showSource=true){
     if($facts)echo '<dl class="supplier">'.$facts.'</dl>';
     if($missing&&!empty($GLOBALS['admin']))echo '<p class="pending-info">Shop cần xác minh thêm · '.h(implode(', ',$missing)).'</p>';
     if($info['description']&&(!empty($GLOBALS['admin'])||!preg_match('/chờ shop|mô phỏng|nội bộ|\p{sc=Han}|https?:/iu',$info['description'])))echo '<p>'.h($info['description']).'</p>';
+}
+// Navigation only. Examples carry no commercial IDs, prices or purchase controls.
+function quoteExamples(){
+    echo '<section id="example-quotes"><h2>Bạn chưa có báo giá</h2>';
+    echo '<article><h3>Ví dụ · Tìm theo tên</h3><p>Kẹp cáp màu trắng, 3 chiếc</p><a class="link-action" href="/?p=quotes&amp;keyword='.rawurlencode('Kẹp cáp').'">Tìm Kẹp cáp</a></article>';
+    echo '<article><h3>Ví dụ · Hỏi theo link</h3><p>Túi vải quai dài, 2 chiếc. Dán link và ghi màu bạn cần.</p><a class="link-action" href="#request-entry">Dán link của bạn</a></article></section>';
 }
 function quoteSearch(){
     $q=trim(queryText('keyword'));

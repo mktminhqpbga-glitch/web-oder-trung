@@ -2,7 +2,11 @@
 
 [Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
 
-**[MooZ PHP 1.8.10 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+**[MooZ PHP 1.8.12 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+
+[Bản 1.8.12](docs/evidence/php-1812/report.md) chuyển toàn bộ giao diện sang trắng, xám và đen. Ảnh giữ nguyên màu. Liên kết danh mục, ảnh theo sản phẩm và nhãn mô phỏng đã cập nhật.
+
+[Bản 1.8.11](docs/evidence/php-1811/report.md) bổ sung ví dụ báo giá, đồng bộ phiên bản đang chạy và chống ghi lặp lịch sử Admin.
 
 [Bản 1.8.10](docs/evidence/php-1810/report.md) dùng giao diện mua sắm cam đỏ, thanh mua cố định trên điện thoại và mặc định giữ tệp gốc khi tải banner.
 

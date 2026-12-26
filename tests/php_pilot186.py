@@ -128,7 +128,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert m['paid']==0 and m['payment_mode']=='simulation' and m['simulated_paid']==amount,m
             assert next(iter(m['preferences'].values()))['note']=='Bọc kín'
         v.reload()
-        expect(v.locator('.order')).to_contain_text('Thanh toán mô phỏng')
+        expect(v.locator('.order')).not_to_contain_text('Thanh toán mô phỏng')
         v.screenshot(path=out/'simulation-390.png',full_page=True)
         go(a,'admin/?p=inventory')
         expect(a.locator('#audit')).to_be_visible()
