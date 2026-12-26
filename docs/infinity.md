@@ -1,4 +1,8 @@
-# MooZ PHP 1.8.12 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.13 · JSON, SQLite hoặc MySQL
+
+## 1.8.13 · Giỏ hàng và thông báo đơn
+
+Cập nhật từ 1.8.12, giữ nguyên dữ liệu. Trong giỏ, chọn phân loại và bấm Cập nhật số lượng. Dòng cùng phân loại, mã báo giá, mẫu và ghi chú sẽ cộng số lượng. Khách xem thay đổi trạng thái tại Chat trong shop. [Bằng chứng và giới hạn](evidence/php-1813/report.md).
 
 ## 1.8.12 · Giao diện trắng xám
 
