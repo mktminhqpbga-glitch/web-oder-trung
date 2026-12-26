@@ -65,6 +65,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             row.locator('.keep-original').uncheck()
             with a.expect_file_chooser() as picker:click(row,'Chọn ảnh tải lên')
             picker.value.set_files(d/'hero.webp')
+            expect(row.locator('.image-status')).to_contain_text('Ảnh đã cắt')
             with a.expect_navigation():click(row,'Tải lên hosting và lưu nháp')
             a.reload()
             assert row.locator('.sample img').get_attribute('src').startswith('data:image')
