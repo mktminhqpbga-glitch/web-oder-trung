@@ -199,6 +199,27 @@ with tempfile.TemporaryDirectory() as tmp:
             return page.split('id="operations"')[1].split('</details>')[0].split('</form>')[-1]
         # Only the newer baseline journals the first checkout.
         assert history("").count("Tạo đơn") == int(latest)
+        if '--closing' in sys.argv:
+            code=re.search(r'MZ[A-F0-9]{16}',orders)[0]
+            def apply_checked(op,**args):
+                before=history(code).count('<p>')
+                act(op,**args)
+                events=history(code)
+                assert events.count('<p>')==before+1,op
+                assert 'admin186' in events.split('</p>')[0] and 'giờ Việt Nam' in events.split('</p>')[0]
+            apply_checked('edit',china=13000,local_fee=9000,adjustment=1,memo='PhiNoiBo')
+            public=request(u,'?p=orders&code='+code)
+            assert '30.269' in public and '15.135' in public and 'PhiNoiBo' not in public
+            for op in ['cancel','restore','reject','restore','full','next','back','next','next','next','next','next']:
+                apply_checked(op)
+            assert 'Đã giao' in request(u,'?p=orders&code='+code)
+            assert 'PhiNoiBo' not in request(u,'?p=chat')
+            assert code not in request(v,'?p=chat')
+            assert '<article class="order"' not in request(v,'?p=orders&code='+code)
+            before=history(code)
+            act('next')
+            assert history(code)==before
+            print('PASS guest BG-16 through Admin closing: 30269 due 15135, 13 audited changes, back and final stage guard')
         cart=request(u,'?p=detail&id=1',action='add',id=1,qty=1,variant='',buy_now=1,csrf=guest)
         request(u,'?p=cart',action='checkout',csrf=guest,plan='later',name='An',phone='0000000000',address='HN',
                 quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
