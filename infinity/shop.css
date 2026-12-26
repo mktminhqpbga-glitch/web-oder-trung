@@ -1295,3 +1295,13 @@ body .progress [aria-current=step]{font-weight:750;text-decoration:underline;tex
 .seller .ops form:has([value=edit]:checked,[value=confirm_shipping]:checked) input[type=number]{border-color:#555;background:#fafafa}
 .store button[name=confirm_order][aria-busy=true]::after{content:" · Đang gửi đơn…"}
 .store .request-form button[aria-busy=true]::after{content:" · Đang gửi yêu cầu…"}
+
+/* Keep the selected model and quantity legible even in a narrow cart. */
+.cart-edit form:has([name=quantity]){flex:1 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 6rem auto}
+.cart-edit form:has([name=quantity]) label{width:100%;min-width:0}
+.cart-edit form:has([name=quantity]) :is(input,select){width:100%;min-width:0}
+.cart-edit form:has([name=quantity]):not(:has(select)){grid-template-columns:6rem auto}
+@media(max-width:650px){
+ .cart-edit form:has(select){grid-template-columns:minmax(0,1fr) 6rem}
+ .cart-edit form:has(select) button{grid-column:1/-1}
+}

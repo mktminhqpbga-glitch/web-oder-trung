@@ -123,7 +123,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             snap(u,'link-error')
             source=f'https://detail.1688.com/offer/{87000+index}.html'
             u.fill('[name=url]',source)
-            submit(u,'#request-entry button')
+            # Observe a pending real navigation before allowing PHP to answer.
+            held=[]
+            u.route('**/*',lambda r:held.append(r) if r.request.method=='POST' else r.continue_())
+            u.locator('#request-entry button').tap(no_wait_after=True)
+            expect(u.locator('#request-entry button')).to_have_attribute('aria-busy','true')
+            snap(u,'sending','#request-entry')
+            assert len(held)==1
+            with u.expect_navigation():held.pop().continue_()
+            u.unroute('**/*')
             visit(u,'?p=links')
             code=str(index+1)
             expect(u.locator('.request')).to_contain_text('BG-'+code)

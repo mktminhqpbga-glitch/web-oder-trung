@@ -421,14 +421,13 @@ if($admin&&$updates){
             echo '<a class="link-action cart-detail" href="'.$detail.'">Xem lại sản phẩm →</a>';
         }
         form('quantity');hidden('key',$key);
-        $line=$_SESSION['cart'][$key];
         hidden('line_version',hash('sha256',serialize($line)));
         if(count($options[$key])>1){
             echo '<label>Phân loại<select name="variant">';
             foreach($options[$key] as $i=>$v)echo '<option value="'.h(skuValue($v)).'"'.($v===$line[1]?' selected':'').'>'.h(shopText($v,'Phân loại '.($i+1))).'</option>';
             echo '</select></label>';
         }
-        echo '<label>Số lượng<input type="number" min="'.$min.'" max="999" required name="quantity" value="'.(int)$qty.'"></label><button>Cập nhật số lượng và mẫu</button></form>';
+        echo '<label>Số lượng<input type="number" min="'.$min.'" max="999" required name="quantity" value="'.(int)$qty.'"></label><button>Cập nhật giỏ</button></form>';
         form('remove');hidden('key',$key);echo '<button class="danger">Bỏ món</button></form></div></article>';
     }
     echo '<section class="receipt"><h2>Tổng '.money($total).'</h2>';billView($bill,$total);

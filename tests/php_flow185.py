@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         click(u,'Mua ngay')
         for qty in ('4','3'):
             fill(u,quantity=qty)
-            click(u,'Cập nhật số lượng và mẫu')
+            click(u,'Cập nhật giỏ')
             expect(u.locator('.cart-info')).to_contain_text('× '+qty)
         old=dict(action='checkout',plan='later',name='An',phone='0000000000',address='Nhà A',
                  confirm_order=u.locator('[name=confirm_order]').get_attribute('value'),quote=u.locator('[name=quote]').input_value())
