@@ -5,6 +5,8 @@ from zipfile import ZipFile
 import getpass,secrets,subprocess,sys,time,socket
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
+import os
+shots=Path(os.environ.get('MOOZ_SHOTS',root/'docs/evidence'))
 sock=sys.argv[1]
 guard=sock in ('guard','unsafe')
 upgrade=sock=='upgrade'
@@ -132,7 +134,7 @@ def test(d):
         assert user.goto(url).status==200
         assert user.url==url and user.locator('img').evaluate('i=>i.naturalWidth>0')
         assert user.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        if not upgrade:user.screenshot(path=root/'docs/evidence/php-mobile.png',full_page=True)
+        if not upgrade:user.screenshot(path=shots/'php-mobile.png',full_page=True)
         user.goto(url+'?p=links')
         fill(user,url='https://detail.1688.com/offer/99003.html')
         click(user,'Gửi link')
@@ -195,7 +197,7 @@ def test(d):
             expect(admin.locator('.order small')).to_contain_text('giờ Việt Nam')
             assert admin.locator('.order small').inner_text()==user.locator('.order small').inner_text()
             print('Customer and admin order VN timestamps match OK')
-        if not upgrade:admin.screenshot(path=root/'docs/evidence/php-admin.png',full_page=True)
+        if not upgrade:admin.screenshot(path=shots/'php-admin.png',full_page=True)
         click(admin,'Xác nhận đơn hoặc cọc')
         if not upgrade and not snapshot:click(admin,"Xác nhận")
         user.reload()
@@ -274,11 +276,11 @@ def test(d):
             admin.goto(url+'admin/')
             admin.set_viewport_size({'width':390,'height':844})
             assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            admin.screenshot(path=root/'docs/evidence/seller-phone.png',full_page=True)
+            admin.screenshot(path=shots/'seller-phone.png',full_page=True)
             admin.set_viewport_size({'width':1280,'height':900})
             user.set_viewport_size({'width':1366,'height':900})
             user.goto(url)
-            user.screenshot(path=root/'docs/evidence/shop-desktop.png',full_page=True)
+            user.screenshot(path=shots/'shop-desktop.png',full_page=True)
             assert user.evaluate("""() => {
                 const style = s => getComputedStyle(document.querySelector(s));
                 const card = style('.product .card');
@@ -322,7 +324,7 @@ def test(d):
         print('Banner, status filters, retained order and chat OK')
         if upgrade:
             from php_updates import exercise_updates
-            exercise_updates(admin,user,d,url,data)
+            exercise_updates(admin,user,d,url,data,output=shots)
         if snapshot:
             assert b'TEST reply' not in data.read_bytes()
             original=data.read_bytes()

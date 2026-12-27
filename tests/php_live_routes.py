@@ -1,5 +1,5 @@
 """Read-only production reachability audit. No cookies, credentials or write requests supplied."""
-import datetime, subprocess
+import datetime, subprocess, sys
 from playwright.sync_api import sync_playwright, Error
 paths = {
     '1': ['', '?p=shop', '?q=tai+nghe','?group=1688','?p=detail&id=1'],
@@ -11,7 +11,8 @@ paths = {
     '1688 manual': ['?group=1688','admin/?p=products'],
     '7': ['admin/?p=banners','admin/?p=links&q=BG-16','?p=links&q=BG-01','?p=links&q=BG-16']
 }
-base='https://mooz.gt.tc/'
+base='http://mooz.gt.tc/' if '--http' in sys.argv else 'https://mooz.gt.tc/'
+print(base)
 print(datetime.datetime.now(datetime.timezone.utc).isoformat(),flush=True)
 print('Flow | Path | curl | Chromium 1366 | Chromium 390')
 with sync_playwright() as pw:
@@ -26,6 +27,6 @@ with sync_playwright() as pw:
                 try:
                     response=page.goto(url,wait_until='domcontentloaded',timeout=12000)
                     row.append(str(response.status)+' '+page.locator('[data-version]').first.get_attribute('data-version',timeout=2000) if page.locator('[data-version]').count() else str(response.status))
-                except Error as exc:row.append(str(exc).splitlines()[0].split(' at https')[0])
+                except Error as exc:row.append(str(exc).splitlines()[0].split(' at http')[0])
             print(' | '.join(row),flush=True)
     browser.close()

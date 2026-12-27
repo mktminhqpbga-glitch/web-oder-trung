@@ -188,10 +188,14 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             snap(admin,'simulated-deposit')
             op('full')
             assert meta('order:'+order)['paid']==0
+            expect(admin.locator('.ops .audit-entry').filter(has_text='Đổi phí chặng đầu')).to_have_count(1)
+            expect(admin.locator('.ops .audit-entry').first).to_contain_text('Ghi nhận mô phỏng')
+            expect(admin.locator('.actual-paid')).to_contain_text('0 ₫')
             snap(admin,'simulated-full')
             op('contact',memo='Đã cập nhật phí giao hàng')
             visit(u,'?p=chat')
             expect(u.locator('main')).to_contain_text('Đã cập nhật phí giao hàng')
+            expect(u.locator('main .link-action').filter(has_text='Trả đủ 100%').first).to_have_attribute('href',path)
             snap(u,'notification')
             for kind,state in [('cancel','Đã hủy'),('restore','Đã đặt'),('reject','Đã từ chối'),('restore','Đã đặt')]:
                 op(kind)
@@ -210,32 +214,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert meta('order:'+order)['paid']==0
             print('PASS',w,'ship, fees, chat notification, cancel/reject/restore and six stages',flush=True)
             u.close()
-        # Two files from the existing catalog, only in this isolated gallery test.
-        visit(admin,'admin/?p=products')
-        save('Bộ ảnh danh mục','20',photos[0],product_file=dict(name='original.webp',mimeType='image/webp',buffer=photos[1]))
-        save('Ảnh đơn','20',photos[0],product_file=dict(name='original.webp',mimeType='image/webp',buffer=photos[0]))
-        for w in (1366,390):
-            u=b.new_page(viewport=dict(width=w,height=844),has_touch=True,is_mobile=w==390)
-            visit(u,'?p=detail&id=4')
-            u.locator('.zoom-photo').tap()
-            img=u.locator('.photo-frame img')
-            def check_photo(data):
-                expect(img).to_be_visible()
-                assert base64.b64decode(img.get_attribute('src').split(',')[1])==data
-                assert img.evaluate("e=>e.naturalWidth>0&&getComputedStyle(e).objectFit==='contain'")
-            check_photo(photos[0])
-            u.get_by_role('button',name='Ảnh chi tiết',exact=True).tap()
-            check_photo(photos[1])
-            snap(u,'detail-photo')
-            u.get_by_role('button',name='Phóng lớn',exact=True).tap()
-            assert img.evaluate('e=>e.clientWidth>e.parentNode.clientWidth')
-            u.get_by_role('button',name='Ảnh bìa',exact=True).tap()
-            check_photo(photos[0])
-            visit(u,'?p=detail&id=5')
-            u.locator('.zoom-photo').tap()
-            expect(u.get_by_role('button',name='Ảnh chi tiết',exact=True)).to_have_count(0)
-            print('PASS',w,'cover, secondary bytes, zoom, deduplication',flush=True)
-            u.close()
+        for w in (390,1366):
+            admin.set_viewport_size(dict(width=w,height=900))
+            visit(admin,'admin/?p=products&id=1')
+            admin.locator('.review-sheet summary').click()
+            expect(admin.locator('.review-content')).to_contain_text('Túi vải quai dài')
+            admin.fill('#product-editor [name=title]','Túi vải quai dài · Bản chưa lưu')
+            expect(admin.locator('.review-content')).to_contain_text('Bản chưa lưu')
+            snap(admin,'product-preview','.review-sheet')
+            admin.reload()
+            expect(admin.locator('#product-editor [name=title]')).to_have_value('Túi vải quai dài')
+            print('PASS',w,'preview without persistence')
     finally:
         srv.terminate()
         srv.wait()

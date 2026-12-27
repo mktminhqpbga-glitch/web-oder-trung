@@ -668,18 +668,42 @@ document.querySelectorAll('.zoom-photo').forEach(link=>{
             zoom.textContent=enlarged?'Vừa khung':'Phóng lớn';
             frame.scrollTo(0,0);
         });
-        if(link.dataset.detailSrc){
-            const cover=photo.src;
-            const swap=control('Ảnh chi tiết',()=>{
-                const detail=photo.src===cover;
+        // Only navigate approved images already rendered in this product.
+        const slides=[...new Set(Array.from(link.closest('.detail')?.querySelectorAll('.zoom-photo img')||[],i=>i.src))];
+        if(slides.length>1){
+            let index=slides.indexOf(photo.src);
+            let start;
+            const position=()=>{status.textContent=(index+1)+' / '+slides.length;};
+            const move=step=>{
+                if(frame.classList.contains('enlarged'))zoom.click();
+                index=(index+step+slides.length)%slides.length;
                 photo.hidden=false;
                 zoom.disabled=false;
-                status.textContent=detail?'2 / 2':'1 / 2';
-                photo.src=detail?link.dataset.detailSrc:cover;
-                swap.textContent=detail?'Ảnh bìa':'Ảnh chi tiết';
-                if(frame.classList.contains('enlarged'))zoom.click();
+                photo.alt=index?'Ảnh chi tiết '+index:'Ảnh bìa';
+                photo.src=slides[index];
+                frame.scrollTo(0,0);
+                position();
+            };
+            control('Ảnh trước',()=>move(-1));
+            control('Ảnh sau',()=>move(1));
+            position();
+            modal.addEventListener('keydown',e=>{
+                if(frame.classList.contains('enlarged'))return;
+                if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+                    e.preventDefault();
+                    move(e.key==='ArrowLeft'?-1:1);
+                }
             });
-            status.textContent='1 / 2';
+            frame.addEventListener('touchstart',e=>{
+                start=e.touches.length===1?e.touches[0]:null;
+            },{passive:true});
+            frame.addEventListener('touchend',e=>{
+                if(!start||frame.classList.contains('enlarged'))return;
+                const end=e.changedTouches[0];
+                const dx=end.clientX-start.clientX, dy=end.clientY-start.clientY;
+                if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*2)move(dx<0?1:-1);
+                start=null;
+            });
         }
         photo.onerror=()=>{
             photo.hidden=true;
@@ -739,4 +763,43 @@ document.querySelectorAll('.review-sheet').forEach(sheet=>{
     sheet.addEventListener('toggle',render);
     form.addEventListener('input',render);
     form.addEventListener('change',render);
+});
+
+// Preview only files the editor selects for the public detail gallery.
+document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').forEach(input=>{
+    let pending;
+    const box=document.createElement('figure');
+    box.className='gallery-review';
+    box.hidden=true;
+    const photo=new Image();
+    photo.alt='Ảnh chi tiết vừa chọn';
+    const note=document.createElement('figcaption');
+    note.setAttribute('role','status');
+    box.append(photo,note);
+    input.after(box);
+    function clearPreview(){
+        if(pending)URL.revokeObjectURL(pending);
+        pending=null;
+        photo.removeAttribute('src');
+        box.hidden=true;
+    }
+    input.form.addEventListener('reset',clearPreview);
+    input.addEventListener('change',()=>{
+        clearPreview();
+        const file=input.files[0];
+        if(!file)return;
+        box.hidden=false;
+        photo.hidden=true;
+        note.textContent='Đang đọc ảnh…';
+        pending=URL.createObjectURL(file);
+        photo.onload=()=>{
+            photo.hidden=false;
+            note.textContent=file.name+' · '+photo.naturalWidth+' × '+photo.naturalHeight+' px · Chưa lưu';
+        };
+        photo.onerror=()=>{
+            photo.hidden=true;
+            note.textContent='Không đọc được ảnh. Chọn tệp khác.';
+        };
+        photo.src=pending;
+    });
 });

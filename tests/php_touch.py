@@ -1,5 +1,7 @@
+import os
 import tempfile,zipfile,subprocess,secrets,socket
 from pathlib import Path
+shots=Path(os.environ.get('MOOZ_SHOTS','.'))
 from playwright.sync_api import sync_playwright,expect
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     d=Path(tmp)
@@ -32,7 +34,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 p.route('**/hero.webp',lambda route:held.append(route),times=1)
                 p.goto(url,wait_until='domcontentloaded')
                 expect(p.locator('.cover.loading')).to_be_visible()
-                p.screenshot(path='loading-390.png')
+                p.screenshot(path=shots/'loading-390.png')
                 y=p.locator('.finder').bounding_box()['y']
                 expect(p.get_by_text('Đang tải ảnh…')).to_be_visible()
                 assert p.locator('.cover-frame').evaluate("e=>getComputedStyle(e).backgroundImage==='none' && ['rgb(230, 230, 230)','rgb(237, 237, 237)'].includes(getComputedStyle(e).backgroundColor)")
@@ -72,7 +74,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(p.locator('h2').first).to_contain_text('3.675')
             check('cart')
             assert p.locator('.cart-edit').bounding_box()['y']>p.locator('.cart-info .money').bounding_box()['y']
-            p.screenshot(path='cart-'+str(w)+'.png',full_page=True)
+            p.screenshot(path=shots/f'cart-{w}.png',full_page=True)
             p.select_option('select[name=plan]','deposit')
             expect(p.locator('[data-plan=deposit]')).to_be_visible()
             p.select_option('select[name=plan]','full')
@@ -81,7 +83,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             p.get_by_role('button',name='Chốt đơn',exact=True).tap()
             expect(p.locator('.order small')).to_contain_text('giờ Việt Nam')
             check('orders')
-            p.screenshot(path='touch-'+str(w)+'.png',full_page=True)
+            p.screenshot(path=shots/f'touch-{w}.png',full_page=True)
             p.close()
             print(w,'touch Chromium 2x: nav, quote page, quick add, cart, 1 CNY = 3675, full simulation, tracking VN OK')
     finally:srv.terminate();srv.wait()

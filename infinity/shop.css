@@ -1322,3 +1322,15 @@ body .progress [aria-current=step]{font-weight:750;text-decoration:underline;tex
 .photo-dialog .enlarged img{width:200%;max-width:none;max-height:none}
 .photo-dialog img[hidden]{display:none}
 .photo-dialog [role=status]{display:block;text-align:center;margin:6px}
+
+.gallery-review{margin:10px 0;padding:12px;border:1px solid #ddd;border-radius:12px;background:#fff}
+.gallery-review img{width:100%;height:auto;max-height:300px;object-fit:contain}
+.gallery-review figcaption{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.seller .request form:has([name=shop_fee]),.seller .request form:has([value=reject_bg]){
+    display:grid;gap:12px;align-items:end;padding:16px;border-radius:14px;border:1px solid #ddd;background:#fafafa;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))
+}
+.seller .request form:has([name=shop_fee]) :is(label:has([name=memo]),p,button){grid-column:1/-1}
+.seller .request form:has([value=reject_bg]) button{border:2px solid #333;background:white;color:#222}
+.seller .request :is(input,textarea,select){min-width:0;max-width:100%}
+.seller .ops .audit-entry{padding:12px 0;border-top:1px solid #ddd;line-height:1.55;overflow-wrap:anywhere;text-align:left;font-variant-numeric:tabular-nums}

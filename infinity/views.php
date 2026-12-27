@@ -392,12 +392,9 @@ if($admin&&$updates){
             $quoteMeta=$state[1];
         }
     }
-    $detailUpload=str_starts_with($p['photo']??'','pic:')?usablePhoto($p['photo']):'';
     $p['photo']=detailPhoto($p,$quoteMeta);
-    $extraPhoto=$detailUpload&&$detailUpload!==$p['photo']&&empty($quoteMeta['request_photo'])
-        ?' data-detail-src="'.imageAttr(productImage($detailUpload)).'"':'';
     echo '<div class="split detail'.(!$p['photo']?' no-photo':'').'">';
-    if($p['photo'])echo '<button type="button" class="zoom-photo"'.$extraPhoto.'><img src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh'.($extraPhoto?' · Xem 2 ảnh':'').'</button>';
+    if($p['photo'])echo '<button type="button" class="zoom-photo"><img src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh</button>';
     echo '<div class="purchase"><a class="back-catalog" href="/?p=shop#shop">← Sản phẩm</a><h1>'.h(productLabel($p)).'</h1>';
     echo '<div class="price-panel"><h2>'.money(price($p,$settings)).'</h2>';
     priceNote($p);
