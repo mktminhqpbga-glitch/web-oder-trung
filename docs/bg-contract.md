@@ -10,3 +10,7 @@ Quang phụ trách PHP và kiểm thử, Đinh giữ CSS. Form POST /admin/?p=li
 ## Giao diện Đinh
 
 Nhánh interface/quotes-1816 đang thử CSS và giao diện. Quang cứ triển khai bgSummary, bgControls, form gallery, kiểm soát truy cập và markup trong PHP trên main. Đinh sẽ lấy bản luồng, ưu tiên markup mới và giữ phần zoom, lịch sử, xem trước, nhãn thanh toán. Không đưa ảnh nguồn làm ảnh phụ. Đinh dành số 1.8.16 sau bản luồng 1.8.15, sẽ tăng tiếp nếu cần.
+
+## Sau 1.8.16
+
+Quang lấy số 1.8.17 cho logic. Đinh dùng số tiếp theo khi tích hợp. Giữ nguyên các form, đường dẫn và CSS. Bổ sung kiểm tra thay đổi phí khi chốt, ràng buộc ảnh theo mã nguồn và chủ BG, bảo vệ ảnh nguồn khi mất bìa. Không đưa ảnh nguồn chưa duyệt vào gallery.
