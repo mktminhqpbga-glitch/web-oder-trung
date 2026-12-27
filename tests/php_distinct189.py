@@ -242,6 +242,27 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert 'id="quote-' not in request(v,path)
                 print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match','denied',sep='\t',file=f)
         print('PASS 16/16 distinct SHA256 BG-01..BG-16 after rollback, 32 exact image reads, 16 denials')
+        if not latest and not mysql and '--auto' not in sys.argv:
+            from playwright.sync_api import sync_playwright,expect
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+                page=browser.new_page()
+                jar=next(h.cookiejar for h in a.handlers if isinstance(h,HTTPCookieProcessor))
+                page.context.add_cookies([dict(name=c.name,value=c.value,url=base) for c in jar])
+                for width in (1366,390):
+                    page.set_viewport_size(dict(width=width,height=844))
+                    page.goto(base+'admin/?p=inventory')
+                    panel=page.locator('#bg-status')
+                    panel.locator('summary').first.click()
+                    panel.get_by_text('Kiểm tra ảnh hiển thị',exact=True).click()
+                    expect(panel.locator('output').first).to_contain_text('Mở được 16/16 · Ảnh nhúng khác nhau 16',timeout=30000)
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    for i,img in pics.items():
+                        src=panel.locator(f'img[alt="BG-{i}"]').get_attribute('src')
+                        assert base64.b64decode(src.split(',')[1])==img
+                    panel.screenshot(path=out/f'open-{width}.png')
+                browser.close()
+                print('PASS browser inventory, 16 decoded originals per width')
     finally:
         server.terminate()
         server.wait()

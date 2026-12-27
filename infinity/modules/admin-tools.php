@@ -426,8 +426,8 @@ function bgSummary($m,$p){
     $cn=$fees['china']??$settings['china'];
     $local=$fees['local_fee']??$settings['local_fee'];
     echo '<section class="quote-estimate"><strong>'.($fees?'Đã xác nhận phí':'Phí chờ xác nhận').' · SL '.$n.'</strong><dl class="bill">';
-    foreach(['Tiền hàng'=>$base,'Dịch vụ '.$settings['fee'].'%'=>$goods-$base,'Phí shop'=>$shop,
-             'Ship Trung → Việt'=>$cn,'Giao khách'=>$local,'Tổng dự kiến'=>$goods+$shop+$cn+$local] as $label=>$value)
+    foreach(['Tiền hàng'=>$base,'Phí dịch vụ '.$settings['fee'].'%'=>$goods-$base,'Phí shop riêng'=>$shop,
+             'Ship Trung → Việt'=>$cn,'Ship kho → khách'=>$local,'Tổng dự kiến'=>$goods+$shop+$cn+$local] as $label=>$value)
         echo '<dt>'.h($label).'</dt><dd>'.money($value).'</dd>';
     echo '</dl><small>Phí shop và vận chuyển tính một lần cho mỗi mã đã xác nhận. Đổi số lượng, vui lòng xem lại tổng trong giỏ.</small></section>';
 }
