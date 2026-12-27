@@ -261,6 +261,17 @@ with tempfile.TemporaryDirectory() as tmp:
                         src=panel.locator(f'img[alt="BG-{i}"]').get_attribute('src')
                         assert base64.b64decode(src.split(',')[1])==img
                     panel.screenshot(path=out/f'open-{width}.png')
+                # Simulate transport and decoding faults in this private browser only.
+                page.route('**/admin/?p=links&q=BG-16',lambda r:r.fulfill(status=403,body=''))
+                page.route('**/admin/?p=links&q=BG-15',lambda r:r.fulfill(content_type='text/html',body='<img alt="Ảnh BG-15" src="data:image/webp;base64,AA==">'))
+                page.route('**/admin/?p=links&q=BG-14',lambda r:r.fulfill(content_type='text/html',body='<img alt="Ảnh BG-13" src="data:image/webp;base64,AA==">'))
+                panel.get_by_text('Kiểm tra ảnh hiển thị',exact=True).click()
+                expect(panel.locator('output').first).to_contain_text('Mở được 13/16 · Ảnh nhúng khác nhau 13 · Cần kiểm tra 3',timeout=30000)
+                for reason in ('HTTP 403','Không đọc được ảnh gốc','Không có ảnh trong thẻ BG-14'):
+                    expect(panel).to_contain_text(reason)
+                assert panel.locator('.bg-readout img').count()==13
+                panel.screenshot(path=out/'faults-390.png')
+                print('PASS isolated 403, corrupt bytes and missing exact BG, no alternate photo')
                 browser.close()
                 print('PASS browser inventory, 16 decoded originals per width')
     finally:
