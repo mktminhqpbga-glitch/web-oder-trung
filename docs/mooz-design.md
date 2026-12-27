@@ -1,5 +1,11 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.18 · Kiểm tra ảnh và đọc số tiền
+
+- Tách tiền hàng, dịch vụ, phí shop riêng, ship Trung → Việt và ship kho → khách. Mỗi mã có phí đã xác nhận chỉ cộng một lần cho các phân loại cùng mã. Dùng số thẳng cột. Trên đơn, các ô xám tách thông tin kế hoạch với thực thu. Trả đủ không đồng nghĩa đã thu tiền. Giữ 3.500 / 5% / 50% / 0 ₫ thực thu mô phỏng, Zalo mô phỏng và nhập 1688 thủ công.
+- Ảnh chi tiết được duyệt hiển thị vừa khung. Kéo chuột hoặc vuốt ngang khi chưa phóng, giữ cuộn dọc và thao tác xem ảnh lớn. Không thay ảnh hỏng bằng ảnh khác.
+- Kiểm kê tách rõ tham chiếu đã lưu với kết quả mở ảnh trong trình duyệt. Không dùng màu để phân biệt trạng thái. [Bằng chứng](evidence/php-1818/report.md).
+
 ## 1.8.16 · Từ báo giá đến đối chiếu thanh toán
 
 Giữ hệ màu trắng, xám và đen. Dùng số thẳng cột, nhãn bên trái và số tiền bên phải. Đường kẻ xám đậm hơn trước dòng tổng. Không đặt cọc tính cho một chiếc cạnh tổng BG nhiều chiếc. Không cộng phí nội địa nguồn tham khảo vào số tiền phải trả.

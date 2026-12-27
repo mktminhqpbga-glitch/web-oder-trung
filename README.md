@@ -2,7 +2,9 @@
 
 [Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
 
-**[MooZ PHP 1.8.16 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+**[MooZ PHP 1.8.18 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+
+[Bản 1.8.18](docs/evidence/php-1818/report.md) mở và kiểm tra ảnh từng mã BG, nhận diện thêm link 1688 cũ, tách đợt đầu, phần còn lại và thực thu. [Hướng dẫn nâng cấp và kiểm tra](docs/infinity.md).
 
 [Bản 1.8.16](docs/evidence/php-1816/report.md) tách phí trên báo giá, phân biệt tiền theo kế hoạch và thực thu, thêm xem trước bản sửa, phóng to và chuyển ảnh đã duyệt.
 
