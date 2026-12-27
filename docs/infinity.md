@@ -1,4 +1,13 @@
-# MooZ PHP 1.8.17 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.18 · JSON, SQLite hoặc MySQL
+
+## 1.8.18 · Ảnh theo mã BG, phí và đơn hàng
+
+Gộp luồng 1.8.17 tại d58fcef. Xem [kiểm thử cục bộ và nhật ký hosting](evidence/php-1818/report.md).
+
+1. Sao lưu mã và dữ liệu riêng trước khi dùng Cập nhật trong Admin hoặc giải nén đè gói [PHP](../MooZ-InfinityFree.zip) vào đúng thư mục ứng dụng. Giữ config.php, khóa, cơ sở dữ liệu và tệp lưu ảnh. Không chạy cài đặt lại.
+2. Trong Kiểm kê, mở **Đối chiếu ảnh, dịch và ship theo mã BG**. Bấm **Đối chiếu và ghi nhật ký BG** để lưu kết quả ghép duy nhất theo mã hàng. Hỗ trợ thêm link 1688 di động .htm và URL chứa &amp;amp;. Thao tác không cấp giá và không lấy ảnh từ BG khác.
+3. Bấm **Kiểm tra ảnh hiển thị**. Mỗi mã được mở lần lượt bằng phiên Admin. So sánh số ảnh có thể mở với số ảnh nhúng khác nhau. Ảnh ngoài không được tính vào số tệp nhúng. Nếu thiếu, xem lý do ở dòng BG, kiểm tra đúng sản phẩm, mã nguồn, quyền và ảnh lưu. Không đổi ảnh chỉ vì trùng tên. Mở lại mã bằng phiên của chủ yêu cầu để kiểm tra phía khách.
+4. Sau quay lui, kiểm tra lại các mã trước khi nâng lại. Không ghi đè dữ liệu mới bằng bản sao lưu cũ. Kiểm thử trên kho tạm không chứng minh tình trạng ảnh thật của hosting.
 
 ## 1.8.17 · Ảnh báo giá và phiên bản phí
 

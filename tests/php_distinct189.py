@@ -186,6 +186,26 @@ with tempfile.TemporaryDirectory() as tmp:
                         assert actual and base64.b64decode(actual[1])==img,i
                     assert 'id="quote-' not in request(v,f'?p=links&q=BG-{i:02d}')
                     print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match',sep='\t',file=f)
+            if '--legacy-links' in sys.argv:
+                from playwright.sync_api import sync_playwright
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+                    for who,prefix,role in [(u,'','buyer'),(a,'admin/','admin')]:
+                        jar=next(h.cookiejar for h in who.handlers if isinstance(h,HTTPCookieProcessor))
+                        for width in (1366,390):
+                            page=browser.new_page(viewport=dict(width=width,height=844),has_touch=width==390)
+                            page.context.add_cookies([dict(name=c.name,value=c.value,url=base) for c in jar])
+                            for code,original in pics.items():
+                                page.goto(base+prefix+f'?p=links&q=BG-{code:02d}')
+                                img=page.locator(f'img[alt="Ảnh BG-{code}"]').first
+                                img.scroll_into_view_if_needed(timeout=5000)
+                                img.evaluate('i=>i.decode()')
+                                assert base64.b64decode(img.get_attribute('src').split(',')[1])==original
+                                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                                if code==16:page.screenshot(path=out/f'legacy-{role}-{width}.png',full_page=True)
+                            page.context.close()
+                            print('PASS decoded 16 exact legacy images',role,width)
+                    browser.close()
             print('PASS auto 16/16 distinct local sources, reverse catalog order, mobile offerId, config and JSON unchanged at extraction')
             sys.exit(0)
         for i in pics:
@@ -336,6 +356,38 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert 'id="quote-' not in request(v,path)
                 print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match','denied',sep='\t',file=f)
         print('PASS 16/16 distinct SHA256 BG-01..BG-16 after rollback, 32 exact image reads, 16 denials')
+        if not latest and not mysql and '--auto' not in sys.argv:
+            from playwright.sync_api import sync_playwright,expect
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+                page=browser.new_page()
+                jar=next(h.cookiejar for h in a.handlers if isinstance(h,HTTPCookieProcessor))
+                page.context.add_cookies([dict(name=c.name,value=c.value,url=base) for c in jar])
+                for width in (1366,390):
+                    page.set_viewport_size(dict(width=width,height=844))
+                    page.goto(base+'admin/?p=inventory')
+                    panel=page.locator('#bg-status')
+                    panel.locator('summary').first.click()
+                    panel.get_by_text('Kiểm tra ảnh hiển thị',exact=True).click()
+                    expect(panel.locator('output').first).to_contain_text('Mở được 16/16 · Ảnh nhúng khác nhau 16',timeout=30000)
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    for i,img in pics.items():
+                        src=panel.locator(f'img[alt="BG-{i}"]').get_attribute('src')
+                        assert base64.b64decode(src.split(',')[1])==img
+                    panel.screenshot(path=out/f'open-{width}.png')
+                # Simulate transport and decoding faults in this private browser only.
+                page.route('**/admin/?p=links&q=BG-16',lambda r:r.fulfill(status=403,body=''))
+                page.route('**/admin/?p=links&q=BG-15',lambda r:r.fulfill(content_type='text/html',body='<img alt="Ảnh BG-15" src="data:image/webp;base64,AA==">'))
+                page.route('**/admin/?p=links&q=BG-14',lambda r:r.fulfill(content_type='text/html',body='<img alt="Ảnh BG-13" src="data:image/webp;base64,AA==">'))
+                panel.get_by_text('Kiểm tra ảnh hiển thị',exact=True).click()
+                expect(panel.locator('output').first).to_contain_text('Mở được 13/16 · Ảnh nhúng khác nhau 13 · Cần kiểm tra 3',timeout=30000)
+                for reason in ('HTTP 403','Không đọc được ảnh gốc','Không có ảnh trong thẻ BG-14'):
+                    expect(panel).to_contain_text(reason)
+                assert panel.locator('.bg-readout img').count()==13
+                panel.screenshot(path=out/'faults-390.png')
+                print('PASS isolated 403, corrupt bytes and missing exact BG, no alternate photo')
+                browser.close()
+                print('PASS browser inventory, 16 decoded originals per width')
     finally:
         server.terminate()
         server.wait()

@@ -694,15 +694,19 @@ document.querySelectorAll('.zoom-photo').forEach(link=>{
                     move(e.key==='ArrowLeft'?-1:1);
                 }
             });
-            frame.addEventListener('touchstart',e=>{
-                start=e.touches.length===1?e.touches[0]:null;
-            },{passive:true});
-            frame.addEventListener('touchend',e=>{
-                if(!start||frame.classList.contains('enlarged'))return;
-                const end=e.changedTouches[0];
-                const dx=end.clientX-start.clientX, dy=end.clientY-start.clientY;
-                if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*2)move(dx<0?1:-1);
+            photo.draggable=false;
+            frame.addEventListener('pointerdown',e=>{
                 start=null;
+                if(!e.isPrimary||e.button!==0||frame.classList.contains('enlarged'))return;
+                frame.setPointerCapture(e.pointerId);
+                start=e;
+            });
+            frame.addEventListener('pointercancel',()=>{start=null;});
+            frame.addEventListener('pointerup',e=>{
+                if(!start||start.pointerId!==e.pointerId)return;
+                const dx=e.clientX-start.clientX, dy=e.clientY-start.clientY;
+                start=null;
+                if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*2)move(dx<0?1:-1);
             });
         }
         photo.onerror=()=>{
@@ -803,3 +807,59 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
         photo.src=pending;
     });
 });
+
+// Read the same authorised Admin markup as the BG list. Never try a fallback URL.
+(()=>{
+    const panel=document.querySelector('#bg-status');
+    if(!panel)return;
+    const links=[...panel.querySelectorAll('p a[href^="?p=links&q=BG-"]')];
+    if(!links.length)return;
+    const check=document.createElement('button'), summary=document.createElement('output');
+    check.type='button';
+    check.textContent='Kiểm tra ảnh hiển thị';
+    summary.setAttribute('role','status');
+    panel.querySelector('summary').after(check,summary);
+    check.onclick=async()=>{
+        check.disabled=true;
+        panel.querySelectorAll('.bg-readout').forEach(row=>row.remove());
+        let loaded=0, done=0;
+        const seen=new Map();
+        for(const link of links){
+            summary.textContent='Đang mở ảnh '+(done+1)+' / '+links.length;
+            const row=document.createElement('span'), controller=new AbortController();
+            row.className='bg-readout';
+            link.parentNode.append(row);
+            const timeout=setTimeout(()=>controller.abort(),15000);
+            try{
+                const res=await fetch(link.href,{mode:'same-origin',cache:'no-store',signal:controller.signal});
+                if(!res.ok)throw Error('HTTP '+res.status);
+                const doc=document.createElement('template');
+                doc.innerHTML=await res.text();
+                const code=link.textContent.trim();
+                const src=doc.content.querySelector('img[alt="Ảnh '+code+'"]')?.getAttribute('src');
+                if(!src)throw Error(doc.content.querySelector('[name=password]')?'Cần đăng nhập lại':'Không có ảnh trong thẻ '+code);
+                const img=new Image();
+                img.alt=code;
+                img.referrerPolicy='no-referrer';
+                img.src=src;
+                await Promise.race([img.decode().catch(()=>{throw Error('Không đọc được ảnh gốc');}),
+                    new Promise((_,reject)=>controller.signal.onabort=()=>reject(Error('Quá thời gian tải')))]);
+                loaded++;
+                const local=src.startsWith('data:image/');
+                row.textContent=img.naturalWidth+' × '+img.naturalHeight+(local?' · Ảnh lưu':' · Liên kết ngoài');
+                if(local){
+                    if(seen.has(src))row.textContent+=' · Trùng '+seen.get(src);
+                    else seen.set(src,code);
+                }
+                row.prepend(img);
+            }catch(e){
+                row.textContent='Cần kiểm tra · '+(controller.signal.aborted?'Quá thời gian tải':e.message);
+            }finally{
+                clearTimeout(timeout);
+                done++;
+            }
+        }
+        summary.textContent='Mở được '+loaded+'/'+done+' · Ảnh nhúng khác nhau '+seen.size+' · Cần kiểm tra '+(done-loaded);
+        check.disabled=false;
+    };
+})();

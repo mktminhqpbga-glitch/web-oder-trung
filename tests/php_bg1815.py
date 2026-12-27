@@ -111,6 +111,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             u.get_by_role('button',name='Phóng lớn').click()
             assert u.locator('.photo-frame').evaluate('f=>f.scrollWidth>f.clientWidth')
             u.get_by_role('button',name='Vừa khung').click()
+            box=u.locator('.photo-dialog img').bounding_box()
+            x,y=box['x']+box['width']*.7,box['y']+box['height']/2
+            if width==390:
+                dev=u.context.new_cdp_session(u)
+                for event,pt in [('touchStart',x),('touchMove',x-100),('touchEnd',None)]:
+                    dev.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=[dict(x=pt,y=y)] if pt else []))
+                dev.detach()
+            else:
+                u.mouse.move(x,y);u.mouse.down();u.mouse.move(x-100,y,steps=5);u.mouse.up()
+            expect(u.locator('.photo-dialog img')).to_have_attribute('src',refs[0])
+            u.get_by_role('button',name='Ảnh trước').click()
+            expect(u.locator('.photo-dialog img')).to_have_attribute('src',refs[-1])
+            u.locator('.photo-dialog img').evaluate('el=>el.decode()')
             u.screenshot(path=out/f'characters-{width}.png')
         u.get_by_role('button',name='Đóng ảnh').tap()
         import io
