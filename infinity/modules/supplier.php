@@ -119,23 +119,37 @@ function productLabel($p){
 }
 
 // Identify public search results and images only. A mobile link must never confer a price or a purchase grant.
+function listingParameter($query,$name){
+    $id='';
+    foreach(explode('&',$query) as $pair){
+        [$k,$v]=array_pad(explode('=',$pair,2),2,'');
+        $key=urldecode($k);
+        if(str_starts_with($key,$name.'['))return '';
+        if($key!==$name)continue;
+        if($id!==''||!preg_match('/^[0-9]{1,24}$/D',urldecode($v)))return '';
+        $id=urldecode($v);
+    }
+    return $id;
+}
 function listingIdentity($url){
-    if(!is_string($url)||!filter_var($url,FILTER_VALIDATE_URL))return '';
+    if(!is_string($url))return '';
+    $url=str_replace('&amp;','&',trim($url));
+    if(!filter_var($url,FILTER_VALIDATE_URL))return '';
     $parts=parse_url($url);
     if(($parts['scheme']??'')!=='https'||isset($parts['user'])||isset($parts['port']))return '';
     $host=strtolower($parts['host']??'');
     $path=$parts['path']??'';
     if(in_array($host,['detail.1688.com','m.1688.com','m.detail.1688.com','detail.m.1688.com'],true)
-        &&preg_match('~^/offer/([0-9]{1,24})\.html/?$~D',$path,$m))return '1688:'.$m[1];
+        &&preg_match('~^/offer/([0-9]{1,24})\.html?/?$~D',$path,$m))return '1688:'.$m[1];
     if(in_array($host,['detail.1688.com','m.1688.com','detail.m.1688.com','m.detail.1688.com'],true)
-        &&in_array($path,['/offer/offer_detail.htm','/offer/offer_detail.html'],true)
-        &&preg_match_all('~(?:^|&)offerId=([0-9]{1,24})(?=&|$)~D',$parts['query']??'',$ids)===1)
-        return '1688:'.$ids[1][0];
+        &&in_array($path,['/offer/offer_detail.htm','/offer/offer_detail.html','/offer/offer_detail.htm/','/offer/offer_detail.html/'],true)){
+        $id=listingParameter($parts['query']??'','offerId');
+        return $id!==''?'1688:'.$id:'';
+    }
     if(in_array($host,['item.taobao.com','h5.m.taobao.com','detail.tmall.com','detail.m.tmall.com'],true)
         &&in_array($path,['/item.htm','/item.htm/','/awp/core/detail.htm'],true)){
-        parse_str($parts['query']??'',$query);
-        if(is_string($query['id']??null)&&ctype_digit($query['id']))
-            return (str_ends_with($host,'.tmall.com')?'tmall:':'taobao:').$query['id'];
+        $id=listingParameter($parts['query']??'','id');
+        if($id!=='')return (str_ends_with($host,'.tmall.com')?'tmall:':'taobao:').$id;
     }
     return '';
 }
@@ -146,6 +160,8 @@ function quoteImage($meta,$product,$url){
 function bgImageStatus($meta,$product,$url){
     if($src=requestPhoto($meta,null))return [$src,'Ảnh riêng'];
     if(!empty($meta['request_photo']))return ['','Ảnh riêng bị thiếu hoặc hỏng · tải lại đúng BG'];
+    if($product&&!empty(metaRow('cover:'.$product['id'])['src'])&&!requestPhoto([],$product))
+        return ['','Ảnh bìa đã duyệt không còn khả dụng'];
     if($src=requestPhoto([],$product))return [$src,'Sản phẩm #'.(int)$product['id']];
     $key=listingIdentity($url);
     if(!$key)return ['','Thiếu mã tham chiếu'];
@@ -176,7 +192,16 @@ function orderLinePhoto($order,$meta,$key,$title){
     if($bg){
         $state=photoRequest((int)$bg);
         if(!$state||!hash_equals($order['owner'],$state[0]['owner']))return '';
-        return requestPhoto($state[1],null);
+        if(!empty($state[1]['request_photo']))return requestPhoto($state[1],null);
+        // A later replacement quote may point to a different product. Require the original line key.
+        $p=$state[2];
+        if(!$p||internalDisplayItem($p))return '';
+        $prefs=$meta['preferences'][$key]??[];
+        foreach(variants($p) as $v){
+            $expected=cartLineKey($p['id'],$v,(int)$bg,$prefs['model']??'',$prefs['note']??'');
+            if(hash_equals($expected,(string)$key))return quoteImage($state[1],$p,$state[0]['url']);
+        }
+        return '';
     }
     return legacyOrderPhoto($key,$title);
 }

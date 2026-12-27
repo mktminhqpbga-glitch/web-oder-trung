@@ -20,6 +20,11 @@ echo "PASS six supplier descriptions and four URL checks\n";
 foreach([
     'https://detail.1688.com/offer/16.html?spm=x'=>'1688:16',
     'https://m.1688.com/offer/16.html'=>'1688:16',
+    'https://m.1688.com/offer/16.htm'=>'1688:16',
+    'https://m.1688.com/offer/offer_detail.html?spm=x&amp;offerId=16'=>'1688:16',
+    'https://m.1688.com/offer/offer_detail.htm?offerId=16&offerId=17'=>'',
+    'https://item.taobao.com/item.htm?id=1&id=2'=>'',
+    'https://item.taobao.com/item.htm?id=1&id%5B%5D=2'=>'',
     'https://item.taobao.com/item.htm?id=16&spm=x'=>'taobao:16',
     'https://detail.m.tmall.com/item.htm?id=16'=>'tmall:16',
     'https://detail.1688.com.example.org/offer/16.html'=>'',
@@ -31,7 +36,7 @@ foreach([
 }
 if(!sampleBanner('TEST 02')||!sampleTitle('TEST/Balo')||!sampleTitle('TEST')||sampleTitle('Balo đi học')||!sampleBanner('TEST/Balo'))
     throw new RuntimeException('Unexpected sample classification');
-echo "PASS eight item identity cases and five sample classifications\n";
+echo "PASS thirteen item identity cases and five sample classifications\n";
 foreach(['https://via.placeholder.com/150','https://placehold.co/300x200','https://picsum.photos/200','https://img.example.com/placeholder.webp'] as $image){
     if(mediaUrl($image))throw new RuntimeException('Sample image accepted');
 }

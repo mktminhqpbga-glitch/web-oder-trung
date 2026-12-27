@@ -55,7 +55,9 @@ def main():
     }
     for mode in ('json','upgrade'):
         cases['infinity'+mode]=[py,'tests/infinity.py',mode,'php8.4',dest/'140.zip']
-    for key,flags in [('auto',['--auto']),('closing',['--from-1812','--closing'])]:
+    for key,flags in [('legacy',['--from-1816','--auto','--legacy-links']),
+                      ('order_photo',['--from-1816','--repair-order']),
+                      ('auto',['--auto']),('closing',['--from-1812','--closing'])]:
         name='php_distinct_'+key
         cases[name]=[py,'tests/php_distinct189.py',archive,dest/name,*flags]
     for suffix in ('journeys bg1815 visual flow185 clip189 host188 ui184 pilot186 persistence1810 '

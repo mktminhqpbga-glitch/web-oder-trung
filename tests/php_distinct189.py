@@ -17,8 +17,8 @@ def token(html):
 
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
-    latest = "--from-1814" in sys.argv or "--from-1810" in sys.argv or "--from-1812" in sys.argv
-    baseline = "3fde549" if "--from-1814" in sys.argv else "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
+    latest = "--from-1816" in sys.argv or "--from-1814" in sys.argv or "--from-1810" in sys.argv or "--from-1812" in sys.argv
+    baseline = "4254a7c" if "--from-1816" in sys.argv else "3fde549" if "--from-1814" in sys.argv else "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
     old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:
@@ -84,13 +84,35 @@ with tempfile.TemporaryDirectory() as tmp:
                 fields=dict(action='save',id=0,source=source(i),price='1',title=f'Mẫu số {i}',active='on',reviewed='on')
                 upload(product,fields,{'product_file':pics[i]})
             for i in pics:
-                request(u,'?p=links',action='link',url=f'https://m.1688.com/offer/offer_detail.htm?offerId={810000+i}',csrf=guest)
+                mobile=f'https://m.1688.com/offer/offer_detail.htm?offerId={810000+i}'
+                if '--legacy-links' in sys.argv:
+                    mobile=(f'https://m.1688.com/offer/{810000+i}.htm' if i%2 else
+                            f'https://m.1688.com/offer/offer_detail.html?spm=shop&amp;offerId={810000+i}')
+                request(u,'?p=links',action='link',url=mobile,csrf=guest)
+            if '--legacy-links' in sys.argv:
+                assert 'không trùng · 0 / 16' in request(a,inventory)
+                print('PASS reproduced 0/16 on 1.8.16 mobile .htm and HTML-escaped query separators')
             files=[d/'config.php',next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)]
             snapshot=[x.read_bytes() for x in files]
             with zipfile.ZipFile(sys.argv[1]) as z:z.extractall(d)
             assert snapshot==[x.read_bytes() for x in files]
             inv=request(a,inventory,action='scan_images',csrf=csrf)
             assert 'không trùng · 16 / 16' in inv
+            if '--legacy-links' in sys.argv:
+                assert 'Lưu liên kết 16' in inv
+                assert 'Lưu liên kết 0' in request(a,inventory,action='scan_images',csrf=csrf)
+                for phase in ['upgrade','rollback','re-upgrade']:
+                    if phase=='rollback':old.extractall(d)
+                    if phase=='re-upgrade':
+                        with zipfile.ZipFile(sys.argv[1]) as z:z.extractall(d)
+                    assert 'không trùng · 16 / 16' in request(a,inventory)
+                    for i,img in pics.items():
+                        path=f'?p=links&q=BG-{i:02d}'
+                        for who,prefix in [(u,''),(a,'admin/')]:
+                            html=request(who,prefix+path)
+                            assert base64.b64encode(img).decode() in html and 'class="pill quoted"' not in html
+                        assert 'id="quote-' not in request(v,path)
+                    print('PASS',phase,'16/16 distinct including BG-16, 32 exact reads, 16 denials, no price grant')
             with (out/'auto.tsv').open('w') as f:
                 print('BG','offer','SHA256','customer','admin',sep='\t',file=f)
                 for i,img in pics.items():
@@ -98,6 +120,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         page=request(who,prefix+f'?p=links&q=BG-{i:02d}')
                         actual=re.search('src="data:image/webp;base64,([^"]+)"',page)
                         assert actual and base64.b64decode(actual[1])==img,i
+                    assert 'id="quote-' not in request(v,f'?p=links&q=BG-{i:02d}')
                     print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match',sep='\t',file=f)
             print('PASS auto 16/16 distinct local sources, reverse catalog order, mobile offerId, config and JSON unchanged at extraction')
             sys.exit(0)
@@ -115,6 +138,13 @@ with tempfile.TemporaryDirectory() as tmp:
         inv=request(a,inventory)
         assert 'Lưu sản phẩm' in inv and '0 / 16' in inv
         assert 'BG-16' in inv and 'Sản phẩm chưa có ảnh' in inv
+        if '--repair-order' in sys.argv:
+            upload(product,dict(data,id=1),{'product_file':pics[16]})
+            for who,prefix in [(u,''),(a,'admin/')]:
+                assert base64.b64encode(pics[16]).decode() in request(who,prefix+'?p=orders')
+            assert base64.b64encode(pics[16]).decode() not in request(v,'?p=orders')
+            print('PASS BG-16 missing order snapshot recovered from exact original product key for owner and Admin, denied to other')
+            sys.exit(0)
         if mysql:
             assert 'Kho JSON đã lưu' not in inv
             assert sql("SELECT ENGINE FROM information_schema.tables WHERE table_schema='"+db+"' AND table_name='mz_orders'")=='InnoDB'

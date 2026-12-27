@@ -19,7 +19,9 @@ function requestPhoto($meta,$product){
     if(!empty($meta['request_photo']))return usablePhoto($meta['request_photo']);
     if(!$product||internalDisplayItem($product))return '';
     $cover=metaRow('cover:'.$product['id'])['src']??'';
-    $photo=usablePhoto($cover)?:usablePhoto($product['photo']);
+    // An explicit cover replaces the source image, even when its storage object is missing.
+    if($cover!=='')return usablePhoto($cover);
+    $photo=usablePhoto($product['photo']);
     if($photo||$product['active'])return $photo;
     // A private offer may inherit the public catalog photo for the identical source.
     $public=publicProductFor($product['source']);
@@ -55,6 +57,7 @@ function saveRequestImage(){
     check(!$image||$image!==($m['request_photo']??'')||$freight!==($m['freight_cny']??''),'Ảnh đã lưu, không có thay đổi.');
     check($image||$freight!==($m['freight_cny']??''),'Chọn ảnh hoặc cập nhật ship nội địa.');
     if($image){
+        unset($m['matched_photo']);
         $m['request_photo']=$image;
         $m['photo_by']=auditStamp();
     }
@@ -310,13 +313,17 @@ function adminJournal(){
 function scanQuoteImages(){
     global $db;
     $db->beginTransaction();
-    $found=$n=0;$sources=[];
+    $found=$n=0;$sources=[];$candidates=[];
     foreach(linkRows(true,'',false,'',false) as $group){
         foreach($group['rows'] as [$row,$meta]){
             [$src,$reason]=bgImageStatus($meta,$group['quoted']?$group['product']:null,$row['url']);
             $n++;
             if($src){$found++;$sources[$src]=($sources[$src]??0)+1;}
             $id=(int)$row['id'];
+            // Snapshot a unique local catalog match for older readers, never a URL or another BG.
+            if(!$group['quoted']&&empty($meta['rejected_at'])&&empty($meta['zalo_snapshot'])
+                &&str_starts_with($src,'pic:')&&str_starts_with($reason,'Ghép theo '))
+                $candidates[$id]=[$src,$meta,$row['url']];
             $key='bg-audit:'.$id;
             $log=metaRow($key,true);
             $result=$reason.($src?' · '.photoKey($src):'');
@@ -326,8 +333,19 @@ function scanQuoteImages(){
             }
         }
     }
+    $linked=0;
+    foreach($candidates as $id=>[$src,$meta,$url]){
+        if($sources[$src]!==1)continue;
+        $current=metaRow('link:'.$id,true);
+        check($current===$meta,'BG-'.$id.' đã thay đổi. Hãy quét lại.');
+        $meta['request_photo']=$src;
+        $meta['photo_by']=auditStamp().' · Ghép theo '.listingIdentity($url);
+        $meta['matched_photo']=$src;
+        putMeta('link:'.$id,$meta);
+        ++$linked;
+    }
     $single=count(array_filter($sources,fn($count,$src)=>$count===1&&str_starts_with($src,'pic:'),ARRAY_FILTER_USE_BOTH));
-    logAdmin("Đối chiếu ảnh BG · $found / $n · Ảnh lưu không trùng $single / $n");
+    logAdmin("Đối chiếu ảnh BG · $found / $n · Ảnh lưu không trùng $single / $n · Lưu liên kết $linked");
     commitShop();
     $_SESSION['message']="Đã đối chiếu $found / $n BG có nguồn ảnh. Ảnh lưu không trùng $single / $n. Không thay đổi giá.";
     go('/admin/?p=inventory');
@@ -387,6 +405,7 @@ function bgDecision($action){
         $old=$m['bg_fees']??[];
         check($fees!=$old,'Phí đã xác nhận, không có thay đổi.');
         check(!$old||$reason!=='','Nhập lý do chỉnh phí.');
+        $m['fees_revision']=(int)($m['fees_revision']??0)+1;
         $m['bg_fees']=$fees;
         $m['fees_by']=auditStamp();
         $event=($old?'Chỉnh':'Xác nhận').' phí BG-'.$id.' · shop / Trung Việt / giao khách (VND) · '.($old?implode(' / ',$old).' → ':'').implode(' / ',$fees);

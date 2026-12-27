@@ -188,6 +188,9 @@ function sendOffer($id,$pid,$link){
     $m=metaRow('link:'.$id,true);
     check(!empty($m['query'])||source($r['url'])===$link,'Link phải khớp yêu cầu gốc.');
     check(empty($m['rejected_at']),'BG đã từ chối.');
+    if(isset($m['matched_photo'])&&$m['matched_photo']===($m['request_photo']??'')
+        &&(listingIdentity($r['url'])!==listingIdentity($link)||requestPhoto([],$p)!==''))
+        unset($m['request_photo'],$m['photo_by'],$m['matched_photo']);
     $m['offer_source']=$link;
     // Replacing this request also invalidates its previous private price in open carts.
     if(empty($m['contact_only'])&&isset($m['product_id'])&&(int)$m['product_id']!==$pid){

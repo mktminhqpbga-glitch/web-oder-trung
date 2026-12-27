@@ -28,7 +28,7 @@ function orderTools($o,$m){
             echo '<p><strong>'.h(['deposit'=>'Đặt cọc '.$b['deposit'].'%','later'=>'Trả sau','full'=>'Trả đủ 100%'][$mode]).'</strong> · Số tiền dự kiến. Shop không thu tiền tại đây.</p>';
             echo '<p class="payment-breakdown"><span>Đợt đầu '.money($o['due']).'</span> <span>Còn lại theo phương thức đã chọn '.money($o['total']-$o['due']).'</span></p>';
         }elseif($simulation){
-            echo '<p class="payment-breakdown"><span>'.str_replace(' · ','</span> <span>',h(planAmounts($mode,$b,$o['total'],$o['due'],$m['paid']??0))).'</span></p>';
+            echo '<p class="payment-breakdown"><span>'.preg_replace('/ · (?=Đợt đầu |Còn lại theo kế hoạch |Thực thu )/u','</span> <span>',h(planAmounts($mode,$b,$o['total'],$o['due'],$m['paid']??0))).'</span></p>';
             echo '<p>Thanh toán mô phỏng · '.($left===0?'Đã nhận đủ':'Đã ghi nhận').' '.money($received).' · Không thu tiền thật</p>';
         }else{
             echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($received?'Đã nhận một phần':'Chưa thu')).($simulation?' · Thanh toán mô phỏng, không thu tiền thật':' · Dữ liệu cũ, chưa xác minh').'</p>';
