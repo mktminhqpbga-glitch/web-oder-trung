@@ -136,13 +136,23 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             expect(u.locator('.request')).to_contain_text('BG-'+code)
             snap(u,'waiting','.request')
             visit(admin,'admin/?p=products&request='+code)
+            for key,value in dict(title='Túi vải đặt riêng',price='20',freight='2.50 CNY',moq='2',variants='Ngắn,Dài').items():
+                admin.fill('#product-editor [name='+key+']',value)
+            admin.locator('.review-sheet summary').click()
+            expect(admin.locator('.review-content')).to_contain_text('2.50 CNY')
+            snap(admin,'preview-before','.review-sheet')
             save('Túi vải đặt riêng','20',photos[0],request=code,source=source,shop='Mây',origin='Quảng Châu',
-                moq='2',variants='Ngắn,Dài',hours='24',send_offer='1')
+                moq='2',variants='Ngắn,Dài',hours='24',send_offer='1',freight='2.50 CNY')
             visit(u,'?p=links&q=BG-0'+code)
             expect(u.locator('.quoted')).to_be_visible()
+            amounts=u.locator('.quote-estimate dd')
+            expect(amounts).to_have_text(['140.000 ₫','7.000 ₫','0 ₫','0 ₫','147.000 ₫'])
             snap(u,'offer','.request')
             visit(admin,'admin/?p=products&id='+str(index+2))
             expect(admin.locator('.source-panel a')).to_have_attribute('href',source)
+            admin.locator('.review-sheet summary').click()
+            expect(admin.locator('.review-content')).to_contain_text('Túi vải đặt riêng')
+            snap(admin,'preview-after','.review-sheet')
             snap(admin,'source','.source-panel')
             with admin.expect_navigation():admin.get_by_role('button',name='Xác nhận shop',exact=True).click()
             expect(admin.locator('main')).to_contain_text('Đã xác nhận shop')
@@ -160,6 +170,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 submit(u,'[name=confirm_order]')
                 order=u.locator('.order h2 a').first.inner_text()
                 assert meta('order:'+order)['paid']==0
+                expect(u.locator('.actual-paid strong').first).to_have_text('0 ₫')
                 snap(u,'receipt-'+mode)
                 print('PASS',w,mode,now,later,'paid=0',flush=True)
             path='?p=orders&code='+order
@@ -198,6 +209,32 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                     with admin.expect_navigation():admin.get_by_role('button',name='Xác nhận',exact=True).click()
             assert meta('order:'+order)['paid']==0
             print('PASS',w,'ship, fees, chat notification, cancel/reject/restore and six stages',flush=True)
+            u.close()
+        # Two files from the existing catalog, only in this isolated gallery test.
+        visit(admin,'admin/?p=products')
+        save('Bộ ảnh danh mục','20',photos[0],product_file=dict(name='original.webp',mimeType='image/webp',buffer=photos[1]))
+        save('Ảnh đơn','20',photos[0],product_file=dict(name='original.webp',mimeType='image/webp',buffer=photos[0]))
+        for w in (1366,390):
+            u=b.new_page(viewport=dict(width=w,height=844),has_touch=True,is_mobile=w==390)
+            visit(u,'?p=detail&id=4')
+            u.locator('.zoom-photo').tap()
+            img=u.locator('.photo-frame img')
+            def check_photo(data):
+                expect(img).to_be_visible()
+                assert base64.b64decode(img.get_attribute('src').split(',')[1])==data
+                assert img.evaluate("e=>e.naturalWidth>0&&getComputedStyle(e).objectFit==='contain'")
+            check_photo(photos[0])
+            u.get_by_role('button',name='Ảnh chi tiết',exact=True).tap()
+            check_photo(photos[1])
+            snap(u,'detail-photo')
+            u.get_by_role('button',name='Phóng lớn',exact=True).tap()
+            assert img.evaluate('e=>e.clientWidth>e.parentNode.clientWidth')
+            u.get_by_role('button',name='Ảnh bìa',exact=True).tap()
+            check_photo(photos[0])
+            visit(u,'?p=detail&id=5')
+            u.locator('.zoom-photo').tap()
+            expect(u.get_by_role('button',name='Ảnh chi tiết',exact=True)).to_have_count(0)
+            print('PASS',w,'cover, secondary bytes, zoom, deduplication',flush=True)
             u.close()
     finally:
         srv.terminate()

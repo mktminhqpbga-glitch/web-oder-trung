@@ -1305,3 +1305,20 @@ body .progress [aria-current=step]{font-weight:750;text-decoration:underline;tex
  .cart-edit form:has(select){grid-template-columns:minmax(0,1fr) 6rem}
  .cart-edit form:has(select) button{grid-column:1/-1}
 }
+
+/* Quote and product review */
+.quote-estimate,.review-sheet,.actual-paid{background:#f7f7f7;color:#222;border:1px solid #ddd;border-radius:14px;padding:16px;margin-block:14px;min-width:0;overflow-wrap:anywhere}
+.review-sheet summary{display:flex;align-items:center;min-height:46px;font-weight:700;cursor:pointer}
+.review-sheet summary::after{content:"+";margin-left:auto}
+.review-sheet[open] summary::after{content:"−"}
+.review-content .bill,.quote-estimate .bill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:16px}
+.review-content .bill dd,.quote-estimate .bill dd{white-space:normal;overflow-wrap:anywhere;margin:0;text-align:right}
+.quote-estimate .bill :nth-last-child(-n+2){border-top:1px solid #ccc;padding-top:12px;font-weight:750}
+.quote-estimate small{font-size:14px;color:#484848}
+.photo-dialog>div:first-child{display:flex;gap:6px;flex-wrap:wrap}
+.photo-dialog>div:first-child button{min-height:44px;padding:8px 10px;font-size:15px;flex:auto}
+.photo-dialog .photo-frame{overflow:auto;max-height:70dvh;overscroll-behavior:contain}
+.photo-dialog .photo-frame img{width:100%;max-height:69dvh;height:auto;object-fit:contain}
+.photo-dialog .enlarged img{width:200%;max-width:none;max-height:none}
+.photo-dialog img[hidden]{display:none}
+.photo-dialog [role=status]{display:block;text-align:center;margin:6px}

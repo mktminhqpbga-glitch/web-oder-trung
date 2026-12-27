@@ -647,7 +647,48 @@ document.querySelectorAll('.zoom-photo').forEach(link=>{
         close.onclick=()=>modal.close();
         modal.onclose=()=>modal.remove();
         modal.className='photo-dialog';
-        modal.append(close,link.querySelector('img').cloneNode());
+        modal.setAttribute('aria-label','Ảnh sản phẩm');
+        const controls=document.createElement('div');
+        const frame=document.createElement('div');
+        frame.className='photo-frame';
+        frame.tabIndex=0;
+        const photo=link.querySelector('img').cloneNode();
+        const status=document.createElement('span');
+        status.setAttribute('role','status');
+        const control=(label,action)=>{
+            const b=document.createElement('button');
+            b.type='button';
+            b.textContent=label;
+            b.onclick=action;
+            controls.append(b);
+            return b;
+        };
+        const zoom=control('Phóng lớn',()=>{
+            const enlarged=frame.classList.toggle('enlarged');
+            zoom.textContent=enlarged?'Vừa khung':'Phóng lớn';
+            frame.scrollTo(0,0);
+        });
+        if(link.dataset.detailSrc){
+            const cover=photo.src;
+            const swap=control('Ảnh chi tiết',()=>{
+                const detail=photo.src===cover;
+                photo.hidden=false;
+                zoom.disabled=false;
+                status.textContent=detail?'2 / 2':'1 / 2';
+                photo.src=detail?link.dataset.detailSrc:cover;
+                swap.textContent=detail?'Ảnh bìa':'Ảnh chi tiết';
+                if(frame.classList.contains('enlarged'))zoom.click();
+            });
+            status.textContent='1 / 2';
+        }
+        photo.onerror=()=>{
+            photo.hidden=true;
+            zoom.disabled=true;
+            status.textContent='Ảnh không tải được.';
+        };
+        frame.append(photo);
+        controls.append(close);
+        modal.append(controls,status,frame);
         document.body.append(modal);
         modal.showModal();
     };
@@ -672,4 +713,30 @@ document.querySelectorAll('.ops select[name="op"]').forEach(select => {
     const showHint = () => { note.textContent = guidance[select.value] || select.selectedOptions[0].textContent; };
     select.addEventListener('change', showHint);
     showHint();
+});
+
+// Read the draft only. No submit, no external URL requests, no price recalculation.
+document.querySelectorAll('.review-sheet').forEach(sheet=>{
+    const form=sheet.closest('form');
+    const content=sheet.querySelector('.review-content');
+    const render=()=>{
+        if(!sheet.open)return;
+        const fields=form.elements;
+        const list=document.createElement('dl');
+        list.className='bill';
+        for(const [key,label] of Object.entries({
+            title:'Tên',price:'Giá CNY',variants:'Phân loại',moq:'MOQ',shop:'Shop',
+            origin:'Nơi gửi',freight:'Ship nội địa tham khảo',hours:'Thời hạn (giờ)',description:'Mô tả'
+        })){
+            if(!fields[key])continue;
+            const term=document.createElement('dt'),value=document.createElement('dd');
+            term.textContent=label;
+            value.textContent=fields[key].value.trim()||'Chưa nhập';
+            list.append(term,value);
+        }
+        content.replaceChildren(list);
+    };
+    sheet.addEventListener('toggle',render);
+    form.addEventListener('input',render);
+    form.addEventListener('change',render);
 });

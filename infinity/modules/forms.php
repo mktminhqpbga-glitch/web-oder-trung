@@ -7,7 +7,7 @@ function checkoutPlans($total,$deposit,$bill,$blocked=false){
     echo '<label>Phương thức thanh toán<select name="plan" size="3" aria-describedby="plan-help">';
     foreach(['later'=>'Trả sau khi nhận','deposit'=>'Đặt cọc '.$bill['deposit'].'%','full'=>'Trả đủ 100%'] as $k=>$label)
         echo '<option value="'.$k.'" '.(submitted('plan','later')===$k?'selected':'').'>'.$label.'</option>';
-    echo '</select></label><small id="plan-help">Chọn một phương thức để xem số tiền dự kiến. Chỉ tạo đơn khi bấm Chốt đơn.</small>';
+    echo '</select></label><small id="plan-help">Chọn một phương thức để xem số tiền dự kiến. Chỉ tạo đơn khi bấm Chốt đơn. Thanh toán mô phỏng · Đã thu thực tế 0 ₫.</small>';
     foreach(['later','deposit','full'] as $k){
         $now=dueNow($k,$total,$deposit);
         echo '<div class="plan-breakdown" aria-live="polite" data-plan="'.$k.'"><strong>'.h(planText($k,$bill)).'</strong><div>Đợt đầu dự kiến '.money($now).'</div><div>Còn lại khi nhận '.money($total-$now).'</div><small>Phí vận chuyển có thể thay đổi sau xác nhận.</small></div>';
@@ -29,8 +29,9 @@ function orderTools($o,$m){
             echo '<p>Đợt đầu '.money($o['due']).' · Còn lại theo phương thức đã chọn '.money($o['total']-$o['due']).'</p>';
         }else{
             echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($received?'Đã nhận một phần':'Chưa thu')).($simulation?' · Thanh toán mô phỏng, không thu tiền thật':' · Dữ liệu cũ, chưa xác minh').'</p>';
-            echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($received).' · Dư nợ '.money($left).'</p>';
+            echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận'.($simulation?' mô phỏng':'').' '.money($received).' · Còn lại'.($simulation?' mô phỏng':'').' '.money($left).'</p>';
         }
+        if($simulation)echo '<p class="actual-paid">Đã thu thực tế <strong>'.money($m['paid']??0).'</strong> · Thanh toán mô phỏng</p>';
         echo '<details class="payment" '.(queryText('code')?'open':'').'><summary>Chi tiết tiền và hướng dẫn</summary>';
         billView($b,$o['total']);
         $now=(!$admin&&$simulation)?$o['due']:max(0,$o['due']-$received);
@@ -64,8 +65,14 @@ function orderTools($o,$m){
     }
     field('memo','Ghi chú hoặc tin gửi khách','', 'text',false);
     echo '<button>Áp dụng thao tác</button></form>';
-    foreach(array_reverse($m['audit']??[]) as [$by,$label,$memo,$stage,$sum,$paid])
-        echo '<p>'.h("$by · $label · $memo · Bước $stage · Tổng $sum · Thu $paid").'</p>';
+    if(isset($mode))echo '<h3>Lịch sử · '.h(planText($mode,$b)).'</h3>';
+    foreach(array_reverse($m['audit']??[]) as [$by,$label,$memo,$stage,$sum,$paid]){
+        echo '<p class="audit-entry"><strong>'.h($label).'</strong> · '.h($by);
+        if($memo!=='')echo '<br>Ghi chú · '.h($memo);
+        echo '<br>Bước '.((int)$stage+1).' · Tổng '.money($sum);
+        if($paid!==null)echo '<br>'.(!empty($simulation)?'Ghi nhận mô phỏng':'Ghi nhận cũ').' · '.money($paid);
+        echo '</p>';
+    }
     echo '<a class="btn" href="/admin/?p=orders&amp;code='.h($code).'">Mở bản in</a> <button type="button" class="print">In / lưu PDF</button> <button type="button" class="export">Xuất TXT</button></details>';
 }
 function accountPage(){
@@ -108,6 +115,18 @@ function freightNote($info,$meta=[]){
     }
     if(preg_match('/^(?:[0-9]+(?:[.,][0-9]+)?(?:\s*(?:CNY|RMB|元|¥))?|Miễn phí)$/iuD',$raw))$text='Đã xác nhận · '.$text;
     echo '<p class="cn-freight">Ship nội địa Trung Quốc · <b>'.$text.'</b><small>Tham khảo, chưa cộng vào tổng đơn.</small></p>';
+}
+// Display the existing per-unit price and per-order delivery charges for one BG.
+function quoteEstimate($p,$meta,$settings){
+    $qty=max(minimumQty($p),(int)($meta['qty']??1));
+    $unit=price($p,$settings);
+    $base=intdiv($p['fen']*$settings['rate']+50,100);
+    $total=$qty*$unit+$settings['china']+$settings['local_fee'];
+    echo '<section class="quote-estimate"><strong>Tạm tính riêng · '.$qty.' sản phẩm</strong><dl class="bill">';
+    foreach(['Tiền hàng'=>$base*$qty,'Phí dịch vụ '.$settings['fee'].'%'=>($unit-$base)*$qty,
+             'Ship Trung → Việt'=>$settings['china'],'Ship kho → khách'=>$settings['local_fee'],'Tổng dự kiến'=>$total] as $label=>$value)
+        echo '<dt>'.h($label).'</dt><dd>'.money($value).'</dd>';
+    echo '</dl><small>Ship nội địa Trung Quốc chỉ để tham khảo. Phí hai chặng tính một lần cho cả đơn, có thể đổi khi xác nhận.</small></section>';
 }
 function quoteFacts($p,$meta=[],$showSource=true){
     $info=productFacts($p);

@@ -145,7 +145,7 @@ if($admin&&$updates){
         echo '<p>Gửi báo giá tạo bản riêng cho khách sau khi xác minh nguồn. Đăng bán chỉ áp dụng khi lưu sản phẩm. Chỉ lưu nháp sẽ không gửi cho khách.</p>';
     }
     field('variants','Mẫu, cách nhau bằng dấu phẩy',$p['variants']??'','text',false);
-    echo '<label>Mô tả<textarea name="description">'.h(submitted('description',$info['description']??'')).'</textarea></label><label><input type="checkbox" name="reviewed"> Đã kiểm tra nguồn, mẫu và giá (bắt buộc khi đăng sản phẩm có link)</label><label><input type="checkbox" name="active" '.(($p['active']??1)?'checked':'').'> Đăng bán</label><button>Lưu sản phẩm</button>'.($req?'<button name="send_offer" value="1">Gửi báo giá BG-'.$req.'</button>':'').'</form></article><div id="product-list"><a class="btn" href="/admin/?p=products#product-editor">+ Thêm mới</a>';
+    echo '<label>Mô tả<textarea name="description">'.h(submitted('description',$info['description']??'')).'</textarea></label><label><input type="checkbox" name="reviewed"> Đã kiểm tra nguồn, mẫu và giá (bắt buộc khi đăng sản phẩm có link)</label><label><input type="checkbox" name="active" '.(($p['active']??1)?'checked':'').'> Đăng bán</label><details class="review-sheet"><summary>Xem trước '.($req?'báo giá BG-'.$req:'sản phẩm').'</summary><div class="review-content"></div><p>Đối chiếu giá CNY, mẫu và vận chuyển trước khi lưu. Khách chỉ thấy báo giá khi bạn gửi.</p></details><button>Lưu sản phẩm</button>'.($req?'<button name="send_offer" value="1">Gửi báo giá BG-'.$req.'</button>':'').'</form></article><div id="product-list"><a class="btn" href="/admin/?p=products#product-editor">+ Thêm mới</a>';
     $q=queryText('q');$status=queryText('status');
     echo '<form class="search"><input type="hidden" name="p" value="products"><input type="search" name="q" value="'.h($q).'" aria-label="Tên cần tìm" placeholder="Tên sản phẩm"><select name="status" aria-label="Trạng thái">';
     foreach([''=>'Tất cả','1'=>'Đang bán','0'=>'Nháp'] as $k=>$t)echo '<option value="'.$k.'" '.((string)$k===$status?'selected':'').'>'.$t.'</option>';
@@ -231,6 +231,7 @@ if($admin&&$updates){
         if($admin)echo '<span>'.count($r['rows']).' khách</span>';
         foreach($r['rows'] as [$row,$meta]){
             requestInfo($row,$meta,$admin);
+            if($r['quoted']&&$p)quoteEstimate($p,$meta,$settings);
             if($admin){
                 $src=quoteImage($meta,$r['quoted']?$p:null,$row['url']);
                 if($src)photoThumb($src,'Ảnh BG-'.$row['id'],alternatePhoto($src,$p['photo']??''));
@@ -271,9 +272,25 @@ if($admin&&$updates){
     echo '<h1>Chat hỗ trợ</h1>';
     if(!$admin){form('message');field('body','Tin nhắn','');echo '<button>Gửi</button></form>';}
     echo '<a href="?p=chat">Làm mới</a>';
+    $chatOrders=[];
     foreach(sql('SELECT * FROM mz_messages '.($admin?'':'WHERE owner=?').' ORDER BY id DESC LIMIT 100',$admin?[]:[$owner]) as $m){
         if(!$admin&&str_starts_with($m['body'],'Zalo mô phỏng · '))$m['body']='Đã lưu yêu cầu liên hệ tại shop.';
         echo '<article><small>'.($m['staff']?'Shop':'Khách').' · '.h(vietnamTime($m['created'])).'</small><p>'.h(shopText($m['body'],'Nội dung cần dịch')).'</p>';
+        if($m['staff']&&preg_match('/^(MZ[A-F0-9]{16}) · /D',$m['body'],$match)){
+            $ref=$match[1];
+            if(!isset($chatOrders[$ref])){
+                $linked=sql('SELECT owner FROM mz_orders WHERE code=?',[$ref])->fetch();
+                $chatOrders[$ref]=$linked?[$linked['owner'],metaRow('order:'.$ref)]:[];
+            }
+            if(($chatOrders[$ref][0]??null)===$m['owner']){
+                $receipt=$chatOrders[$ref][1];
+                $method=$receipt['payment_method']??'';
+                if(in_array($method,['full','later','deposit'],true)&&isset($receipt['bill'])){
+                    echo '<a class="link-action" href="?p=orders&amp;code='.$ref.'">'.h(planText($method,$receipt['bill'])).' · Xem đơn →</a>';
+                    if(($receipt['payment_mode']??'')==='simulation')echo '<small>Thanh toán mô phỏng · Đã thu thực tế '.money($receipt['paid']??0).'</small>';
+                }
+            }
+        }
         if($admin&&!$m['staff']){form('message');hidden('owner',$m['owner']);field('body','Trả lời');echo '<button>Gửi</button></form>';}
         echo '</article>';
     }
@@ -375,9 +392,12 @@ if($admin&&$updates){
             $quoteMeta=$state[1];
         }
     }
+    $detailUpload=str_starts_with($p['photo']??'','pic:')?usablePhoto($p['photo']):'';
     $p['photo']=detailPhoto($p,$quoteMeta);
+    $extraPhoto=$detailUpload&&$detailUpload!==$p['photo']&&empty($quoteMeta['request_photo'])
+        ?' data-detail-src="'.imageAttr(productImage($detailUpload)).'"':'';
     echo '<div class="split detail'.(!$p['photo']?' no-photo':'').'">';
-    if($p['photo'])echo '<button type="button" class="zoom-photo"><img src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh</button>';
+    if($p['photo'])echo '<button type="button" class="zoom-photo"'.$extraPhoto.'><img src="'.imageAttr(productImage($p['photo'])).'" alt="'.h(productLabel($p)).'">Phóng to ảnh'.($extraPhoto?' · Xem 2 ảnh':'').'</button>';
     echo '<div class="purchase"><a class="back-catalog" href="/?p=shop#shop">← Sản phẩm</a><h1>'.h(productLabel($p)).'</h1>';
     echo '<div class="price-panel"><h2>'.money(price($p,$settings)).'</h2>';
     priceNote($p);
