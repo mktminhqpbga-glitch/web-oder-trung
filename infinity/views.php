@@ -352,7 +352,7 @@ if($admin&&$updates){
                 echo 'Mặt hàng đã ngừng hiển thị × '.$qty.' · '.money($amount).'</div>';
                 continue;
             }
-            photoThumb(orderLinePhoto($o,$m,$key,$title),'Ảnh món hàng',$m['alternates'][$key]??'');
+            photoThumb(orderLinePhoto($o,$m,$key,$title),'Ảnh món hàng');
             echo '<span>'.h(shopText($title,'Sản phẩm')).h(linePreferences($m['preferences'][$key]??[])).' × '.$qty.'</span>'.money($amount).'</div>';
         }
         echo '</div><div><b>Tổng '.money($o['total']).'</b></div></div>';

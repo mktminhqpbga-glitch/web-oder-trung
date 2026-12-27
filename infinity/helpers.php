@@ -34,7 +34,7 @@ function cartLineKey($id,$variant,$bg,$model,$note){
     return hash('sha256',$id.':'.$variant.($bg?'|bg='.$bg:'').($model!==''||$note!==''?serialize([$model,$note]):''));
 }
 function basket($lock=false){
-    $options=[];$fees=[];$unquoted=false;
+    $options=[];$fees=[];$feeVersions=[];$unquoted=false;
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
     $base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
@@ -59,10 +59,13 @@ function basket($lock=false){
             if($state&&hash_equals($GLOBALS['owner'],$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$id)$meta=$state[1];
             elseif($lock)check(false,'Mã báo giá không còn khớp. Bỏ món cũ và chọn lại.');
         }
-        if(isset($meta['bg_fees']))$fees[$line[3]]=$meta['bg_fees'];
+        if(isset($meta['bg_fees'])){
+            $fees[$line[3]]=$meta['bg_fees'];
+            $feeVersions[$line[3]]=(int)($meta['fees_revision']??0);
+        }
         else $unquoted=true;
         $images[$k]=$valid?requestPhoto($meta,$p):'';
-        $alternates[$k]=alternatePhoto($images[$k],$p['photo']??'');
+        $alternates[$k]=''; // Never send a hidden source as a browser fallback.
         $photos[$k]=productImage($images[$k]);
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
@@ -71,6 +74,8 @@ function basket($lock=false){
         $s['shop_fee']=array_sum(array_column($fees,'shop_fee'));
         foreach(['china','local_fee'] as $part)$s[$part]=array_sum(array_column($fees,$part))+($unquoted?$s[$part]:0);
         $s['fees_by_bg']=$fees;
+        // Include the revision in the locked checkout digest even if amounts were changed back.
+        $s['fee_versions']=$feeVersions;
         $s['all_fees_confirmed']=!$unquoted;
     }
     $total=$sum+$s['china']+$s['local_fee']+($s['shop_fee']??0);
@@ -83,8 +88,8 @@ function listing($p,$bg=0,$catalog=false){
     global $settings,$admin;
     echo '<div class="product"><a class="card" href="/?p=detail&amp;id='.$p['id'].($bg?'&amp;bg='.(int)$bg:'').'">';
     $cover=($catalog||!$bg)?metaRow('cover:'.$p['id']):[];
-    $photo=usablePhoto($cover['src']??'')?:usablePhoto($p['photo']);
-    $fallback=!empty($cover['src'])?'':imageFallback(alternatePhoto($photo,$p['original_photo']??$p['photo']));
+    $photo=usablePhoto(($cover['src']??'')?:$p['photo']);
+    $fallback='';
     if($catalog)echo '<span class="tile-media crop-'.h($cover['position']??'center').'">';
     if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
     else productPlaceholder();
