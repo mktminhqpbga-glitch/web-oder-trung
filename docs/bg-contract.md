@@ -1,0 +1,8 @@
+# Điểm nối luồng sau 1.8.14
+
+Quang phụ trách PHP và kiểm thử, Đinh giữ CSS. Form POST /admin/?p=links dùng csrf, request (số BG), revision = photoRevision(photoRequest(id)), action và memo (lý do nội bộ). Hàm bgControls($id) đặt trong mỗi dòng Admin, bgSummary($meta,$product) dùng ở kết quả khách và Admin.
+
+- reject_bg cần memo, chỉ từ chối yêu cầu riêng, không hủy đơn. meta link:<id> có rejected_at. Gửi lại yêu cầu tạo mã mới.
+- confirm_bg_fees dùng shop_fee (phí shop riêng ngoài dịch vụ), china và local_fee, đều là số nguyên VND không âm. Lưu bg_fees, tính mỗi BG một lần, thay hai khoản ship mặc định, không cộng freight_cny tham khảo. Đổi phí cần lý do. Giữ confirm_shop và confirm_shipping hiện hữu.
+- Ảnh chi tiết bổ sung dùng gallery_1 đến gallery_4 (file tùy chọn), gallery:<id> lưu theo thứ tự. Bìa hiện tại vẫn đứng đầu. Không tự xuất bản ảnh nguồn bị che bởi bìa sạch.
+- paid là thực thu. simulated_paid là mô phỏng riêng. full có đợt đầu bằng tổng và còn lại theo kế hoạch bằng 0.
