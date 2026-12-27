@@ -71,6 +71,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             with admin.expect_navigation():admin.get_by_role('button',name='Xác nhận',exact=True).click()
             assert admin.locator('.order').count()==1,kind
             expect(admin.locator('main>[role=status]')).to_contain_text('Đã cập nhật')
+        if '--bg' in sys.argv:
+            from php_bg_ui import exercise
+            exercise(admin,b,photos,save,visit,snap,submit,expect)
+            sys.exit(0)
         # Isolated catalog example from this repo. Never submit a request to the supplier.
         save('Túi vải quai dài','20',photos[0],source='https://detail.1688.com/offer/78000.html',
              shop='Mây',origin='Quảng Châu',moq='2',variants='Ngắn,Dài')

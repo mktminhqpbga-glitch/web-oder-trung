@@ -429,5 +429,5 @@ function bgSummary($m,$p){
     foreach(['Tiền hàng'=>$base,'Dịch vụ '.$settings['fee'].'%'=>$goods-$base,'Phí shop'=>$shop,
              'Ship Trung → Việt'=>$cn,'Giao khách'=>$local,'Tổng dự kiến'=>$goods+$shop+$cn+$local] as $label=>$value)
         echo '<dt>'.h($label).'</dt><dd>'.money($value).'</dd>';
-    echo '</dl><small>Phí shop và vận chuyển tính một lần cho mỗi mã đã xác nhận. Ship nội địa Trung Quốc chỉ để tham khảo.</small></section>';
+    echo '</dl><small>Phí shop và vận chuyển tính một lần cho mỗi mã đã xác nhận. Đổi số lượng, vui lòng xem lại tổng trong giỏ.</small></section>';
 }

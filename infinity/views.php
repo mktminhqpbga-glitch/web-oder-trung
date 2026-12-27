@@ -399,7 +399,7 @@ if($admin&&$updates){
     echo '</div>';
     echo '<div class="purchase"><a class="back-catalog" href="/?p=shop#shop">← Sản phẩm</a><h1>'.h(productLabel($p)).'</h1>';
     echo '<div class="price-panel"><h2>'.money(price($p,$settings)).'</h2>';
-    priceNote($p);
+    if($bg)quoteUnitNote($p);else priceNote($p);
     echo '</div>';
     if($bg)bgSummary($quoteMeta,$p);
     if($quoteMeta)echo '<a class="link-action" href="/?p=links&amp;q=BG-'.$bg.'">BG-'.$bg.'</a>';

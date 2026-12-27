@@ -95,7 +95,7 @@ function listing($p,$bg=0,$catalog=false){
     }
     echo '<h3>'.h(productLabel($p)).'</h3><b>'.money(price($p,$settings)).'</b>';
     if($catalog&&($min=minimumQty($p))>1)echo '<small class="card-moq">MOQ tối thiểu '.$min.'</small>';
-    if(!$catalog)priceNote($p);
+    if(!$catalog){if($bg)quoteUnitNote($p);else priceNote($p);}
     echo '</a>';
     if(!$admin){
         echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(productLabel($p)).'"><span>'.($catalog?'Chọn mua':'+').'</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(productLabel($p)).'</b><button type="button" aria-label="Đóng">×</button></div>';

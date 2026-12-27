@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         pics=[base64.b64decode(x) for x in re.findall(r"'https://[^']+':'data:image/webp;base64,([^']+)'",raw)]
         # A transport-only fixture. No catalog identity or external product is inferred.
         fixture=b.new_page()
-        fixture.set_content('<div style="font:36px serif">产品说明 · 尺寸</div>')
+        fixture.set_content('<div style="width:max-content;font:36px serif">产品说明 · 尺寸</div>')
         chinese=fixture.locator('div').screenshot()
         fixture.close()
         link='https://detail.1688.com/offer/891001.html'
@@ -105,6 +105,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             img.evaluate('el=>el.decode()')
         u.locator('[data-gallery="3"]').tap()
         expect(u.locator('.photo-dialog img')).to_have_attribute('src',refs[-1])
+        for width in (1366,390):
+            u.set_viewport_size(dict(width=width,height=844))
+            assert u.locator('.photo-dialog img').evaluate('i=>i.naturalWidth>0 && getComputedStyle(i).objectFit==="contain" && i.clientWidth<=innerWidth')
+            u.get_by_role('button',name='Phóng lớn').click()
+            assert u.locator('.photo-frame').evaluate('f=>f.scrollWidth>f.clientWidth')
+            u.get_by_role('button',name='Vừa khung').click()
+            u.screenshot(path=out/f'characters-{width}.png')
         u.get_by_role('button',name='Đóng ảnh').tap()
         import io
         with zipfile.ZipFile(io.BytesIO(subprocess.check_output(['git','show','3fde549:MooZ-InfinityFree.zip']))) as old:

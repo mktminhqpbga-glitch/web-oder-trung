@@ -1341,3 +1341,4 @@ body .progress [aria-current=step]{font-weight:750;text-decoration:underline;tex
 .store .product-gallery .zoom-photo[data-gallery] img{height:clamp(110px,26vw,210px);object-fit:contain;border-radius:0}
 .photo-dialog>div:first-child:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
 @media(max-width:600px){.photo-dialog .photo-frame{max-height:60dvh}.photo-dialog .photo-frame:not(.enlarged) img{max-height:60dvh}}
+body :is(button,a,summary,select){-webkit-tap-highlight-color:rgba(0,0,0,.12)}

@@ -58,13 +58,14 @@ def main():
     for key,flags in [('auto',['--auto']),('closing',['--from-1812','--closing'])]:
         name='php_distinct_'+key
         cases[name]=[py,'tests/php_distinct189.py',archive,dest/name,*flags]
-    for suffix in ('journeys visual flow185 clip189 host188 ui184 pilot186 persistence1810 '
+    for suffix in ('journeys bg1815 visual flow185 clip189 host188 ui184 pilot186 persistence1810 '
                    'workflow1811 release181 release180 upgrade185 commerce1810 distinct189 '
                    'banner187 release183 header touch release170 release171 release172 '
                    'release173 release174 release176 cards175 sections175 logo182 boundaries186').split():
         name='php_'+suffix
         cases[name]=[py,'tests/'+name+'.py',archive,dest/name,ref]
 
+    cases['php_bg_ui']=[py,'tests/php_journeys.py',archive,dest/'php_bg_ui',ref,'--bg']
     def run(name):
         out=dest/name
         out.mkdir(exist_ok=True)

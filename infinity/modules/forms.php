@@ -251,3 +251,8 @@ function requestInfo($r,$m,$admin){
     }
     echo '</details>';
 }
+
+function quoteUnitNote($p){
+    global $settings;
+    echo '<span class="price-note">Đơn giá mỗi sản phẩm · '.number_format($p['fen']/100,2,',','.').' CNY · Đã gồm phí '.$settings['fee'].'%</span>';
+}
