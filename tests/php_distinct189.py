@@ -122,6 +122,26 @@ with tempfile.TemporaryDirectory() as tmp:
                         assert actual and base64.b64decode(actual[1])==img,i
                     assert 'id="quote-' not in request(v,f'?p=links&q=BG-{i:02d}')
                     print(f'BG-{i:02d}',810000+i,hashlib.sha256(img).hexdigest(),'match','match',sep='\t',file=f)
+            if '--legacy-links' in sys.argv:
+                from playwright.sync_api import sync_playwright
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+                    for who,prefix,role in [(u,'','buyer'),(a,'admin/','admin')]:
+                        jar=next(h.cookiejar for h in who.handlers if isinstance(h,HTTPCookieProcessor))
+                        for width in (1366,390):
+                            page=browser.new_page(viewport=dict(width=width,height=844),has_touch=width==390)
+                            page.context.add_cookies([dict(name=c.name,value=c.value,url=base) for c in jar])
+                            for code,original in pics.items():
+                                page.goto(base+prefix+f'?p=links&q=BG-{code:02d}')
+                                img=page.locator(f'img[alt="Ảnh BG-{code}"]').first
+                                img.scroll_into_view_if_needed(timeout=5000)
+                                img.evaluate('i=>i.decode()')
+                                assert base64.b64decode(img.get_attribute('src').split(',')[1])==original
+                                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                                if code==16:page.screenshot(path=out/f'legacy-{role}-{width}.png',full_page=True)
+                            page.context.close()
+                            print('PASS decoded 16 exact legacy images',role,width)
+                    browser.close()
             print('PASS auto 16/16 distinct local sources, reverse catalog order, mobile offerId, config and JSON unchanged at extraction')
             sys.exit(0)
         for i in pics:
