@@ -1,4 +1,8 @@
-# MooZ PHP 1.8.16 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.17 · JSON, SQLite hoặc MySQL
+
+## 1.8.17 · Ảnh báo giá và phiên bản phí
+
+Sao lưu dữ liệu và cấu hình. Sau cập nhật, mở Admin → Kiểm kê → Đối chiếu ảnh, dịch và ship theo mã BG. Chọn Đối chiếu và ghi nhật ký BG. Kiểm tra từng mã và số ảnh lưu không trùng. Nếu nguồn chưa có ảnh, mã không rõ hoặc ảnh trùng, tải tệp đúng cho từng BG. Không dùng ảnh thay thế. Với JSON gần đầy, kiểm tra dung lượng trước khi quét. Sau khi sửa phí, khách cần mở lại giỏ để kiểm tra và chốt. [Xem kiểm thử](evidence/php-1817/report.md).
 
 ## 1.8.16 · Đọc báo giá và đối chiếu đơn
 

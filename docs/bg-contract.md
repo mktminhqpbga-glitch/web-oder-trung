@@ -14,3 +14,9 @@ Nhánh interface/quotes-1816 đang thử CSS và giao diện. Quang cứ triển
 ## Sau 1.8.16
 
 Quang lấy số 1.8.17 cho logic. Đinh dùng số tiếp theo khi tích hợp. Giữ nguyên các form, đường dẫn và CSS. Bổ sung kiểm tra thay đổi phí khi chốt, ràng buộc ảnh theo mã nguồn và chủ BG, bảo vệ ảnh nguồn khi mất bìa. Không đưa ảnh nguồn chưa duyệt vào gallery.
+
+## Hợp đồng 1.8.17
+
+- Không đổi POST hoặc route. confirm_bg_fees tăng fees_revision khi xác nhận hoặc sửa phí. Giỏ ghi fee_versions theo BG vào bill để kiểm tra khi chốt. Dữ liệu cũ mặc định 0. Nếu báo giỏ thay đổi, mở lại giỏ trước khi chốt.
+- scan_images lưu request_photo và matched_photo bằng cùng khóa pic: của ảnh công khai đã đối chiếu, không sao chép byte hoặc cấp quyền mua. Chỉ khi đúng mã nguồn, một ảnh cục bộ duy nhất trong kết quả đối chiếu, không xung đột và BG chưa có ảnh, chưa bị từ chối, không phải liên hệ Zalo. Khi Admin tải ảnh riêng, bỏ dấu ghép tự động. Không suy ra sản phẩm từ tên.
+- Bìa đã chọn bị hỏng thì không tự hiển thị ảnh gốc. Trang theo dõi chỉ khôi phục ảnh từ sản phẩm khi BG đúng chủ và khóa dòng khớp. Ảnh đã lưu trên đơn được ưu tiên.

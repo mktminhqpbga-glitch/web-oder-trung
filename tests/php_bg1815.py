@@ -114,15 +114,32 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             u.screenshot(path=out/f'characters-{width}.png')
         u.get_by_role('button',name='Đóng ảnh').tap()
         import io
-        with zipfile.ZipFile(io.BytesIO(subprocess.check_output(['git','show','3fde549:MooZ-InfinityFree.zip']))) as old:
+        with zipfile.ZipFile(io.BytesIO(subprocess.check_output(['git','show','4254a7c:MooZ-InfinityFree.zip']))) as old:
             old.extractall(d)
         go(u,detail)
         assert u.locator('.zoom-photo img').first.get_attribute('src')==refs[0]
         zipfile.ZipFile(sys.argv[1]).extractall(d)
         go(u,detail)
         assert u.locator('.zoom-photo img').evaluate_all('imgs=>imgs.map(i=>i.src)')==refs
-        print('PASS Chinese text image bytes and zoom, approved order, gallery survives 1.8.14 rollback/re-upgrade')
+        print('PASS Chinese text image bytes and zoom, approved order, gallery survives 1.8.16 rollback/re-upgrade')
         snap(u,'gallery')
+        # Break just the cover reference in the disposable encrypted store, leaving the private original intact.
+        cover=meta('cover:1')
+        write_cover="""define('MOOZ_ROOT',getcwd());define('MOOZ_CONFIG',true);
+        function check($ok,$msg=''){if(!$ok)throw new Exception($msg);}
+        require 'json-store.php';
+        $store=new MoozSnapshot(require 'config.php',true);
+        $db=$store->open(false);
+        $db->prepare("UPDATE mz_meta SET body=? WHERE k='cover:1'")->execute([$argv[1]]);
+        $store->save($db);"""
+        subprocess.check_call(['php8.4','-r',write_cover,json.dumps(dict(cover,src='pic:'+'0'*64))],cwd=d)
+        for pagepath in (detail,'?p=links&q=BG-1'):
+            go(u,pagepath)
+            assert base64.b64encode(pics[1]).decode() not in u.content()
+        subprocess.check_call(['php8.4','-r',write_cover,json.dumps(cover)],cwd=d)
+        go(u,detail)
+        assert u.locator('.zoom-photo img').evaluate_all('imgs=>imgs.map(i=>i.src)')==refs
+        print('PASS missing approved cover never exposes hidden original, repair restores gallery')
         print('PASS isolated BG, fee revision/negative/reason, 3 x 2756 + 6100, cover and two distinct uploaded gallery slots')
         for variant in ['Xanh','Đen']:
             assert post(u,detail,action='add',id=1,bg=1,variant=variant,qty=3).status==303
@@ -132,6 +149,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         breakdown=u.locator('[data-plan=full]')
         expect(breakdown).to_contain_text('22.636')
         expect(breakdown).to_contain_text('Còn lại khi nhận 0')
+        stale=u.locator('form:has([name=plan])').evaluate('f=>Object.fromEntries(new FormData(f,f.querySelector("[name=confirm_order]")))')
+        stale.update(plan='full',name='An',phone='0000000000',address='HN')
+        for change in [2100,1100]:
+            edit=dict(fees,revision=revision(1),shop_fee=change,memo='Kiểm tra phiên bản')
+            assert post(a,path,**edit).status==303
+            result=u.request.post(url+'?p=cart',form=stale,max_redirects=0)
+            assert result.status!=303 and 'Giỏ hoặc giá đã thay đổi' in result.text()
+        go(u,'?p=orders')
+        assert u.locator('.order').count()==0
+        go(u,'?p=cart')
+        u.select_option('[name=plan]','full')
+        expect(u.locator('.receipt')).to_contain_text('22.636')
+        print('PASS stale checkout denied after fee change and after return to original amount, new cart accepts once')
         snap(u,'full')
         for k,val in dict(name='An',phone='0000000000',address='HN').items():u.fill('[name='+k+']',val)
         u.get_by_role('button',name='Chốt đơn').click()
@@ -160,12 +190,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         go(u,detail)
         assert post(u,detail,action='add',id=1,bg=1,variant='Xanh',qty=3).status==303
         go(u,'?p=cart')
-        payload=u.locator('form:has([name=plan])').evaluate('f=>Object.fromEntries(new FormData(f))')
+        payload=u.locator('form:has([name=plan])').evaluate('f=>Object.fromEntries(new FormData(f,f.querySelector("[name=confirm_order]")))')
         reject=dict(action='reject_bg',request=1,revision=revision(1),memo='RiengTu')
         assert post(a,path,**dict(reject,memo='')).status!=303
         assert post(a,path,**reject).status==303
         assert post(a,path,**reject).status!=303
-        assert u.request.post(url+'?p=cart',form=dict(payload,name='An',phone='0000000000',address='HN'),max_redirects=0).status!=303
+        refused=u.request.post(url+'?p=cart',form=dict(payload,name='An',phone='0000000000',address='HN'),max_redirects=0)
+        assert refused.status!=303 and 'không còn bán' in refused.text()
         go(u,'?p=links&q=BG-1')
         expect(u.locator('#quote-1')).to_contain_text('Đã từ chối')
         assert 'RiengTu' not in u.content() and not u.locator('#quote-1 [value=add]').count()

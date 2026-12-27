@@ -79,7 +79,69 @@ with tempfile.TemporaryDirectory() as tmp:
         source=lambda i:f'https://detail.1688.com/offer/{810000+i}.html'
         inventory='admin/?p=inventory'
         product='admin/?p=products'
+        if '--mixed' in sys.argv:
+            with zipfile.ZipFile(sys.argv[1]) as z:z.extractall(d)
+            # Two BG with identical fee values still have independent charges.
+            for i in [1,2,3]:
+                request(a,product,action='save',id=0,source=source(i),price='1',title=f'Túi số {i}',
+                        active='on',reviewed='on',variants='Xanh,Đen',csrf=csrf)
+            for n,plan in enumerate(['deposit','later','full']):
+                if n==0:
+                    for i in [1,2]:
+                        request(u,'?p=links',action='link',url=source(i),csrf=guest)
+                        path='admin/?p=links&q=BG-'+str(i)
+                        rev=value(request(a,path),'revision')
+                        request(a,path,action='confirm_bg_fees',csrf=csrf,revision=rev,request=i,
+                                shop_fee=1000,china=2000,local_fee=3000)
+                for i,variant in [(1,'Xanh'),(1,'Đen'),(2,'Đen'),(3,'Xanh')]:
+                    cart=request(u,'?p=detail&id='+str(i),action='add',csrf=guest,id=i,
+                                 variant=variant,qty=1,buy_now=1,**({'bg':i} if i<3 else {}))
+                assert '26.700' in cart and '13.350' in cart,plan
+                fields=dict(action='checkout',csrf=guest,plan=plan,name='An',phone='0000000000',address='HN',
+                            quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
+                orders=request(u,'?p=cart',**fields)
+                assert '26.700' in orders and 'Thực thu' in orders
+                code=re.search(r'MZ[A-F0-9]{16}',orders)[0]
+                text=markup.unescape(re.sub('<[^>]+>','',request(u,'?p=orders&code='+code))).replace('\xa0',' ')
+                first,remain=[('13.350','13.350'),('0','26.700'),('26.700','0')][n]
+                assert 'Đợt đầu '+first+' ₫' in text and 'Còn lại theo phương thức đã chọn '+remain+' ₫' in text
+                assert 'Thực thu 0 ₫' in text
+                assert 'Đơn đã gửi' in request(u,'?p=cart',**fields)
+                assert request(u,'?p=orders').count('<article class="order"')==n+1
+                assert code not in request(v,'?p=orders&code='+code)
+                print('PASS two BG each with equal fees, 4 lines incl. unquoted, 26700',plan,first,remain,'paid=0, replay and privacy')
+            sys.exit(0)
         if '--auto' in sys.argv:
+            def capture(phase,count):
+                if '--capture' not in sys.argv:return
+                from playwright.sync_api import sync_playwright
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+                    for width in (390,1366):
+                        for role,session,prefix in [('admin',a,'admin/'),('customer',u,'')]:
+                            if role=='customer' and not count:continue
+                            ctx=browser.new_context(viewport=dict(width=width,height=844),has_touch=True,is_mobile=width==390)
+                            jar=next(h.cookiejar for h in session.handlers if isinstance(h,HTTPCookieProcessor))
+                            ctx.add_cookies([dict(name=c.name,value=c.value,url=base) for c in jar])
+                            page=ctx.new_page()
+                            if role=='admin':
+                                page.goto(base+inventory)
+                                section=page.locator('#bg-status')
+                                section.locator('summary').click()
+                                assert f'không trùng · {count} / 16' in section.inner_text()
+                                section.evaluate('el=>el.scrollIntoView()')
+                                page.screenshot(path=out/f'{phase}-{width}.png')
+                            if count:
+                                page.goto(base+prefix+'?p=links&q=BG-16')
+                                photo=page.locator('img[alt="Ảnh BG-16"]').first
+                                photo.scroll_into_view_if_needed()
+                                photo.evaluate('img=>img.decode()')
+                                assert base64.b64decode(photo.get_attribute('src').split(',')[1])==pics[16]
+                                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                                page.screenshot(path=out/f'bg16-{role}-{width}.png',full_page=True)
+                            ctx.close()
+                    browser.close()
+                print('PASS screenshots',phase,'390 touch and desktop 1366')
             for i in reversed(pics):
                 fields=dict(action='save',id=0,source=source(i),price='1',title=f'Mẫu số {i}',active='on',reviewed='on')
                 upload(product,fields,{'product_file':pics[i]})
@@ -92,6 +154,7 @@ with tempfile.TemporaryDirectory() as tmp:
             if '--legacy-links' in sys.argv:
                 assert 'không trùng · 0 / 16' in request(a,inventory)
                 print('PASS reproduced 0/16 on 1.8.16 mobile .htm and HTML-escaped query separators')
+                capture('before',0)
             files=[d/'config.php',next(x for x in d.glob('mz-json-*.php') if 'lock' not in x.name)]
             snapshot=[x.read_bytes() for x in files]
             with zipfile.ZipFile(sys.argv[1]) as z:z.extractall(d)
@@ -113,6 +176,7 @@ with tempfile.TemporaryDirectory() as tmp:
                             assert base64.b64encode(img).decode() in html and 'class="pill quoted"' not in html
                         assert 'id="quote-' not in request(v,path)
                     print('PASS',phase,'16/16 distinct including BG-16, 32 exact reads, 16 denials, no price grant')
+                capture('after',16)
             with (out/'auto.tsv').open('w') as f:
                 print('BG','offer','SHA256','customer','admin',sep='\t',file=f)
                 for i,img in pics.items():
