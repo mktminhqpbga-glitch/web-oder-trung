@@ -1,4 +1,8 @@
-# MooZ PHP 1.8.14 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.15 · JSON, SQLite hoặc MySQL
+
+## 1.8.15 · Xử lý báo giá
+
+Trong Admin → Dán link, mở Xử lý BG theo đúng mã khách. Xác nhận phí bằng VND hoặc từ chối kèm lý do nội bộ. Mỗi mã tính phí một lần cho các phân loại cùng BG. Xem [hợp đồng](bg-contract.md) và [kiểm thử](evidence/php-1815/report.md). Khi rollback về bản chưa có phí và từ chối BG, tạm ngừng nhận đơn cho tới khi cập nhật lại để tránh dùng logic cũ. Sao lưu dữ liệu và cấu hình trước khi nâng cấp.
 
 ## 1.8.14 · Từ giỏ đến giao hàng
 
