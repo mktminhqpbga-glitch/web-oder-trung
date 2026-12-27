@@ -1,5 +1,15 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.16 · Từ báo giá đến đối chiếu thanh toán
+
+Giữ hệ màu trắng, xám và đen. Dùng số thẳng cột, nhãn bên trái và số tiền bên phải. Đường kẻ xám đậm hơn trước dòng tổng. Không đặt cọc tính cho một chiếc cạnh tổng BG nhiều chiếc. Không cộng phí nội địa nguồn tham khảo vào số tiền phải trả.
+
+Tách bìa và các ảnh đã duyệt theo vị trí. Khung xem toàn ảnh dùng object-fit contain, ảnh lớn có vùng cuộn riêng. Chạm Ảnh trước hoặc Ảnh sau, dùng phím mũi tên hoặc vuốt khi đang vừa khung. Chỉ chuyển giữa ảnh được cấp cho đúng trang sản phẩm. Không làm sạch ảnh bằng cách cắt chữ. Ảnh mẫu có chữ trong bài thử chỉ kiểm tra hiển thị, không chứng minh OCR hoặc dịch tự động.
+
+Xem trước trong Admin đọc trực tiếp nội dung đang sửa. Hành động từ chối viền đen, cần ghi lý do. Ghi chú và số tiền mô phỏng ở lịch sử đơn được chia dòng. Đặt giá trị thực thu theo dữ liệu lưu, không suy ra đã trả từ lựa chọn phương thức.
+
+[Ma trận kiểm thử và ảnh chụp](evidence/php-1816/report.md) · [Hợp đồng luồng](bg-contract.md)
+
 ## 1.8.14 · Giỏ, thanh toán và đóng đơn
 
 Giữ hệ màu 1.8.12. Nhãn mẫu trong giỏ dùng phần chiều ngang còn lại cạnh số lượng. Ở màn hẹp, nút cập nhật giỏ nằm dưới cả hai ô. Ba lựa chọn thanh toán cùng hiển thị, giải thích số tiền theo phương thức đang chọn. Giữ trạng thái bằng chữ và dấu hiệu bước hiện tại cho trình đọc màn hình. Admin có hướng dẫn theo thao tác, đường dẫn nguồn riêng và mã nhận biết ảnh trong bản lưu. Không đổi API hoặc cách tính. [Ma trận màn hình](evidence/php-1814/report.md).

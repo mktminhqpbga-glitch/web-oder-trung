@@ -1,0 +1,161 @@
+MooZ 1.8.16 – read-only network probes from Cloud. No live session or POST.
+Shared Chrome: Browser Use could not read requirements. Same result after retry.
+https://mooz.gt.tc/
+2026-12-27T09:55:11.746896+00:00
+Flow | Path | curl | Chromium 1366 | Chromium 390
+1 | / | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?p=shop | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?q=tai+nghe | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?group=1688 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?p=detail&id=1 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=quotes | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=links | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+3 | /?p=cart | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+4 deposit/later/full | /?p=cart | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+5 | /?p=orders | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+5 | /?p=chat | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/ | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=products | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=links | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=orders | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=inventory | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/updates/ | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=inventory&history=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=chat | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1688 manual | /?group=1688 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1688 manual | /admin/?p=products | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /admin/?p=banners | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /admin/?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /?p=links&q=BG-01 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+http://mooz.gt.tc/
+2026-12-27T10:00:10.990870+00:00
+Flow | Path | curl | Chromium 1366 | Chromium 390
+1 | / | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?p=shop | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?q=tai+nghe | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?group=1688 | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?p=detail&id=1 | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=quotes | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=links | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+3 | /?p=cart | CONNECT 000 HTTP 403 | 403 | 403
+4 deposit/later/full | /?p=cart | CONNECT 000 HTTP 403 | 403 | 403
+5 | /?p=orders | CONNECT 000 HTTP 403 | 403 | 403
+5 | /?p=chat | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/ | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=products | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=links | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=orders | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=inventory | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/updates/ | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=inventory&history=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=chat | CONNECT 000 HTTP 403 | 403 | 403
+1688 manual | /?group=1688 | CONNECT 000 HTTP 403 | 403 | 403
+1688 manual | /admin/?p=products | CONNECT 000 HTTP 403 | 403 | 403
+7 | /admin/?p=banners | CONNECT 000 HTTP 403 | 403 | 403
+7 | /admin/?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+7 | /?p=links&q=BG-01 | CONNECT 000 HTTP 403 | 403 | 403
+7 | /?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+https://mooz.gt.tc/
+2026-12-27T10:00:24.107246+00:00
+Flow | Path | curl | Chromium 1366 | Chromium 390
+1 | / | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?p=shop | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?q=tai+nghe | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?group=1688 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?p=detail&id=1 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=quotes | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=links | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+3 | /?p=cart | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+4 deposit/later/full | /?p=cart | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+5 | /?p=orders | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+5 | /?p=chat | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/ | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=products | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=links | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=orders | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=inventory | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/updates/ | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=inventory&history=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=chat | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1688 manual | /?group=1688 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1688 manual | /admin/?p=products | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /admin/?p=banners | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /admin/?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /?p=links&q=BG-01 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+http://mooz.gt.tc/
+2026-12-27T10:13:31.288929+00:00
+Flow | Path | curl | Chromium 1366 | Chromium 390
+1 | / | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?p=shop | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?q=tai+nghe | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?group=1688 | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?p=detail&id=1 | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=quotes | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=links | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+3 | /?p=cart | CONNECT 000 HTTP 403 | 403 | 403
+4 deposit/later/full | /?p=cart | CONNECT 000 HTTP 403 | 403 | 403
+5 | /?p=orders | CONNECT 000 HTTP 403 | 403 | 403
+5 | /?p=chat | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/ | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=products | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=links | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=orders | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=inventory | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/updates/ | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=inventory&history=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=chat | CONNECT 000 HTTP 403 | 403 | 403
+1688 manual | /?group=1688 | CONNECT 000 HTTP 403 | 403 | 403
+1688 manual | /admin/?p=products | CONNECT 000 HTTP 403 | 403 | 403
+7 | /admin/?p=banners | CONNECT 000 HTTP 403 | 403 | 403
+7 | /admin/?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+7 | /?p=links&q=BG-01 | CONNECT 000 HTTP 403 | 403 | 403
+7 | /?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+https://mooz.gt.tc/
+2026-12-27T10:13:37.098715+00:00
+Flow | Path | curl | Chromium 1366 | Chromium 390
+1 | / | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?p=shop | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?q=tai+nghe | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?group=1688 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1 | /?p=detail&id=1 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=quotes | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=links | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+2 | /?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+3 | /?p=cart | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+4 deposit/later/full | /?p=cart | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+5 | /?p=orders | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+5 | /?p=chat | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/ | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=products | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=links | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=orders | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=inventory | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/updates/ | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=inventory&history=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+6 | /admin/?p=chat | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1688 manual | /?group=1688 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+1688 manual | /admin/?p=products | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /admin/?p=banners | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /admin/?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /?p=links&q=BG-01 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+7 | /?p=links&q=BG-16 | CONNECT 403 HTTP 000 | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED | Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED
+http://mooz.gt.tc/
+HTTP/1.1 403 Forbidden
+content-length: 16
+content-type: text/plain
+date: Sun, 27 Dec 2026 10:13:42 GMT
+server: envoy
+https://mooz.gt.tc/
+curl: (56) CONNECT tunnel failed, response 403
+HTTP/1.1 403 Forbidden
+content-length: 16
+content-type: text/plain
+date: Sun, 27 Dec 2026 10:13:42 GMT
+server: envoy
+connection: close

@@ -1,4 +1,14 @@
-# MooZ PHP 1.8.15 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.16 · JSON, SQLite hoặc MySQL
+
+## 1.8.16 · Đọc báo giá và đối chiếu đơn
+
+Tích hợp bản luồng 1.8.15 (4e56462 và 5d91b62). Xem [báo cáo và ảnh](evidence/php-1816/report.md). Cập nhật bằng mục Cập nhật của Admin sau khi sao lưu cấu hình và dữ liệu. Nếu cập nhật thủ công, giải nén ZIP vào htdocs, giữ các tệp dữ liệu, ảnh và cấu hình hiện có. Mở lại trang trong phiên mới và kiểm tra phiên bản trước khi thử thay ảnh.
+
+- Mở mã BG ở Dán link. Xem tiền hàng, dịch vụ, phí shop và hai chặng giao trước khi đặt. Phí nội địa nguồn là thông tin tham khảo. Tổng hiển thị theo số lượng báo giá. Đối chiếu lại trong giỏ sau khi đổi số lượng.
+- Admin chọn Xử lý BG ở từng mã. Chỉnh phí hoặc từ chối cần lý do nội bộ. Từ chối BG không phải hủy đơn. Để báo lại, khách gửi yêu cầu mới.
+- Tại Sản phẩm, chọn ảnh chi tiết đã duyệt. Khách có thể xem, phóng lớn, cuộn và chuyển ảnh. Không tự đưa ảnh nguồn bị thay bằng bìa lên trang khách. Xem trước bản sửa chưa lưu. Mở lại sản phẩm sau khi lưu để đối chiếu.
+- Ba lựa chọn thanh toán đều mô phỏng. Với Trả đủ, đợt đầu bằng tổng, còn lại theo kế hoạch bằng 0. Xem thực thu ở dòng riêng. Không dùng QR đối chiếu để chuyển tiền.
+- Với banner, kiểm tra cả ba ảnh trong bản nháp, xuất bản, sau đó kiểm tra lại trên trang khách. Khôi phục ảnh trong lịch sử banner rồi hoàn tác nếu cần. Lịch sử đơn và kiểm kê là nhật ký, không có nút phục hồi mọi thay đổi sản phẩm hay giá.
 
 ## 1.8.15 · Xử lý báo giá
 
