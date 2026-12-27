@@ -17,8 +17,8 @@ def token(html):
 
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
-    latest = "--from-1816" in sys.argv or "--from-1814" in sys.argv or "--from-1810" in sys.argv or "--from-1812" in sys.argv
-    baseline = "4254a7c" if "--from-1816" in sys.argv else "3fde549" if "--from-1814" in sys.argv else "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
+    latest = "--from-1818" in sys.argv or "--from-1816" in sys.argv or "--from-1814" in sys.argv or "--from-1810" in sys.argv or "--from-1812" in sys.argv
+    baseline = "c91c7a4" if "--from-1818" in sys.argv else "4254a7c" if "--from-1816" in sys.argv else "3fde549" if "--from-1814" in sys.argv else "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
     old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:
@@ -375,6 +375,27 @@ with tempfile.TemporaryDirectory() as tmp:
                         src=panel.locator(f'img[alt="BG-{i}"]').get_attribute('src')
                         assert base64.b64decode(src.split(',')[1])==img
                     panel.screenshot(path=out/f'open-{width}.png')
+                    import json
+                    def export_report():
+                        with page.expect_download() as event:
+                            panel.get_by_text('Tải kết quả kiểm tra BG').click()
+                        raw=event.value.path().read_text()
+                        assert not any(x in raw for x in ['data:image','csrf','admin186','http://','https://'])
+                        data=json.loads(raw)
+                        assert data['width']==width and data['version']==Path('infinity/version.txt').read_text().strip()
+                        return data
+                    data=export_report()
+                    assert len(data['rows'])==16
+                    for r in data['rows']:
+                        assert r['sha256']==hashlib.sha256(pics[int(r['code'][3:])]).hexdigest()
+                    (out/f'check-{width}.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
+                duplicate='data:image/webp;base64,'+base64.b64encode(pics[15]).decode()
+                page.route('**/admin/?p=links&q=BG-16',lambda r:r.fulfill(content_type='text/html',body=f'<img alt="Ảnh BG-16" src="{duplicate}">'))
+                panel.get_by_text('Kiểm tra ảnh hiển thị',exact=True).click()
+                expect(panel.locator('output').first).to_contain_text('Mở được 16/16 · Ảnh nhúng khác nhau 15 · Cần kiểm tra 2',timeout=30000)
+                assert sum(r['status'].startswith('Trùng ') for r in export_report()['rows'])==2
+                panel.screenshot(path=out/'duplicates-390.png')
+                print('PASS 32 SHA256 export checks, duplicate pair flagged in both rows, no image or session in download')
                 # Simulate transport and decoding faults in this private browser only.
                 page.route('**/admin/?p=links&q=BG-16',lambda r:r.fulfill(status=403,body=''))
                 page.route('**/admin/?p=links&q=BG-15',lambda r:r.fulfill(content_type='text/html',body='<img alt="Ảnh BG-15" src="data:image/webp;base64,AA==">'))

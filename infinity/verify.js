@@ -819,47 +819,88 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
     check.textContent='Kiểm tra ảnh hiển thị';
     summary.setAttribute('role','status');
     panel.querySelector('summary').after(check,summary);
+    const download=document.createElement('button');
+    download.type='button';
+    download.hidden=true;
+    download.textContent='Tải kết quả kiểm tra BG';
+    summary.after(download);
     check.onclick=async()=>{
         check.disabled=true;
+        download.hidden=true;
         panel.querySelectorAll('.bg-readout').forEach(row=>row.remove());
-        let loaded=0, done=0;
-        const seen=new Map();
+        const rows=[], seen=new Map();
+        const report={host:location.hostname,version:document.querySelector('[data-version]')?.dataset.version,
+            checkedAt:new Date().toISOString(),width:innerWidth,rows};
+        let loaded=0, distinct=0;
         for(const link of links){
-            summary.textContent='Đang mở ảnh '+(done+1)+' / '+links.length;
+            summary.textContent='Đang mở ảnh '+(rows.length+1)+' / '+links.length;
             const row=document.createElement('span'), controller=new AbortController();
             row.className='bg-readout';
             link.parentNode.append(row);
+            const code=link.textContent.trim();
+            const label=document.createElement("span");
+            const entry={code,status:'Lỗi kết nối'};
+            rows.push(entry);
             const timeout=setTimeout(()=>controller.abort(),15000);
             try{
                 const res=await fetch(link.href,{mode:'same-origin',cache:'no-store',signal:controller.signal});
-                if(!res.ok)throw Error('HTTP '+res.status);
+                entry.http=res.status;
+                if(!res.ok){entry.status='HTTP '+res.status;continue;}
                 const doc=document.createElement('template');
                 doc.innerHTML=await res.text();
-                const code=link.textContent.trim();
                 const src=doc.content.querySelector('img[alt="Ảnh '+code+'"]')?.getAttribute('src');
-                if(!src)throw Error(doc.content.querySelector('[name=password]')?'Cần đăng nhập lại':'Không có ảnh trong thẻ '+code);
+                if(!src){
+                    entry.status=doc.content.querySelector('[name=password]')?'Cần đăng nhập lại':'Không có ảnh trong thẻ '+code;
+                    continue;
+                }
                 const img=new Image();
                 img.alt=code;
                 img.referrerPolicy='no-referrer';
+                entry.status='Không đọc được ảnh gốc';
                 img.src=src;
-                await Promise.race([img.decode().catch(()=>{throw Error('Không đọc được ảnh gốc');}),
-                    new Promise((_,reject)=>controller.signal.onabort=()=>reject(Error('Quá thời gian tải')))]);
+                await Promise.race([img.decode(),new Promise((_,reject)=>controller.signal.onabort=()=>reject())]);
                 loaded++;
-                const local=src.startsWith('data:image/');
-                row.textContent=img.naturalWidth+' × '+img.naturalHeight+(local?' · Ảnh lưu':' · Liên kết ngoài');
-                if(local){
-                    if(seen.has(src))row.textContent+=' · Trùng '+seen.get(src);
-                    else seen.set(src,code);
-                }
                 row.prepend(img);
-            }catch(e){
-                row.textContent='Cần kiểm tra · '+(controller.signal.aborted?'Quá thời gian tải':e.message);
+                entry.size=img.naturalWidth+' × '+img.naturalHeight;
+                const local=src.startsWith('data:image/');
+                let key=src;
+                if(local && crypto.subtle && src.includes(';base64,')){
+                    const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
+                    const digest=await crypto.subtle.digest('SHA-256',bytes);
+                    key=entry.sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+                }
+                entry.status=local?'Ảnh lưu':'Ảnh ngoài, chưa đối chiếu tệp';
+                if(seen.has(key)){
+                    const first=seen.get(key);
+                    entry.status='Trùng '+first.entry.code;
+                    if(!first.duplicate){
+                        first.entry.status='Trùng '+code;
+                        first.label.textContent=first.entry.size+' · '+first.entry.status;
+                        first.duplicate=true;
+                    }
+                }else{
+                    if(local)distinct++;
+                    seen.set(key,{entry,label});
+                }
+            }catch{
+                if(controller.signal.aborted)entry.status='Quá thời gian tải';
             }finally{
                 clearTimeout(timeout);
-                done++;
+                label.textContent=(entry.size?entry.size+' · ':'Cần kiểm tra · ')+entry.status;
+                row.append(label);
             }
         }
-        summary.textContent='Mở được '+loaded+'/'+done+' · Ảnh nhúng khác nhau '+seen.size+' · Cần kiểm tra '+(done-loaded);
+        const review=rows.filter(item=>item.status!=='Ảnh lưu').length;
+        summary.textContent='Mở được '+loaded+'/'+rows.length+' · Ảnh nhúng khác nhau '+distinct+' · Cần kiểm tra '+review;
+        download.onclick=()=>{
+            const file=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+            const a=document.createElement('a');
+            a.href=URL.createObjectURL(file);
+            a.download='mooz-bg.json';
+            a.click();
+            setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+        };
+        download.hidden=false;
         check.disabled=false;
     };
 })();
