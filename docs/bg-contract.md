@@ -6,3 +6,7 @@ Quang phụ trách PHP và kiểm thử, Đinh giữ CSS. Form POST /admin/?p=li
 - confirm_bg_fees dùng shop_fee (phí shop riêng ngoài dịch vụ), china và local_fee, đều là số nguyên VND không âm. Lưu bg_fees, tính mỗi BG một lần, thay hai khoản ship mặc định, không cộng freight_cny tham khảo. Đổi phí cần lý do. Giữ confirm_shop và confirm_shipping hiện hữu.
 - Ảnh chi tiết bổ sung dùng gallery_1 đến gallery_4 (file tùy chọn), gallery:<id> lưu theo thứ tự. Bìa hiện tại vẫn đứng đầu. Không tự xuất bản ảnh nguồn bị che bởi bìa sạch.
 - paid là thực thu. simulated_paid là mô phỏng riêng. full có đợt đầu bằng tổng và còn lại theo kế hoạch bằng 0.
+
+## Giao diện Đinh
+
+Nhánh interface/quotes-1816 đang thử CSS và giao diện. Quang cứ triển khai bgSummary, bgControls, form gallery, kiểm soát truy cập và markup trong PHP trên main. Đinh sẽ lấy bản luồng, ưu tiên markup mới và giữ phần zoom, lịch sử, xem trước, nhãn thanh toán. Không đưa ảnh nguồn làm ảnh phụ. Đinh dành số 1.8.16 sau bản luồng 1.8.15, sẽ tăng tiếp nếu cần.
