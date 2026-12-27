@@ -146,6 +146,7 @@ function saveContent(){
     $state=contentVersions($state,$live);
     $data=($state[$tab]['draft']??[])+$live;
     $state[$tab]['history']??=[];
+    $draftSlides=$state[$tab]['draft']['slides']??null;
     $restore=$mode==='restore_banner';
     if($restore){
         $entry=$state['banner_archive'][val('snapshot')]??null;
@@ -220,7 +221,18 @@ function saveContent(){
     array_unshift($state[$tab]['history'],'#'.$state['rev'].' · '.auditStamp().' · '.$label.' · '.contentSections()[$tab]);
     $state[$tab]['history']=array_slice($state[$tab]['history'],0,30);
     putMeta('storefront',$state);
-    logAdmin($label.' · '.contentSections()[$tab].' #'.$state['rev'].($restore?' · '.substr(val('snapshot'),0,12):''));
+    $changes='';
+    if($isBanner){
+        $prior=$mode==='draft'?($draftSlides??$live['slides']):$live['slides'];
+        $prior=array_column($prior,null,'id');
+        foreach($data['slides'] as $slide){
+            $slot=$slide['id'];
+            $from=$prior[$slot]['photo']??'';
+            $to=$slide['photo']??'';
+            if($from!==$to)$changes.=' · Banner '.$slot.' '.($from?($to?'thay':'gỡ'):'tải').' '.($from?substr(hash('sha256',$from),0,10):'–').' → '.($to?substr(hash('sha256',$to),0,10):'–');
+        }
+    }
+    logAdmin($label.' · '.contentSections()[$tab].' #'.$state['rev'].($restore?' · '.substr(val('snapshot'),0,12):'').$changes);
     $keep=[];
     foreach($state['banner_archive']??[] as $record)
         foreach($record['slides'] as $slide)$keep[]=$slide['photo']??'';
@@ -352,4 +364,44 @@ function coverForm($id,$photo){
     <button type="button" data-ai="erase">Xóa chữ Trung</button></div><small role="status" aria-live="polite"></small>';
     echo '<label>Chú thích tiếng Việt trên bìa<input name="cover_vi" maxlength="60" value="'.h($cover['vi']??'').'"></label>';
     echo '<label><input type="checkbox" name="reset_cover"> Dùng lại ảnh gốc và bỏ chú thích khi lưu</label></section>';
+}
+
+function saveGallery($id,$primary){
+    $old=metaRow('gallery:'.$id,true);
+    $refs=$old;
+    $seen=[$primary=>true];
+    for($i=1;$i<=4;$i++){
+        $field='gallery_'.$i;
+        $upload=mediaFile($field,'pic:');
+        if($upload)$refs[$i]=$upload;
+        elseif(isset($_POST['remove_'.$field]))unset($refs[$i]);
+        if(!isset($refs[$i]))continue;
+        if(isset($seen[$refs[$i]]))unset($refs[$i]);
+        else $seen[$refs[$i]]=true;
+    }
+    ksort($refs);
+    if($old===$refs)return false;
+    putMeta('gallery:'.$id,$refs);
+    return true;
+}
+function galleryFields($id){
+    $refs=metaRow('gallery:'.$id);
+    echo '<details><summary>Ảnh chi tiết đã duyệt</summary><p>Chỉ tải ảnh đúng sản phẩm cho phép khách xem. Thứ tự sau bìa, mỗi ảnh tối đa 350 KB.</p>';
+    for($i=1;$i<=4;$i++){
+        echo '<label>Ảnh '.$i.'<input type="file" name="gallery_'.$i.'" accept="image/png,image/jpeg,image/webp"></label>';
+        if(empty($refs[$i]))continue;
+        $src=usablePhoto($refs[$i]);
+        if($src)photoThumb($src,'Ảnh chi tiết '.$i);
+        else echo '<small>Thiếu hoặc hỏng ảnh '.$i.'</small>';
+        echo '<label><input type="checkbox" name="remove_gallery_'.$i.'">Bỏ ảnh '.$i.'</label>';
+    }
+    echo '</details>';
+}
+function detailGallery($id,$primary){
+    $seen=[$primary=>true];
+    foreach(metaRow('gallery:'.$id) as $slot=>$ref){
+        if(isset($seen[$ref])||!usablePhoto($ref))continue;
+        $seen[$ref]=true;
+        echo '<button type="button" class="zoom-photo" data-gallery="'.(int)$slot.'"><img loading="lazy" src="'.imageAttr(productImage($ref)).'" alt="Ảnh chi tiết '.(int)$slot.'">Phóng to ảnh</button>';
+    }
 }

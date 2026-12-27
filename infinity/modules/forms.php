@@ -10,7 +10,7 @@ function checkoutPlans($total,$deposit,$bill,$blocked=false){
     echo '</select></label><small id="plan-help">Chọn một phương thức để xem số tiền dự kiến. Chỉ tạo đơn khi bấm Chốt đơn.</small>';
     foreach(['later','deposit','full'] as $k){
         $now=dueNow($k,$total,$deposit);
-        echo '<div class="plan-breakdown" aria-live="polite" data-plan="'.$k.'"><strong>'.h(planText($k,$bill)).'</strong><div>Đợt đầu dự kiến '.money($now).'</div><div>Còn lại khi nhận '.money($total-$now).'</div><small>Phí vận chuyển có thể thay đổi sau xác nhận.</small></div>';
+        echo '<div class="plan-breakdown" aria-live="polite" data-plan="'.$k.'"><strong>'.h(planText($k,$bill)).'</strong><div>Đợt đầu dự kiến '.money($now).'</div><div>Còn lại khi nhận '.money($total-$now).'</div><small>Thực thu 0đ · Phí vận chuyển có thể thay đổi sau xác nhận.</small></div>';
     }
     echo '<button '.($blocked?'disabled':'').' name="confirm_order" value="'.h($_SESSION['checkout']).'">Chốt đơn</button></form>';
 }
@@ -22,11 +22,15 @@ function orderTools($o,$m){
         $simulation=($m['payment_mode']??'')==='simulation';
         $received=$simulation?($m['simulated_paid']??0):$m['paid'];
         $left=$o['total']-$received;
+        if(!$admin&&$simulation)echo '<p>Thực thu '.money((int)($m['paid']??0)).'</p>';
         echo '<p>'.(!empty($m['shipping_confirmed'])?'Đã xác nhận phí vận chuyển':'Phí vận chuyển chờ xác nhận').'</p>';
         foreach(array_unique($m['bg_codes']??[]) as $bg)echo '<a class="link-action" href="?p=links&amp;q=BG-'.(int)$bg.'">BG-'.(int)$bg.'</a> ';
         if(!$admin&&$simulation){
             echo '<p><strong>'.h(['deposit'=>'Đặt cọc '.$b['deposit'].'%','later'=>'Trả sau','full'=>'Trả đủ 100%'][$mode]).'</strong> · Số tiền dự kiến. Shop không thu tiền tại đây.</p>';
             echo '<p>Đợt đầu '.money($o['due']).' · Còn lại theo phương thức đã chọn '.money($o['total']-$o['due']).'</p>';
+        }elseif($simulation){
+            echo '<p>'.h(planAmounts($mode,$b,$o['total'],$o['due'],$m['paid']??0)).'</p>';
+            echo '<p>Thanh toán mô phỏng · '.($left===0?'Đã nhận đủ':'Đã ghi nhận').' '.money($received).' · Không thu tiền thật</p>';
         }else{
             echo '<p><strong>'.h(planText($mode,$b)).'</strong> · '.($left===0?'Đã nhận đủ':($received?'Đã nhận một phần':'Chưa thu')).($simulation?' · Thanh toán mô phỏng, không thu tiền thật':' · Dữ liệu cũ, chưa xác minh').'</p>';
             echo '<p>Đợt đầu '.money($o['due']).' · Đã ghi nhận '.money($received).' · Dư nợ '.money($left).'</p>';
@@ -35,7 +39,7 @@ function orderTools($o,$m){
         billView($b,$o['total']);
         $now=(!$admin&&$simulation)?$o['due']:max(0,$o['due']-$received);
         if(empty($m['closed'])){
-            if($admin||!$simulation)echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
+            if(!$simulation)echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
             if($now){
                 $ref='MOOZ '.$code.' '.$now.' VND';
                 echo '<p>QR đối chiếu đơn, không phải mã chuyển khoản. Nội dung: '.h($ref).'</p><div class="qr">'.local_data_qr_svg($ref,'QR đối chiếu đơn').'</div>';
@@ -64,8 +68,12 @@ function orderTools($o,$m){
     }
     field('memo','Ghi chú hoặc tin gửi khách','', 'text',false);
     echo '<button>Áp dụng thao tác</button></form>';
-    foreach(array_reverse($m['audit']??[]) as [$by,$label,$memo,$stage,$sum,$paid])
-        echo '<p>'.h("$by · $label · $memo · Bước $stage · Tổng $sum · Thu $paid").'</p>';
+    foreach(array_reverse($m['audit']??[]) as $entry){
+        [$by,$label,$memo,$stage,$sum,$paid]=$entry;
+        $text=$by.' · '.$label.' · '.$memo.' · Bước '.($stage+1).'/6 · Tổng '.moneyText($sum);
+        $text.=$simulation?' · Mô phỏng '.moneyText($paid).' · Thực thu '.moneyText($m['paid']??0):' · Thu '.moneyText($paid);
+        echo '<p>'.h($text).'</p>';
+    }
     echo '<a class="btn" href="/admin/?p=orders&amp;code='.h($code).'">Mở bản in</a> <button type="button" class="print">In / lưu PDF</button> <button type="button" class="export">Xuất TXT</button></details>';
 }
 function accountPage(){
@@ -209,9 +217,10 @@ function linkRows($admin,$owner,$pending,$q,$asc){
         }
         if($admin&&!$quoted&&!empty($m['draft_id']))$p=sql('SELECT * FROM mz_products WHERE id=?',[$m['draft_id']])->fetch();
         if($p&&internalDisplayItem($p)){$p=null;$quoted=false;}
+        if(!empty($m['rejected_at'])){$quoted=false;$p=null;if($pending)continue;}
         if($pending&&$quoted)continue;
         if($q!==''&&!str_contains(searchKey('BG-'.$id.' '.$url.' '.implode(' ',array_filter($m,'is_scalar'))),searchKey($q)))continue;
-        $key=$admin?$url.'|'.(int)$quoted.($quoted?'|'.$p['id']:''):$id;
+        $key=$admin&&!isset($m['rejected_at'])?$url.'|'.(int)$quoted.($quoted?'|'.$p['id']:''):$id;
         if(!isset($groups[$key]))$groups[$key]=['latest'=>$id,'url'=>$url,'product'=>$p,'quoted'=>$quoted,'meta'=>$m,'rows'=>[]];
         $groups[$key]['rows'][]=[$r,$m];
     }
@@ -229,6 +238,10 @@ function requestInfo($r,$m,$admin){
     }elseif($admin&&!empty($m['zalo']))echo '<p>Zalo mô phỏng · Không gửi tin.</p>';
     if(!empty($m['deadline']))echo '<p>Hạn xử lý: '.h($m['deadline']).'</p>';
     if($admin){
+        if(!empty($m['rejected_at'])){
+            echo '<p>'.h($m['rejected_by'].' · '.$m['reject_reason']).'</p></details>';
+            return;
+        }
         form('assign');hidden('request',$id);field('staff','Phụ trách',$m['staff']??'','text',false);field('deadline','Hạn xử lý (giờ VN)',$m['deadline']??'','datetime-local',false);
         echo '<button>Lưu phân công</button></form>';
         echo '<a class="btn" href="/admin/?p=products&amp;request='.$id.'&amp;url='.rawurlencode(sourceCandidate($r['url'])?$r['url']:'').'">Báo riêng BG-'.$id.'</a>';

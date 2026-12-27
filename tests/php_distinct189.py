@@ -17,8 +17,8 @@ def token(html):
 
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
-    latest = "--from-1810" in sys.argv or "--from-1812" in sys.argv
-    baseline = "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
+    latest = "--from-1814" in sys.argv or "--from-1810" in sys.argv or "--from-1812" in sys.argv
+    baseline = "3fde549" if "--from-1814" in sys.argv else "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
     old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:

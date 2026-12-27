@@ -12,7 +12,7 @@ function photoRequest($id,$lock=false){
         $p=sql('SELECT * FROM mz_products WHERE id=? AND active=1',[$m['public_id']])->fetch();
         if($p&&$p['source']!==$m['public_source'])$p=null;
     }
-    return [$r,$m,$p];
+    return [$r,$m,empty($m['rejected_at'])?$p:null];
 }
 // Use only this request or its authorized product. Never borrow another buyer's image.
 function requestPhoto($meta,$product){
@@ -358,4 +358,72 @@ function bgInventory($entries){
         foreach(metaRow('bg-audit:'.$id) as [$time,$status])echo '<p>'.h($time.' · '.$status).'</p>';
     }
     echo '</details>';
+}
+
+function bgDecision($action){
+    global $db;
+    $id=num('request',1);
+    $db->beginTransaction();
+    $state=photoRequest($id,true);
+    check($state&&hash_equals(photoRevision($state),val('revision')),'Báo giá đã thay đổi. Tải lại trước khi tiếp tục.');
+    [$row,$m,$p]=$state;
+    check(empty($m['rejected_at'])&&empty($m['zalo_snapshot']),'Yêu cầu đã đóng hoặc chỉ để liên hệ.');
+    $reason=val('memo',300);
+    if($action==='reject_bg'){
+        check($reason!=='','Nhập lý do từ chối.');
+        $m['rejected_at']=time();
+        $m['rejected_by']=auditStamp();
+        $m['reject_reason']=$reason;
+        if(!empty($m['product_id'])){
+            $key='offer:'.$m['product_id'].':'.$row['owner'];
+            $grant=metaRow($key,true);
+            if($grant){$grant['expires']=0;putMeta($key,$grant);}
+        }
+        $event='Từ chối BG-'.$id;
+        $message='BG-'.$id.' · Đã từ chối. Bạn có thể gửi yêu cầu mới.';
+    }else{
+        check($p&&!internalDisplayItem($p),'Cần báo giá sản phẩm trước khi xác nhận phí.');
+        $fees=['shop_fee'=>num('shop_fee'),'china'=>num('china'),'local_fee'=>num('local_fee')];
+        $old=$m['bg_fees']??[];
+        check($fees!=$old,'Phí đã xác nhận, không có thay đổi.');
+        check(!$old||$reason!=='','Nhập lý do chỉnh phí.');
+        $m['bg_fees']=$fees;
+        $m['fees_by']=auditStamp();
+        $event=($old?'Chỉnh':'Xác nhận').' phí BG-'.$id.' · shop / Trung Việt / giao khách (VND) · '.($old?implode(' / ',$old).' → ':'').implode(' / ',$fees);
+        $message='BG-'.$id.' · Đã xác nhận phí shop '.moneyText($fees['shop_fee']).' · Ship '.moneyText($fees['china']+$fees['local_fee']).'. Xem lại tổng trước khi chốt.';
+    }
+    putMeta('link:'.$id,$m);
+    logAdmin($event.($reason!==''?' · Lý do: '.$reason:''));
+    sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$row['owner'],$message]);
+    commitShop();
+    go('/admin/?p=links&q=BG-'.$id);
+}
+function bgControls($id){
+    global $settings;
+    $state=photoRequest($id);
+    if(!$state||!empty($state[1]['rejected_at'])||!empty($state[1]['zalo_snapshot']))return;
+    $fees=$state[1]['bg_fees']??[];
+    echo '<details><summary>Xử lý BG-'.(int)$id.'</summary>';
+    foreach(['confirm_bg_fees','reject_bg'] as $action){
+        $reject=$action==='reject_bg';
+        if(!$reject&&!$state[2])continue;
+        form($action);hidden('request',$id);hidden('revision',photoRevision($state));
+        if(!$reject)foreach(['shop_fee'=>'Phí shop riêng','china'=>'Ship Trung → Việt','local_fee'=>'Ship kho → khách'] as $k=>$label)
+            field($k,$label.' (đ)',$fees[$k]??$settings[$k]??0,'number');
+        field('memo',$reject?'Lý do từ chối nội bộ':'Lý do chỉnh phí nội bộ','','text',$reject||!empty($fees));
+        echo '<button>'.($reject?'Từ chối BG-':($fees?'Chỉnh phí BG-':'Xác nhận phí BG-')).(int)$id.'</button></form>';
+    }
+    echo '</details>';
+}
+function bgSummary($m,$p){
+    global $settings;
+    if(!$p||!empty($m['rejected_at'])||!empty($m['zalo_snapshot']))return;
+    $fees=$m['bg_fees']??[];
+    $n=max(minimumQty($p),(int)($m['qty']??1));
+    $goods=$n*price($p,$settings);
+    $base=$n*intdiv($p['fen']*$settings['rate']+50,100);
+    $shop=$fees['shop_fee']??0;
+    $cn=$fees['china']??$settings['china'];
+    $local=$fees['local_fee']??$settings['local_fee'];
+    echo '<p>'.($fees?'Đã xác nhận phí':'Phí chờ xác nhận').' · SL '.$n.' · Tiền hàng '.money($base).' · Dịch vụ '.money($goods-$base).' · Phí shop '.money($shop).' · Ship Trung → Việt '.money($cn).' · Giao khách '.money($local).' · Tổng dự kiến '.money($goods+$shop+$cn+$local).'</p>';
 }
