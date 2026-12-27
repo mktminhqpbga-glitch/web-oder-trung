@@ -34,6 +34,7 @@ if(!$admin&&$a==='add'&&isset($_POST['zalo_action'])){
 if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
+    if($tab==='links'&&in_array($a,['reject_bg','confirm_bg_fees'],true))bgDecision($a);
     if($tab==='inventory'&&$a==='scan_images')scanQuoteImages();
     if($tab==='inventory'&&$a==='fill_images')fillQuoteImages();
     if($tab==='ai'&&$a==='save_ai')saveAI();
@@ -125,7 +126,9 @@ if($admin){
         $translated=($facts['shop_vi']??'')!==($oldFacts['shop_vi']??'')||($facts['origin_vi']??'')!==($oldFacts['origin_vi']??'');
         $previousCover=metaRow('cover:'.$id,true);
         saveCover($id);
-        $changed=!isset($before)||$before!==sql('SELECT * FROM mz_products WHERE id=?',[$id])->fetch()
+        $primary=metaRow('cover:'.$id)['src']??'';
+        $galleryChanged=saveGallery($id,$primary?:$values[2]);
+        $changed=$galleryChanged||!isset($before)||$before!==sql('SELECT * FROM mz_products WHERE id=?',[$id])->fetch()
             ||$oldFacts!=$facts||$previousCover!=metaRow('cover:'.$id);
         if($send)sendOffer(num('request',1),$id,$link);
         elseif(isset($_POST['request'])){
@@ -133,6 +136,7 @@ if($admin){
             $req=sql('SELECT * FROM mz_links WHERE id=?',[$rid])->fetch();
             $meta=metaRow('link:'.$rid,true);
             check($req&&$link!==''&&(!empty($meta['query'])||source($req['url'])===$link),'Link phải khớp yêu cầu gốc.');
+            check(empty($meta['rejected_at']),'BG đã từ chối.');
             $priorLink=$meta;
             $meta['draft_id']=$id;
             if($values[6]&&!empty($meta['query'])){
@@ -143,7 +147,7 @@ if($admin){
         }
         if($changed||($send||isset($priorLink)&&$priorLink!=$meta)){
             $event=$send?'Gửi BG-'.(int)$_POST['request']:'Lưu sản phẩm'.(isset($rid)?' BG-'.$rid:'');
-            logAdmin($event.' · #'.$id.($translated?' · Cập nhật bản dịch shop':''));
+            logAdmin($event.' · #'.$id.($galleryChanged?' · Ảnh chi tiết':'').($translated?' · Cập nhật bản dịch shop':''));
         }
         commitShop();
         if($submission!=='')$_SESSION['saved_forms']=array_slice([$submission=>true]+($_SESSION['saved_forms']??[]),0,100,true);
@@ -182,7 +186,7 @@ if($a==='link'){
     $exists=0;
     foreach(sql("SELECT id FROM mz_links WHERE owner=? AND $exact=?",[$owner,$url])->fetchAll(PDO::FETCH_COLUMN) as $candidate){
         $previous=metaRow('link:'.$candidate);
-        if(!isset($previous['zalo_snapshot'])&&!array_diff_assoc($input,$previous+['query'=>''])){$exists=$candidate;break;}
+        if(empty($previous['rejected_at'])&&!isset($previous['zalo_snapshot'])&&!array_diff_assoc($input,$previous+['query'=>''])){$exists=$candidate;break;}
     }
     if(!$exists){
         sql('INSERT INTO mz_links(owner,url) VALUES(?,?)',[$owner,$url]);
@@ -204,6 +208,10 @@ if($a==='add'){
     check($index!==false);
     $variant=$choices[$index];
     $bg=isset($_POST['bg'])?num('bg',1):0;
+    if(!$p['active']){
+        $bound=metaRow('offer:'.$p['id'].':'.$owner)['request']??0;
+        if($bound){check(!$bg||$bg===$bound,'Mã báo giá không phù hợp.');$bg=$bound;}
+    }
     if($bg){
         $state=photoRequest($bg);
         check($state&&hash_equals($owner,$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$p['id'],'Yêu cầu báo giá không còn phù hợp.');
@@ -283,9 +291,11 @@ if($a==='checkout'){
     foreach($_SESSION['cart'] as $key=>$line)if(!empty($line[3]))$bgCodes[]=$lineBG[$key]=(int)$line[3];
     $preferences=[];
     foreach($_SESSION['cart'] as $key=>$line)if(!empty($line[5]))$preferences[$key]=$line[5];
-    putMeta('order:'.$code,['line_bg'=>$lineBG,'bg_codes'=>array_unique($bgCodes),'shipping_confirmed'=>false,'preferences'=>$preferences,'images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'payment_mode'=>'simulation','simulated_paid'=>0,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
+    putMeta('order:'.$code,['line_bg'=>$lineBG,'bg_codes'=>array_unique($bgCodes),'shipping_confirmed'=>!empty($bill['all_fees_confirmed']),'preferences'=>$preferences,'images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'payment_mode'=>'simulation','simulated_paid'=>0,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
 
-    logCustomer('Tạo đơn '.$code.' · '.$plan.' · '.$total.' VND · mô phỏng');
+    $summary=planAmounts($plan,$bill,$total,$due);
+    logCustomer('Tạo đơn '.$code.' · '.$plan.' · '.$total.' VND · mô phỏng · '.$summary);
+    sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$owner,$code.' · '.$summary]);
     commitShop();
     $_SESSION['message']='Đã lưu đơn, không thu tiền · Mã đơn '.$code;
     unset($_SESSION['checkout']);$_SESSION['cart']=[];$_SESSION['profile']=[$name,$phone,$address];

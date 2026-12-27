@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             visit(u,'?p=links&q=BG-0'+code)
             expect(u.locator('.quoted')).to_be_visible()
             amounts=u.locator('.quote-estimate dd')
-            expect(amounts).to_have_text(['140.000 ₫','7.000 ₫','0 ₫','0 ₫','147.000 ₫'])
+            expect(amounts).to_have_text(['140.000 ₫','7.000 ₫','0 ₫','0 ₫','0 ₫','147.000 ₫'])
             snap(u,'offer','.request')
             visit(admin,'admin/?p=products&id='+str(index+2))
             expect(admin.locator('.source-panel a')).to_have_attribute('href',source)
@@ -190,12 +190,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert meta('order:'+order)['paid']==0
             expect(admin.locator('.ops .audit-entry').filter(has_text='Đổi phí chặng đầu')).to_have_count(1)
             expect(admin.locator('.ops .audit-entry').first).to_contain_text('Ghi nhận mô phỏng')
-            expect(admin.locator('.actual-paid')).to_contain_text('0 ₫')
+            expect(admin.locator('.order')).to_contain_text('Thực thu 0 ₫')
             snap(admin,'simulated-full')
             op('contact',memo='Đã cập nhật phí giao hàng')
             visit(u,'?p=chat')
             expect(u.locator('main')).to_contain_text('Đã cập nhật phí giao hàng')
-            expect(u.locator('main .link-action').filter(has_text='Trả đủ 100%').first).to_have_attribute('href',path)
+            expect(u.locator('main article').filter(has_text='Trả đủ 100%').first.locator('.link-action')).to_have_attribute('href',path)
             snap(u,'notification')
             for kind,state in [('cancel','Đã hủy'),('restore','Đã đặt'),('reject','Đã từ chối'),('restore','Đã đặt')]:
                 op(kind)

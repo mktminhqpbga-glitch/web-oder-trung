@@ -139,7 +139,7 @@ function manageAction($a){
                     check($china!==(int)$b['china']||$local!==(int)$b['local_fee'],'Phí vận chuyển đã xác nhận.');
                 $b['china']=$china;$b['local_fee']=$local;
                 $m['shipping_confirmed']=true;
-                $total=$b['base']+$b['service']+$b['china']+$b['local_fee']+$b['adjustment'];
+                $total=$b['base']+$b['service']+($b['shop_fee']??0)+$b['china']+$b['local_fee']+$b['adjustment'];
                 check($total>0&&$total>=max($m['paid'],$simulated),'Tổng mới không hợp lệ.');
                 $m['bill']=$b;$due=dueNow($m['payment_method'],$total,depositFor($total,$b));
             }else{
@@ -151,10 +151,11 @@ function manageAction($a){
             }
         }
     }
-    $details=' · Bước '.$stage.' · Tổng '.$total.' VND';
+    $details=' · Bước '.($stage+1).'/6 · Tổng '.$total.' VND';
+    $summary=isset($m['bill'],$m['payment_method'])?planAmounts($m['payment_method'],$m['bill'],$total,$due,$m['paid']??0):'';
     if(in_array($op,['edit','confirm_shipping'],true)){
-        $details.=' · Ship '.$china.' + '.$local;
-        sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total)]);
+        $details.=' · Ship '.$china.' + '.$local.' · Điều chỉnh '.$b['adjustment'];
+        sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total).' · '.$summary]);
     }
     if(in_array($op,['next','back','cancel','reject','restore'],true)){
         $status=$m['closed']??$stages[$stage];
@@ -164,6 +165,8 @@ function manageAction($a){
     }
     if(in_array($op,['deposit','full'],true))$details.=' · '.$m['simulated_paid'].' VND';
     if($op==='confirm_shipping')$details.=' · mô phỏng';
+    if(in_array($op,['edit','confirm_shipping','deposit','full'],true))$details.=' · '.$summary;
+    if($op==='edit')$details.=' · Lý do: '.$memo;
     $m['audit'][]=[auditStamp(),$labels[$op],$memo,$stage,$total,$m['simulated_paid']??$m['paid']??null];
     sql('UPDATE mz_orders SET stage=?,total=?,due=? WHERE id=?',[$stage,$total,$due,$o['id']]);
     putMeta($key,$m);logAdmin($labels[$op].' · '.$o['code'].$details);commitShop();
@@ -184,6 +187,7 @@ function sendOffer($id,$pid,$link){
     $p=sql('SELECT * FROM mz_products WHERE id=?',[$pid])->fetch();
     $m=metaRow('link:'.$id,true);
     check(!empty($m['query'])||source($r['url'])===$link,'Link phải khớp yêu cầu gốc.');
+    check(empty($m['rejected_at']),'BG đã từ chối.');
     $m['offer_source']=$link;
     // Replacing this request also invalidates its previous private price in open carts.
     if(empty($m['contact_only'])&&isset($m['product_id'])&&(int)$m['product_id']!==$pid){
@@ -198,7 +202,7 @@ function sendOffer($id,$pid,$link){
     $expires=time()+num('hours',1,720)*3600;
     $m['product_id']=$pid;$m['expires']=$expires;$m['quote_request_id']=$id;
     putMeta('link:'.$id,$m);
-    putMeta('offer:'.$pid.':'.$r['owner'],['expires'=>$expires,'product'=>hash('sha256',json_encode($p))]);
+    putMeta('offer:'.$pid.':'.$r['owner'],['request'=>$id,'expires'=>$expires,'product'=>hash('sha256',json_encode($p))]);
     sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$r['owner'],'BG-'.$id.' đã có báo giá. Mở Dán link để xem '.$p['title'].'.']);
 }
 

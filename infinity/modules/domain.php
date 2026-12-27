@@ -17,13 +17,16 @@ function dueNow($plan,$total,$deposit){
 function depositFor($total,$s){
     return min($total,max($s['custom']?$s['minimum']:0,intdiv($total*$s['deposit']+99,100)));
 }
+function planAmounts($mode,$bill,$total,$due,$paid=0){
+    return planText($mode,$bill).' · Đợt đầu '.moneyText($due).' · Còn lại theo kế hoạch '.moneyText($total-$due).' · Thực thu '.moneyText($paid);
+}
 function billView($b,$total){
     echo '<dl class="bill">';
     if(isset($b['qty']))echo '<dt>Tổng số lượng</dt><dd>'.(int)$b['qty'].'</dd>';
     foreach(['Tiền hàng · '.number_format($b['fen']/100,2,',','.').' CNY × '.number_format($b['rate'],0,',','.')=>$b['base'],
-        'Phí dịch vụ '.$b['fee'].'%'=>$b['service'],'Điều chỉnh'=>$b['adjustment'],'Ship Trung → Việt'=>$b['china'],'Ship kho → khách'=>$b['local_fee'],
+        'Phí dịch vụ '.$b['fee'].'%'=>$b['service'],'Phí shop riêng'=>$b['shop_fee']??0,'Điều chỉnh'=>$b['adjustment'],'Ship Trung → Việt'=>$b['china'],'Ship kho → khách'=>$b['local_fee'],
         'Tổng cộng'=>$total,'Cọc '.$b['deposit'].'% (áp dụng mức tối thiểu nếu có)'=>depositFor($total,$b)] as $label=>$value){
-        if($label==='Điều chỉnh'&&!$value)continue;
+        if(in_array($label,['Điều chỉnh','Phí shop riêng'],true)&&!$value)continue;
         echo '<dt>'.h($label).'</dt><dd>'.money($value).'</dd>';
     }
     echo '</dl>';

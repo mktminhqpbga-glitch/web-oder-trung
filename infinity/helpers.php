@@ -34,7 +34,7 @@ function cartLineKey($id,$variant,$bg,$model,$note){
     return hash('sha256',$id.':'.$variant.($bg?'|bg='.$bg:'').($model!==''||$note!==''?serialize([$model,$note]):''));
 }
 function basket($lock=false){
-    $options=[];
+    $options=[];$fees=[];$unquoted=false;
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
     $base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
@@ -55,17 +55,25 @@ function basket($lock=false){
         $sum+=$amount;
         $meta=[];
         if($valid&&!empty($_SESSION['cart'][$k][3])){
-            $state=photoRequest($_SESSION['cart'][$k][3]);
+            $state=photoRequest($_SESSION['cart'][$k][3],$lock);
             if($state&&hash_equals($GLOBALS['owner'],$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$id)$meta=$state[1];
             elseif($lock)check(false,'Mã báo giá không còn khớp. Bỏ món cũ và chọn lại.');
         }
+        if(isset($meta['bg_fees']))$fees[$line[3]]=$meta['bg_fees'];
+        else $unquoted=true;
         $images[$k]=$valid?requestPhoto($meta,$p):'';
         $alternates[$k]=alternatePhoto($images[$k],$p['photo']??'');
         $photos[$k]=productImage($images[$k]);
         $items[$k]=[($valid?'':'Ngừng bán · ').$p['title'].' '.$v,$q,$amount];
         $custom=$custom||$p['source']!=='';
     }
-    $total=$sum+$s['china']+$s['local_fee'];
+    if($fees){
+        $s['shop_fee']=array_sum(array_column($fees,'shop_fee'));
+        foreach(['china','local_fee'] as $part)$s[$part]=array_sum(array_column($fees,$part))+($unquoted?$s[$part]:0);
+        $s['fees_by_bg']=$fees;
+        $s['all_fees_confirmed']=!$unquoted;
+    }
+    $total=$sum+$s['china']+$s['local_fee']+($s['shop_fee']??0);
     $deposit=min($total,max($custom?$s['minimum']:0,ceil($total*$s['deposit']/100)));
     $bill=$s+['qty'=>array_sum(array_column($items,1))]+compact('base','fen','custom')+['service'=>$sum-$base,'adjustment'=>0];
     return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill,$images,$minimums,$alternates,$options];
@@ -121,7 +129,8 @@ function buyForm($p,$direct=false,$bg=0){
     echo '<label>Phân loại<select name="variant">';
     foreach(variants($p) as $i=>$v)echo '<option value="'.h(skuValue($v)).'">'.h($v===''?'Tiêu chuẩn':shopText($v,'Phân loại '.($i+1))).'</option>';
     $min=minimumQty($p);
-    echo '</select></label><label>Số lượng'.($min>1?' · MOQ tối thiểu '.$min:'').'<input type="number" name="qty" min="'.$min.'" max="999" value="'.$min.'" required></label>';
+    $initial=$bg?max($min,(int)(metaRow('link:'.$bg)['qty']??1)):$min;
+    echo '</select></label><label>Số lượng'.($min>1?' · MOQ tối thiểu '.$min:'').'<input type="number" name="qty" min="'.$min.'" max="999" value="'.$initial.'" required></label>';
     if($direct){
         field('line_model','Mẫu mong muốn','','text',false);
         field('line_note','Ghi chú cho món này','','text',false);

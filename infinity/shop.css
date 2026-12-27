@@ -1334,3 +1334,10 @@ body .progress [aria-current=step]{font-weight:750;text-decoration:underline;tex
 .seller .request form:has([value=reject_bg]) button{border:2px solid #333;background:white;color:#222}
 .seller .request :is(input,textarea,select){min-width:0;max-width:100%}
 .seller .ops .audit-entry{padding:12px 0;border-top:1px solid #ddd;line-height:1.55;overflow-wrap:anywhere;text-align:left;font-variant-numeric:tabular-nums}
+.product-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;align-items:start}
+.product-gallery:empty{display:none}
+.product-gallery .zoom-photo:first-child{grid-column:1/-1}
+.store .product-gallery .zoom-photo[data-gallery]{font-size:15px;line-height:1.4;border-radius:14px}
+.store .product-gallery .zoom-photo[data-gallery] img{height:clamp(110px,26vw,210px);object-fit:contain;border-radius:0}
+.photo-dialog>div:first-child:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:600px){.photo-dialog .photo-frame{max-height:60dvh}.photo-dialog .photo-frame:not(.enlarged) img{max-height:60dvh}}
