@@ -1,0 +1,29 @@
+http://mooz.gt.tc/
+2026-12-27T11:29:53.956794+00:00
+Flow | Path | curl | Chromium 1366 | Chromium 390
+1 | / | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?p=shop | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?q=tai+nghe | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?group=1688 | CONNECT 000 HTTP 403 | 403 | 403
+1 | /?p=detail&id=1 | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=quotes | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=links | CONNECT 000 HTTP 403 | 403 | 403
+2 | /?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+3 | /?p=cart | CONNECT 000 HTTP 403 | 403 | 403
+4 deposit/later/full | /?p=cart | CONNECT 000 HTTP 403 | 403 | 403
+5 | /?p=orders | CONNECT 000 HTTP 403 | 403 | 403
+5 | /?p=chat | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/ | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=products | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=links | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=orders | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=inventory | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/updates/ | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=inventory&history=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+6 | /admin/?p=chat | CONNECT 000 HTTP 403 | 403 | 403
+1688 manual | /?group=1688 | CONNECT 000 HTTP 403 | 403 | 403
+1688 manual | /admin/?p=products | CONNECT 000 HTTP 403 | 403 | 403
+7 | /admin/?p=banners | CONNECT 000 HTTP 403 | 403 | 403
+7 | /admin/?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403
+7 | /?p=links&q=BG-01 | CONNECT 000 HTTP 403 | 403 | 403
+7 | /?p=links&q=BG-16 | CONNECT 000 HTTP 403 | 403 | 403

@@ -1,0 +1,48 @@
+2b3f3ea4c31ba13e477e0b008527cf80ae75d9ef5f195e6a20fceeba116c91ac  MooZ-InfinityFree.zip
+PASS PHP lint, ZIP CRC, release 1.8.18 13 feed files match SHA-256 and ZIP
+PASS six supplier descriptions and four URL checks
+PASS thirteen item identity cases and five sample classifications
+PASS four placeholder URL cases
+PASS 144 ZIP price/deposit cases vs mooz-test qTotals, deposit/later/full due
+==== capture.log
+PASS reproduced 0/16 on 1.8.16 mobile .htm and HTML-escaped query separators
+PASS screenshots before 390 touch and desktop 1366
+PASS upgrade 16/16 distinct including BG-16, 32 exact reads, 16 denials, no price grant
+PASS rollback 16/16 distinct including BG-16, 32 exact reads, 16 denials, no price grant
+PASS re-upgrade 16/16 distinct including BG-16, 32 exact reads, 16 denials, no price grant
+PASS screenshots after 390 touch and desktop 1366
+PASS decoded 16 exact legacy images buyer 1366
+PASS decoded 16 exact legacy images buyer 390
+PASS decoded 16 exact legacy images admin 1366
+PASS decoded 16 exact legacy images admin 390
+PASS auto 16/16 distinct local sources, reverse catalog order, mobile offerId, config and JSON unchanged at extraction
+==== controls.log
+PASS 1366 cover, secondary bytes, zoom, deduplication
+PASS 390 cover, secondary bytes, zoom, deduplication
+PASS 390 separate BG rejection, fees 147000+3000+10000+5000, full plan paid zero
+PASS 1366 separate BG rejection, fees 147000+3000+10000+5000, full plan paid zero
+==== latest.log
+PASS over-capacity batch rollback in response, journal and byte-identical storage
+PASS 4254a7c 0/16 -> 16 distinct reverse-order uploads, old Admin event preserved
+PASS duplicate BG-1/BG-16 flagged, 14 unique, corrected to 16 distinct
+PASS invalid, stale, pending, confirm_shop, repeat refused, one owner notification
+PASS invalid and repeated freight rejected, one notification, simulated deposit
+PASS 4254a7c rollback/re-upgrade, repaired previously empty order snapshot BG-16, both roles
+PASS guest BG-16 through Admin closing: 30269 due 15135, 13 audited changes, back and final stage guard
+PASS filtered journal, actor, server timestamp, 7 action categories, no duplicate confirmation
+PASS 16/16 distinct SHA256 BG-01..BG-16 after rollback, 32 exact image reads, 16 denials
+==== mixed.log
+PASS two BG each with equal fees, 4 lines incl. unquoted, 26700 deposit 13.350 13.350 paid=0, replay and privacy
+PASS two BG each with equal fees, 4 lines incl. unquoted, 26700 later 0 26.700 paid=0, replay and privacy
+PASS two BG each with equal fees, 4 lines incl. unquoted, 26700 full 26.700 0 paid=0, replay and privacy
+==== php_bg1815.log
+PASS Chinese text image bytes and zoom, approved order, gallery survives 1.8.16 rollback/re-upgrade
+PASS missing approved cover never exposes hidden original, repair restores gallery
+PASS isolated BG, fee revision/negative/reason, 3 x 2756 + 6100, cover and two distinct uploaded gallery slots
+PASS stale checkout denied after fee change and after return to original amount, new cart accepts once
+PASS Admin shipping correction keeps shop fee once and updates full due, private reason in audit
+PASS one fee per BG across two variants, full due 22636, paid=0, order and Admin
+PASS private reject, reason, old cart blocked, no other buyer change, existing order retained, notification and audit once
+PASS 390 Admin form clicks confirm and reject, repeat customer gets fresh BG-3
+==== repair.log
+PASS BG-16 missing order snapshot recovered from exact original product key for owner and Admin, denied to other
