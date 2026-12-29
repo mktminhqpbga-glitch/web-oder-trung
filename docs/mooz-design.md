@@ -1,5 +1,9 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.20 · Lối vào quản trị và kiểm tra ảnh
+
+Thanh công cụ quản trị nằm ngay dưới đầu trang cửa hàng, kể cả trang tài khoản. Ba nút cao tối thiểu 44px. Khách không có quyền quản trị không thấy thanh này. Sổ địa chỉ dùng các hàng nền trắng và dấu mở rộng. Ảnh từ đơn được xem nguyên khung, nút khôi phục tách khỏi biểu mẫu tải tệp. Kiểm kê đánh dấu cả hai mã trùng, tách số ảnh đọc được và số ảnh nhúng khác nhau. [Kiểm tra desktop và mobile](evidence/php-1820/report.md).
+
 ## 1.8.18 · Kiểm tra ảnh và đọc số tiền
 
 - Tách tiền hàng, dịch vụ, phí shop riêng, ship Trung → Việt và ship kho → khách. Mỗi mã có phí đã xác nhận chỉ cộng một lần cho các phân loại cùng mã. Dùng số thẳng cột. Trên đơn, các ô xám tách thông tin kế hoạch với thực thu. Trả đủ không đồng nghĩa đã thu tiền. Giữ 3.500 / 5% / 50% / 0 ₫ thực thu mô phỏng, Zalo mô phỏng và nhập 1688 thủ công.

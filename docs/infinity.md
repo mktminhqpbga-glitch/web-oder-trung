@@ -1,4 +1,12 @@
-# MooZ PHP 1.8.19 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.20 · JSON, SQLite hoặc MySQL
+
+## 1.8.20 · Kiểm tra ảnh trên phiên Admin
+
+1. Sao lưu trước khi cập nhật. Dùng [Admin cập nhật](https://mooz.gt.tc/admin/updates/) hoặc giải nén gói vào đúng thư mục ứng dụng, không xóa dữ liệu. Kiểm tra phiên bản ở chân trang sau khi tải lại.
+2. Trong tài khoản có quyền quản trị, chọn **Vào Admin**, **Xử lý BG** hoặc **Ảnh BG** ngay dưới thanh đầu trang. [Mở thẳng kiểm kê](https://mooz.gt.tc/admin/?p=inventory#bg-status).
+3. Chọn **Kiểm tra ảnh hiển thị**, tải kết quả trước và sau khi xử lý. Mở được 16 ảnh vẫn có thể có ảnh trùng. Khi một cặp trùng, cả hai mã cần kiểm tra. JSON chỉ lưu kết quả kỹ thuật, không gửi ra ngoài. Mã HTTP trong tệp là phản hồi trang Admin, trạng thái giải mã ảnh ghi riêng.
+4. Dùng **Đối chiếu và ghi nhật ký BG** để tìm nguồn theo mã hàng. Với BG chưa có ảnh, mở **Kiểm tra nguồn BG-16** hoặc [trang ảnh BG-16](https://mooz.gt.tc/admin/?p=photo&request=16). So sánh ảnh lưu trong đơn với mẫu thật trước khi khôi phục. Nếu không có nguồn phù hợp, cần tệp hoặc URL đúng sản phẩm. Không dùng ảnh mẫu khác.
+5. Kiểm tra lại cả [Báo giá](https://mooz.gt.tc/?p=quotes) và [BG-16](https://mooz.gt.tc/?p=links&q=BG-16) bằng phiên chủ yêu cầu. Không chia sẻ mật khẩu, cookie hay bản sao cơ sở dữ liệu. [Báo cáo thử cục bộ](evidence/php-1820/report.md).
 
 ## 1.8.19 · Khôi phục ảnh BG khi nguồn sản phẩm không còn ảnh
 

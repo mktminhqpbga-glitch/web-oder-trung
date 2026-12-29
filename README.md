@@ -2,7 +2,9 @@
 
 [Hồ sơ thiết kế MooZ cho các lần phát triển giao diện](docs/mooz-design.md)
 
-**[MooZ PHP 1.8.19 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+**[MooZ PHP 1.8.20 cho InfinityFree](docs/infinity.md)** · [Tải riêng gói cài đặt và cập nhật](https://raw.githubusercontent.com/mktminhqpbga-glitch/web-oder-trung/main/MooZ-InfinityFree.zip). Các hướng dẫn Node và PostgreSQL bên dưới dành cho máy chủ riêng.
+
+[Bản 1.8.20](docs/evidence/php-1820/report.md) có lối vào Admin ngay dưới đầu trang, kiểm tra ảnh trùng theo từng mã, tải báo cáo JSON và xem trước ảnh từ đơn để khôi phục BG. [Cách cập nhật và kiểm tra trên hosting](docs/infinity.md).
 
 [Bản luồng 1.8.19](docs/evidence/php-1819/report.md) bổ sung lối vào Quản trị và khôi phục ảnh BG từ đơn cùng chủ khi có đúng một tệp đủ điều kiện.
 
