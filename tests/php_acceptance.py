@@ -60,6 +60,8 @@ def main():
                       ('auto',['--auto']),('closing',['--from-1812','--closing'])]:
         name='php_distinct_'+key
         cases[name]=[py,'tests/php_distinct189.py',archive,dest/name,*flags]
+    for name,flags in [('restore_bg',['--restore-bg']),('ambiguous_bg',['--restore-bg','--conflict']),('mixed_bg',['--from-1816','--mixed'])]:
+        cases[name]=[py,'tests/php_distinct189.py',archive,dest/name,*flags]
     for suffix in ('journeys bg1815 visual flow185 clip189 host188 ui184 pilot186 persistence1810 '
                    'workflow1811 release181 release180 upgrade185 commerce1810 distinct189 '
                    'banner187 release183 header touch release170 release171 release172 '
