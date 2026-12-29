@@ -43,6 +43,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 p.locator('.manager-entry').get_by_text(label,exact=True).click()
                 assert p.url==url+dest,p.url
             expect(p.locator('#bg-status')).to_have_attribute('open','')
+            if width in (1366,390):
+                p.locator('#flow-checks summary').first.click()
+                p.locator('#flow-checks a[href="#operations"]').click()
+                expect(p.locator('#operations')).to_have_attribute('open','')
+                p.locator('[name=history]').fill('BG-16')
+                p.locator('#operations button').click()
+                clear=p.get_by_text('Xóa bộ lọc lịch sử',exact=True)
+                expect(clear).to_be_visible()
+                p.locator('#operations').screenshot(path=out/f'history-filter-{width}.png')
+                clear.click()
+                expect(p.locator('#operations input[name=history]')).to_have_value('')
+                expect(p.locator('#operations')).to_have_attribute('open','')
+                print('PASS deep link, history filter, clear and reopen',width)
             print('PASS manager shortcuts above fold, account and storefront',width)
         for w,h in [(1920,1080),(390,844)]:
             p.set_viewport_size(dict(width=w,height=h))

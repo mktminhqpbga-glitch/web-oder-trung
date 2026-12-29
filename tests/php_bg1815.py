@@ -87,6 +87,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         revision(1)
         a.locator('details:has([value=confirm_bg_fees])').first.evaluate('e=>e.open=true')
         snap(a,'fees')
+        edit=a.locator('form:has([value=confirm_bg_fees])').first
+        draft=edit.locator('.fee-draft')
+        expect(draft).to_be_hidden()
+        edit.locator('[name=china]').fill('4000')
+        expect(draft).to_contain_text('2.000 ₫ → 4.000 ₫')
+        edit.locator('[name=shop_fee]').fill('0')
+        expect(draft).to_contain_text('1.100 ₫ → 0 ₫')
+        snap(a,'fee-draft')
+        edit.locator('[name=china]').fill('2000')
+        edit.locator('[name=shop_fee]').fill('1100')
+        expect(draft).to_be_hidden()
+        print('PASS fee draft displays zero, old and new values without saving')
         go(u,'?p=quotes&q=BG-1')
         expect(u.locator('#quote-1')).to_contain_text('14.368')
         assert 'PhiNoiBo' not in u.content()
@@ -136,6 +148,29 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert u.locator('.zoom-photo img').evaluate_all('imgs=>imgs.map(i=>i.src)')==refs
         print('PASS Chinese text image bytes and zoom, approved order, gallery survives 1.8.16 rollback/re-upgrade')
         snap(u,'gallery')
+        # Simulate a decoder failure after first paint. Preserve the real, remaining photos.
+        for width in (1366,390):
+            u.set_viewport_size(dict(width=width,height=844))
+            go(u,detail)
+            images=u.locator('.zoom-photo img')
+            images.nth(1).evaluate("i=>i.src='data:image/png;base64,AA=='")
+            expect(images).to_have_count(2)
+            assert not u.locator('.detail.no-photo').count()
+            assert images.first.get_attribute('src')==refs[0]
+            u.locator('.zoom-photo').first.click()
+            u.get_by_role('button',name='Ảnh sau').click()
+            dialog=u.locator('.photo-dialog img')
+            expect(dialog).to_have_attribute('alt','Ảnh chi tiết 3')
+            assert dialog.get_attribute('src')==refs[2]
+            u.get_by_role('button',name='Đóng ảnh').click()
+            images.first.evaluate("i=>i.src='data:image/png;base64,AA=='")
+            expect(images).to_have_count(1)
+            assert images.first.get_attribute('src')==refs[2]
+            assert u.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            images.first.evaluate("i=>i.src='data:image/png;base64,AA=='")
+            expect(u.locator('.detail.no-photo')).to_have_count(1)
+            print('PASS partial gallery failures retain approved photos and labels',width)
+
         # Break just the cover reference in the disposable encrypted store, leaving the private original intact.
         cover=meta('cover:1')
         write_cover="""define('MOOZ_ROOT',getcwd());define('MOOZ_CONFIG',true);

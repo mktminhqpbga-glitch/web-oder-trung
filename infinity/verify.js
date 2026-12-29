@@ -188,8 +188,10 @@ root.querySelectorAll('main img:not([data-bound-photo])').forEach(image => {
             return;
         }
         if(image.closest('.detail .zoom-photo')){
-            image.closest('.detail').classList.add('no-photo');
-            image.closest('.zoom-photo').remove();
+            const detail=image.closest('.detail');
+            const item=image.closest('.zoom-photo');
+            item.remove();
+            detail.classList.toggle('no-photo',!detail.querySelector('.zoom-photo img'));
             return;
         }
         const note = document.createElement('div');
@@ -669,9 +671,11 @@ document.querySelectorAll('.zoom-photo').forEach(link=>{
             frame.scrollTo(0,0);
         });
         // Only navigate approved images already rendered in this product.
-        const slides=[...new Set(Array.from(link.closest('.detail')?.querySelectorAll('.zoom-photo img')||[],i=>i.src))];
+        const gallery=link.closest('.detail');
+        const slides=[...new Map(Array.from(gallery?.querySelectorAll('.zoom-photo img')||[],i=>[i.src,i])).values()];
+        photo.loading='eager';
         if(slides.length>1){
-            let index=slides.indexOf(photo.src);
+            let index=slides.findIndex(i=>i.src===photo.src);
             let start;
             const position=()=>{status.textContent=(index+1)+' / '+slides.length;};
             const move=step=>{
@@ -679,8 +683,8 @@ document.querySelectorAll('.zoom-photo').forEach(link=>{
                 index=(index+step+slides.length)%slides.length;
                 photo.hidden=false;
                 zoom.disabled=false;
-                photo.alt=index?'Ảnh chi tiết '+index:'Ảnh bìa';
-                photo.src=slides[index];
+                photo.alt=slides[index].alt;
+                photo.src=slides[index].src;
                 frame.scrollTo(0,0);
                 position();
             };
@@ -813,12 +817,22 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
     const panel=document.querySelector('#bg-status');
     if(!panel)return;
     const reveal=()=>{
-        if(location.hash!=='#bg-status')return;
-        panel.open=true;
-        panel.scrollIntoView({block:'start'});
+        const target=location.hash==='#operations'?document.getElementById('operations'):
+            location.hash==='#bg-status'?panel:null;
+        if(!target)return;
+        target.open=true;
+        target.scrollIntoView({block:'start'});
     };
     reveal();
     window.addEventListener('hashchange',reveal);
+    const historyFilter=document.querySelector('#operations input[name=history]');
+    if(historyFilter?.value){
+        const clear=document.createElement('a');
+        clear.href='?p=inventory#operations';
+        clear.textContent='Xóa bộ lọc lịch sử';
+        clear.className='link-action';
+        historyFilter.form.append(clear);
+    }
     const links=[...panel.querySelectorAll('p a[href^="?p=links&q=BG-"]')];
     if(!links.length)return;
     const check=document.createElement('button'), summary=document.createElement('output');
@@ -921,3 +935,34 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
         check.disabled=false;
     };
 })();
+
+// Display draft values only. The server remains responsible for totals and validation.
+document.querySelectorAll('form input[name="action"][value="confirm_bg_fees"]').forEach(action=>{
+    const form=action.form;
+    const fields=[['shop_fee','Phí shop riêng'],['china','Trung → Việt'],['local_fee','Kho → khách']];
+    if(!form || fields.some(([name])=>!form.elements.namedItem(name)))return;
+    const panel=document.createElement('section');
+    panel.className='fee-draft';
+    panel.setAttribute('aria-live','polite');
+    panel.hidden=true;
+    form.querySelector('button').before(panel);
+    const amount=value=>/^\d+$/.test(value)?Number(value).toLocaleString('vi-VN')+' ₫':'Kiểm tra lại';
+    function refresh(){
+        const heading=document.createElement('strong');
+        heading.textContent='Thay đổi chưa lưu';
+        const list=document.createElement('dl');
+        for(const [name,label] of fields){
+            const field=form.elements.namedItem(name);
+            if(field.defaultValue===field.value)continue;
+            const term=document.createElement('dt'),value=document.createElement('dd');
+            term.textContent=label;
+            value.textContent=amount(field.defaultValue)+' → '+amount(field.value);
+            list.append(term,value);
+        }
+        panel.replaceChildren(heading,list);
+        panel.hidden=!list.childElementCount;
+    }
+    form.addEventListener('input',refresh);
+    form.addEventListener('reset',()=>requestAnimationFrame(refresh));
+    refresh();
+});

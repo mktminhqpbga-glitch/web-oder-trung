@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             for k,v in fields.items():p.locator('[name='+k+']').first.fill(v)
         def click(p,label):p.get_by_role('button',name=label,exact=True).first.click()
         def snap(p,key):
-            for w,h in [(1920,1080),(390,844)]:
+            for w,h in [(1920,1080),(320,844),(360,844),(430,844),(390,844)]:
                 p.set_viewport_size(dict(width=w,height=h))
                 p.mouse.move(0,0)
                 p.evaluate('window.scrollTo(0,0)')
