@@ -221,6 +221,12 @@ with tempfile.TemporaryDirectory() as tmp:
         if restore:
             encoded=base64.b64encode(pics[16]).decode()
             assert encoded in orders
+            if '--conflict' in sys.argv:
+                upload(product,dict(data,id=1),{'product_file':pics[15]})
+                cart=request(u,'?p=detail&id=1&bg=16',action='add',id=1,qty=3,variant='',bg=16,buy_now=1,csrf=guest)
+                second=request(u,'?p=cart',action='checkout',csrf=guest,plan='later',name='An',phone='0000000000',
+                               address='HN',quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
+                assert base64.b64encode(pics[15]).decode() in second and encoded in second
             request(a,product,csrf=csrf,**dict(data,id=1,remove_photo='on'))
             path='admin/?p=photo&request=16'
             detail='?p=links&q=BG-16'
@@ -229,7 +235,16 @@ with tempfile.TemporaryDirectory() as tmp:
             print('PASS 1.8.18 missing BG-16 after catalog image removal, order retains original')
             new=zipfile.ZipFile(sys.argv[1]);new.extractall(d)
             html=request(a,path)
+            if '--conflict' in sys.argv:
+                assert 'Có nhiều ảnh trong đơn' in html and 'restore_order_image' not in html
+                assert encoded not in request(u,detail)
+                print('PASS conflicting snapshots on two orders for BG-16 blocked')
+                sys.exit(0)
             assert encoded in html and 'restore_order_image' in html,html[-500:]
+            request(v,'?p=login',action='register',login='buyer19',password=secrets.token_hex(16),csrf=token(request(v,'?p=login')))
+            profile=request(v,'?p=account')
+            assert 'buyer19' in profile and 'href="/admin/' not in profile
+            request(v,'?p=links',action='link',url=source(16),csrf=token(profile))
             assert 'restore_order_image' not in request(a,'admin/?p=photo&request=15')
             assert 'restore_order_image' not in request(v,path)
             fields=dict(csrf=csrf,action='request_image',request=16,revision=value(html,'revision'),restore_order_image=value(html,'restore_order_image'))
@@ -264,6 +279,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 z.extractall(d)
                 for who,prefix in [(a,'admin/'),(u,'')]:assert encoded in request(who,prefix+detail)
                 assert encoded in request(u,'?p=quotes') and encoded not in request(v,detail)
+                assert encoded not in request(v,'?p=quotes')
             print('PASS Admin entry, 390 tap, unique restore, invalid and replay guarded, one audit, owner and Admin after downgrade and upgrade')
             sys.exit(0)
         assert '8.268' in orders and 'alt="Ảnh món hàng"' not in orders
