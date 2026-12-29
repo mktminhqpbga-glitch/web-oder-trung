@@ -1,0 +1,7 @@
+PASS 1.8.18 missing BG-16 after catalog image removal, order retains original
+PASS 1366 home 3 manager actions, 0 customer links
+PASS 1366 account 3 manager actions, 0 customer links
+PASS preview 1366 [80, 60, 469.015625, 320, 'contain', True]
+PASS 390 home 3 manager actions, 0 customer links
+PASS 390 account 3 manager actions, 0 customer links
+PASS preview 390 [80, 60, 282, 211.5, 'contain', True]
