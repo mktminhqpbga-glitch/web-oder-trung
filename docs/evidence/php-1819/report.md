@@ -28,3 +28,13 @@ Trong kho tạm, gỡ ảnh sản phẩm sau khi đặt hàng làm BG-16 mất �
 ## Kết nối đợt này
 
 [50 đường dẫn HTTP và HTTPS](extended.txt), [thử ngoài sandbox](outside.txt), [Chromium Cloud](chrome.txt), [ảnh lỗi BG-16](cloud-bg16-1366.png), [ảnh lỗi đơn](cloud-order-390.png). HTTPS từ Cloud gặp CONNECT 403 trước TLS, HTTP bị Envoy trả 403. Chrome máy chủ shop không kết nối với công cụ điều khiển (Tunnel-client has not been seen for 300 seconds). Chưa POST lên hosting, chưa xác nhận bản nâng cấp, quyền đọc, dữ liệu MySQL, dung lượng hoặc ảnh thật. Chưa thử điện thoại vật lý và Safari.
+
+## Kiểm tra theo luồng
+
+- [Sản phẩm 1366px](product-1366.png) · [390px](product-390.png) · [Giỏ sau chỉnh sửa](edited-390.png)
+- [Xác nhận shop](shop-confirm-390.png) · [Trả đủ 1366px](pay-full-1366.png) · [Cọc](pay-deposit-1366.png) · [Trả sau](pay-later-1366.png)
+- [Khách bước 6](tracking-6-390.png) · [Admin bước 6](closing-6-390.png) · [Khách desktop](tracking-6-1366.png) · [Admin desktop](closing-6-1366.png)
+- [Nhật ký đường truyền sau push](final.txt) · [Chromium sau push](chrome-final.txt)
+- [Phí báo giá](bg-charges-390.png) · [Từ chối riêng một BG](bg-declined-390.png) · [Phí desktop](bg-charges-1366.png) · [Từ chối desktop](bg-declined-1366.png)
+
+[Kết quả 46 cấu hình](results.txt). Đợt đầu 41/43. Hai lượt thử lại đạt khi sửa cách chạy PHP để tôn trọng -n và cấp thư mục phiên riêng cho máy chủ tạm của php_release180. Ba ca bổ sung đạt gồm khôi phục BG, chặn khi có hai ảnh khác nhau và giỏ hỗn hợp. Không thay đổi ZIP giữa các lượt. 144 ca công thức và 72 lượt kiểm tra màn hình nằm trong bộ trên. Thử khôi phục với MariaDB cục bộ riêng. Không tính thử đường truyền là ứng dụng đạt.

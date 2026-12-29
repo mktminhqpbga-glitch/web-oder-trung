@@ -32,7 +32,7 @@ class Provider(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(result).encode())
 
-with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as sessions, sync_playwright() as pw:
     d = Path(tmp)
     zipfile.ZipFile(sys.argv[1]).extractall(d)
     provider = ThreadingHTTPServer(('127.0.0.1', 0), Provider)
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     url = 'http://'+addr+'/'
     env = os.environ.copy()
     env.pop('OPENAI_API_KEY', None)
-    server = subprocess.Popen(['php8.4','-d','extension=curl','-S',addr],cwd=d,env=env,stderr=subprocess.DEVNULL)
+    server = subprocess.Popen(['php8.4','-d','extension=curl','-d','session.save_path='+sessions,'-S',addr],cwd=d,env=env,stderr=subprocess.DEVNULL)
     try:
         browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
         def mobile():
