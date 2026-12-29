@@ -1349,3 +1349,20 @@ body :is(button,a,summary,select){-webkit-tap-highlight-color:rgba(0,0,0,.12)}
 .bg-readout{display:flex;gap:12px;align-items:center;margin-block:8px;flex-wrap:wrap}
 .bg-readout img{width:84px;height:84px;object-fit:contain;background:white;border-radius:6px}
 #bg-status [role=status]{display:block;font-variant-numeric:tabular-nums;font-weight:700;margin:12px 0}
+
+/* Manager shortcuts remain visible when the mobile menu is closed. */
+.manager-entry{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 0;margin:0 0 8px;border-bottom:1px solid #ddd}
+.manager-entry a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ccc;background:white;color:#222;font-size:15px;font-weight:650;text-decoration:none;border-radius:10px}
+.manager-entry a:first-child{background:#171717;border-color:#171717;color:white}
+.manager-entry a:hover,.manager-entry a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+#bg-status{scroll-margin-top:90px}
+@media(max-width:480px){.manager-entry a{flex:1 0 auto;padding-inline:6px;font-size:14px}}
+.profile-actions{display:flex;gap:8px;flex-wrap:wrap}
+.profile-actions a,.address-book{background:white;border:1px solid #ddd;border-radius:12px}
+.profile-actions a,.address-book summary{display:flex;align-items:center;padding:10px 16px;min-height:46px;font-weight:600;color:#222;text-decoration:none;cursor:pointer}
+.profile-actions a:hover,.address-book summary:hover{background:#eee}
+.address-book details{padding:0;margin:0;border:0}
+.address-book details+details{border-top:1px solid #eee}
+.address-book summary::after{content:"+";margin-left:auto;font-size:20px}
+.address-book details[open] summary::after{content:"−"}
+.address-book form{padding:0 16px 16px}

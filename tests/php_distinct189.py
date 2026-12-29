@@ -405,6 +405,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 for reason in ('HTTP 403','Không đọc được ảnh gốc','Không có ảnh trong thẻ BG-14'):
                     expect(panel).to_contain_text(reason)
                 assert panel.locator('.bg-readout img').count()==13
+                for number in (14,15,16):
+                    fix=panel.get_by_text(f'Kiểm tra nguồn BG-{number}',exact=True)
+                    assert fix.get_attribute('href')==base+f'admin/?p=photo&request={number}'
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 panel.screenshot(path=out/'faults-390.png')
                 print('PASS isolated 403, corrupt bytes and missing exact BG, no alternate photo')
                 browser.close()

@@ -812,6 +812,13 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
 (()=>{
     const panel=document.querySelector('#bg-status');
     if(!panel)return;
+    const reveal=()=>{
+        if(location.hash!=='#bg-status')return;
+        panel.open=true;
+        panel.scrollIntoView({block:'start'});
+    };
+    reveal();
+    window.addEventListener('hashchange',reveal);
     const links=[...panel.querySelectorAll('p a[href^="?p=links&q=BG-"]')];
     if(!links.length)return;
     const check=document.createElement('button'), summary=document.createElement('output');
@@ -823,7 +830,9 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
     download.type='button';
     download.hidden=true;
     download.textContent='Tải kết quả kiểm tra BG';
-    summary.after(download);
+    const hint=document.createElement('p');
+    hint.textContent='Kiểm tra chỉ mở ảnh. Nếu thiếu ảnh, đối chiếu nguồn rồi kiểm tra lại. Tệp JSON gồm mã BG, trạng thái, thông số ảnh và phiên bản, không chứa ảnh hay thông tin khách.';
+    summary.after(download,hint);
     check.onclick=async()=>{
         check.disabled=true;
         download.hidden=true;
@@ -837,6 +846,7 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
             const row=document.createElement('span'), controller=new AbortController();
             row.className='bg-readout';
             link.parentNode.append(row);
+            const repair=link.parentNode.querySelector('a[href^="?p=photo&request="]');
             const code=link.textContent.trim();
             const label=document.createElement("span");
             const entry={code,status:'Lỗi kết nối'};
@@ -888,6 +898,13 @@ document.querySelectorAll('#product-editor input[type=file][name^="gallery_"]').
                 clearTimeout(timeout);
                 label.textContent=(entry.size?entry.size+' · ':'Cần kiểm tra · ')+entry.status;
                 row.append(label);
+                if(repair && !entry.size){
+                    const fix=document.createElement('a');
+                    fix.href=repair.href;
+                    fix.textContent='Kiểm tra nguồn '+code;
+                    fix.className='link-action';
+                    row.append(fix);
+                }
             }
         }
         const review=rows.filter(item=>item.status!=='Ảnh lưu').length;

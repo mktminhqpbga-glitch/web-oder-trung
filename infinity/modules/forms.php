@@ -82,7 +82,7 @@ function orderTools($o,$m){
 function accountPage(){
     global $owner,$user;
     if(!$user){echo '<a class="btn" href="/?p=login">Đăng nhập</a>';return;}
-    echo '<h1>Hồ sơ · '.h($user['login']).'</h1><a href="/?p=orders">Đơn của tôi</a> · <a href="/?p=links">Báo giá</a><h2>Sổ địa chỉ</h2>';
+    echo '<h1>Hồ sơ · '.h($user['login']).'</h1><nav class="profile-actions" aria-label="Hồ sơ"><a href="/?p=orders">Đơn của tôi</a><a href="/?p=links">Báo giá</a></nav><h2>Sổ địa chỉ</h2><div class="address-book">';
     $book=metaRow('book:'.$owner);
     foreach(range(0,4) as $i){
         [$name,$phone,$addr]=$book[$i]??['','',''];
@@ -92,7 +92,7 @@ function accountPage(){
         if($name){form('forget');hidden('slot',$i);echo '<button class="danger">Xóa địa chỉ</button></form>';}
         echo '</details>';
     }
-    echo '<h2>Mã khôi phục</h2><p>Tạo trước khi quên mật khẩu. Mã mới thay thế mã cũ và chỉ hiện một lần.</p>';
+    echo '</div><h2>Mã khôi phục</h2><p>Tạo trước khi quên mật khẩu. Mã mới thay thế mã cũ và chỉ hiện một lần.</p>';
     form('recovery');field('password','Mật khẩu hiện tại','','password');echo '<button>Tạo mã khôi phục</button></form>';
 }
 function zaloForm($p){

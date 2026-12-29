@@ -25,6 +25,25 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         p.fill('[name=title]','Túi thử nghiệm')
         p.fill('[name=price]','1')
         p.get_by_text('Lưu sản phẩm').click()
+        guest=b.new_page()
+        guest.goto(url)
+        assert not guest.locator('.manager-entry').count()
+        guest.close()
+        for width in (1366,320,360,390,430):
+            p.set_viewport_size(dict(width=width,height=844))
+            for path,screen in [('', 'home'),('?p=account','account')]:
+                p.goto(url+path)
+                bar=p.locator('.manager-entry')
+                expect(bar).to_be_in_viewport()
+                assert bar.locator('a').evaluate_all('links=>links.length===3 && links.every(a=>a.offsetHeight>=44 && a.getBoundingClientRect().right<=innerWidth && a.scrollWidth<=a.clientWidth+1)')
+                assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                p.screenshot(path=out/f'entry-{screen}-{width}.png')
+            for label,dest in [('Vào Admin','admin/'),('Xử lý BG','admin/?p=links'),('Ảnh BG','admin/?p=inventory#bg-status')]:
+                p.goto(url+'?p=account')
+                p.locator('.manager-entry').get_by_text(label,exact=True).click()
+                assert p.url==url+dest,p.url
+            expect(p.locator('#bg-status')).to_have_attribute('open','')
+            print('PASS manager shortcuts above fold, account and storefront',width)
         for w,h in [(1920,1080),(390,844)]:
             p.set_viewport_size(dict(width=w,height=h))
             for path in ['admin/','admin/?p=inventory','admin/updates/']:

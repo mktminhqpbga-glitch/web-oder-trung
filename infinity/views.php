@@ -62,6 +62,9 @@ if($admin&&in_array($tab,['orders','settings'],true)){
 if($admin&&in_array($tab,['chat','links','orders'],true)){
     echo '<p class="service-note">Zalo mô phỏng · Thông tin liên hệ chỉ lưu tại shop. Không gửi tin qua Zalo.</p>';
 }
+if(!$admin&&$manager){
+    echo '<nav class="manager-entry" aria-label="Quản trị cửa hàng"><a href="/admin/">Vào Admin</a><a href="/admin/?p=links">Xử lý BG</a><a href="/admin/?p=inventory#bg-status">Ảnh BG</a></nav>';
+}
 if(!$admin){
     echo '<div class="service-row"><form class="search finder" id="search" action="/#shop"><input type="search" name="q" placeholder="Tìm hàng" aria-label="Tìm sản phẩm" value="'.h($tab==='shop'?queryText('q'):'').'">';
     if($tab==='shop'){hidden('group',queryText('group'));hidden('sort',queryText('sort'));}
