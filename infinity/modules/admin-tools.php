@@ -38,15 +38,46 @@ function usablePhoto($src){
 function photoRevision($state){
     return hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
 }
+// Only on the authenticated photo desk. A snapshot never grants a product or a price.
+function priorBgImage($state){
+    [$row,$meta,$product]=$state;
+    if(!empty($meta['rejected_at'])||!empty($meta['zalo_snapshot'])||empty($row['owner']))return ['',''];
+    if(quoteImage($meta,$product,$row['url']))return ['',''];
+    $found=[];
+    foreach(sql('SELECT * FROM mz_orders WHERE owner=? ORDER BY id DESC',[$row['owner']]) as $o){
+        if(!hash_equals($row['owner'],$o['owner']))continue;
+        $m=metaRow('order:'.$o['code']);
+        $items=json_decode($o['items'],true);
+        foreach($m['line_bg']??[] as $key=>$id){
+            if((string)$id!==(string)$row['id']||!isset($items[$key]))continue;
+            $src=$m['images'][$key]??'';
+            if(is_string($src)&&str_starts_with($src,'pic:')&&usablePhoto($src))$found[$src]=true;
+        }
+    }
+    if(count($found)!==1)return ['',count($found)?'Có nhiều ảnh trong đơn. Hãy tải đúng ảnh gốc.':'Không có ảnh đơn đủ điều kiện. Hãy tải ảnh gốc cho mã này.'];
+    return [array_key_first($found),'Có ảnh lưu đúng dòng đơn và chủ báo giá. Kiểm tra mẫu trước khi khôi phục.'];
+}
 function saveRequestImage(){
     global $db,$tab;
-    check($tab==='photo'&&!array_diff(array_keys($_POST),['action','csrf','request','revision','freight_cny','photo']),'Chỉ được bổ sung ảnh, không được sửa giá.');
+    check($tab==='photo'&&!array_diff(array_keys($_POST),['action','csrf','request','revision','freight_cny','photo','restore_order_image']),'Chỉ được bổ sung ảnh, không được sửa giá.');
     $id=num('request',1);
     check(queryText('request')===(string)$id,'Mã yêu cầu không khớp.');
     $db->beginTransaction();
     $state=photoRequest($id,true);
     check($state&&hash_equals(photoRevision($state),val('revision')),'Yêu cầu đã thay đổi. Vui lòng tải lại.');
     [$r,$m,$p]=$state;
+    if(isset($_POST['restore_order_image'])){
+        [$candidate]=priorBgImage($state);
+        check($candidate&&hash_equals(hash('sha256',$candidate),val('restore_order_image')),'Ảnh không còn phù hợp. Tải lại để kiểm tra.');
+        unset($m['matched_photo']);
+        $m['request_photo']=$candidate;
+        $m['photo_by']=auditStamp().' · Khôi phục từ đơn';
+        putMeta('link:'.$id,$m);
+        logAdmin('Khôi phục ảnh từ đơn BG-'.$id.' · '.photoKey($candidate));
+        commitShop();
+        $_SESSION['message']='Đã khôi phục ảnh BG-'.$id.'. Giá và phí giữ nguyên.';
+        go('/admin/?p=photo&request='.$id);
+    }
     $image=mediaFile('product_file','pic:');
     $url=val('photo',1000);
     check(!$url||(str_starts_with($url,'https://')&&filter_var($url,FILTER_VALIDATE_URL)),'URL ảnh cần HTTPS.');
@@ -76,10 +107,21 @@ function requestImagePage(){
     $state=photoRequest($id);
     if(!$state){echo '<p>Không tìm thấy yêu cầu.</p>';return;}
     [$r,$m,$p]=$state;
-    $image=quoteImage($m,$p,$r['url']);
+    [$image,$reason]=bgImageStatus($m,$p,$r['url']);
     echo '<a class="link-action" href="/admin/?p=links&amp;q=BG-'.$id.'">← Link khách</a><h1>Bổ sung ảnh · BG-'.$id.'</h1>';
     echo '<article class="photo-desk"><div><h2>'.h($p?productLabel($p):'Chờ báo giá').'</h2><a target="_blank" rel="noreferrer" href="'.h($r['url']).'">'.h($r['url']).'</a>';
     echo '<p class="locked">Giá chỉ đọc · '.($p?money(price($p,$settings)):'Chưa có giá').'</p><p>Ảnh chỉ dùng cho BG-'.$id.'. Sản phẩm chung và yêu cầu khác không thay đổi.</p>';
+    echo '<p>Đối chiếu BG-'.$id.' · '.h($reason).'</p>';
+    if(!$image){
+        [$candidate,$hint]=priorBgImage($state);
+        if($hint)echo '<p>'.h($hint).'</p>';
+        if($candidate){
+            photoThumb($candidate,'Xem trước ảnh lưu trong đơn BG-'.$id);
+            form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
+            hidden('restore_order_image',hash('sha256',$candidate));
+            echo '<button>Khôi phục ảnh từ đơn BG-'.$id.'</button></form>';
+        }
+    }
     form('request_image');hidden('request',$id);hidden('revision',photoRevision($state));
     echo '<label>Ảnh gốc · JPEG, PNG, WebP tối đa 350 KB<input type="file" name="product_file" accept="image/jpeg,image/png,image/webp"></label>';
     field('photo','Hoặc dán URL ảnh HTTPS đúng mẫu','','url',false);
@@ -88,7 +130,7 @@ function requestImagePage(){
     echo '<div><img id="item-preview" alt="Ảnh BG-'.$id.'" '.($image?'src="'.imageAttr(productImage($image)).'"':'hidden').'>';
     if(!$image)echo '<p>Chưa có ảnh cho BG-'.$id.'. Mở link nguồn ở trên và tải ảnh đúng mẫu lên đây.</p>';
     elseif(empty($m['request_photo']))echo '<p>Đang dùng ảnh từ sản phẩm đã liên kết.</p>';
-    if(!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(str_starts_with($image,'pic:')?substr($image,4,12):substr(hash('sha256',$image),0,12)).'</p><small>'.h($m['photo_by']).'</small>';
+    if($image&&!empty($m['request_photo']))echo '<p>Mã ảnh · '.h(str_starts_with($image,'pic:')?substr($image,4,12):substr(hash('sha256',$image),0,12)).'</p><small>'.h($m['photo_by']??'').'</small>';
     echo '</div></article>';
 }
 function configLabels(){

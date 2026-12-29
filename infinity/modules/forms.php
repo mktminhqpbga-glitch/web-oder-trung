@@ -82,6 +82,7 @@ function orderTools($o,$m){
 function accountPage(){
     global $owner,$user;
     if(!$user){echo '<a class="btn" href="/?p=login">Đăng nhập</a>';return;}
+    if(($user['role']??'')==='admin')echo '<a class="btn" href="/admin/">Quản trị</a> <a class="link-action" href="/admin/?p=inventory#bg-status">Kiểm kê ảnh BG</a>';
     echo '<h1>Hồ sơ · '.h($user['login']).'</h1><a href="/?p=orders">Đơn của tôi</a> · <a href="/?p=links">Báo giá</a><h2>Sổ địa chỉ</h2>';
     $book=metaRow('book:'.$owner);
     foreach(range(0,4) as $i){

@@ -49,6 +49,7 @@ if($admin&&$manager){
         $href=$key==='shop'?'/?p=shop#shop':'/?p='.$key;
         echo '<a href="'.$href.'"'.($current===$key?' aria-current="page"':'').'>'.$label.'</a>';
     }
+    if($manager)echo '<a href="/admin/">Quản trị</a>';
     echo '</nav><a class="bag"'.($current==='cart'?' aria-current="page"':'').' aria-live="polite" href="/?p=cart">'.viewIcon('bag').'Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}

@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp)
     latest = "--from-1816" in sys.argv or "--from-1814" in sys.argv or "--from-1810" in sys.argv or "--from-1812" in sys.argv
     baseline = "4254a7c" if "--from-1816" in sys.argv else "3fde549" if "--from-1814" in sys.argv else "c1ff496" if "--from-1812" in sys.argv else "fe440fa" if latest else "641b383"
+    if "--restore-bg" in sys.argv:baseline="08e8193"
     old=zipfile.ZipFile(io.BytesIO(subprocess.check_output(["git","show",baseline+":MooZ-InfinityFree.zip"])))
     old.extractall(d)
     with socket.socket() as sock:
@@ -211,10 +212,60 @@ with tempfile.TemporaryDirectory() as tmp:
         for i in pics:
             request(u,'?p=links',action='link',url=source(i),csrf=guest)
         data=dict(action='save',id=0,source=source(16),title='Kẹp cáp',price='0.75',active='on',reviewed='on',shop='店铺',origin='杭州')
-        request(a,product,csrf=csrf,**data)
+        restore='--restore-bg' in sys.argv
+        if restore:upload(product,data,{'product_file':pics[16]})
+        else:request(a,product,csrf=csrf,**data)
         cart=request(u,'?p=detail&id=1&bg=16',action='add',id=1,qty=3,variant='',bg=16,buy_now=1,csrf=guest)
         orders=request(u,'?p=cart',action='checkout',csrf=guest,plan='deposit',name='An',phone='0000000000',address='HN',
                        quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
+        if restore:
+            encoded=base64.b64encode(pics[16]).decode()
+            assert encoded in orders
+            request(a,product,csrf=csrf,**dict(data,id=1,remove_photo='on'))
+            path='admin/?p=photo&request=16'
+            detail='?p=links&q=BG-16'
+            assert encoded not in request(u,detail) and encoded in request(u,'?p=orders')
+            assert 'Kiểm kê ảnh BG' not in request(a,'?p=account')
+            print('PASS 1.8.18 missing BG-16 after catalog image removal, order retains original')
+            new=zipfile.ZipFile(sys.argv[1]);new.extractall(d)
+            html=request(a,path)
+            assert encoded in html and 'restore_order_image' in html,html[-500:]
+            assert 'restore_order_image' not in request(a,'admin/?p=photo&request=15')
+            assert 'restore_order_image' not in request(v,path)
+            fields=dict(csrf=csrf,action='request_image',request=16,revision=value(html,'revision'),restore_order_image=value(html,'restore_order_image'))
+            request(a,path,**dict(fields,restore_order_image='x'))
+            assert encoded not in request(u,detail)
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+                for width in (1366,390):
+                    page=browser.new_page(viewport=dict(width=width,height=844),is_mobile=width==390,has_touch=True)
+                    jar=next(h.cookiejar for h in a.handlers if isinstance(h,HTTPCookieProcessor))
+                    page.context.add_cookies([dict(name=c.name,value=c.value,url=base) for c in jar])
+                    page.goto(base+'?p=account')
+                    link=page.locator('main a[href="/admin/"]')
+                    assert link.is_visible() and link.bounding_box()['y']<800
+                    page.screenshot(path=out/f'account-{width}.png')
+                    page.goto(base+path)
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    button=page.locator('button',has_text='Khôi phục ảnh từ đơn')
+                    button.scroll_into_view_if_needed()
+                    page.screenshot(path=out/f'repair-{width}.png',full_page=True)
+                    if width==390:
+                        button.tap()
+                        page.wait_for_selector('text=Đã khôi phục ảnh BG-16')
+                        page.screenshot(path=out/'saved-390.png',full_page=True)
+                    page.context.close()
+                browser.close()
+            request(a,path,**fields)
+            assert 'restore_order_image' not in request(a,path)
+            assert request(a,inventory).count('Khôi phục ảnh từ đơn BG-16')==1
+            for z in (new,old,new):
+                z.extractall(d)
+                for who,prefix in [(a,'admin/'),(u,'')]:assert encoded in request(who,prefix+detail)
+                assert encoded in request(u,'?p=quotes') and encoded not in request(v,detail)
+            print('PASS Admin entry, 390 tap, unique restore, invalid and replay guarded, one audit, owner and Admin after downgrade and upgrade')
+            sys.exit(0)
         assert '8.268' in orders and 'alt="Ảnh món hàng"' not in orders
         assert '0 / 16' in request(a,inventory)
         new=zipfile.ZipFile(sys.argv[1])
