@@ -1,4 +1,11 @@
-# MooZ PHP 1.8.18 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.19 · JSON, SQLite hoặc MySQL
+
+## 1.8.19 · Khôi phục ảnh BG khi nguồn sản phẩm không còn ảnh
+
+1. Sao lưu dữ liệu và cấu hình trước nâng cấp. Vào Tài khoản → Quản trị hoặc Kiểm kê ảnh BG. Mở phần đối chiếu theo mã, kiểm tra số ảnh mở được và số tệp khác nhau.
+2. Mở [ảnh BG-16](https://mooz.gt.tc/admin/?p=photo&request=16). Đọc kết quả đối chiếu. Nếu có nút khôi phục, so ảnh xem trước với mẫu gốc trước khi bấm. Nếu thiếu tệp hoặc có nhiều ảnh, tải đúng tệp gốc. Không dùng ảnh của người khác. Kiểm tra dung lượng trước khi tải.
+3. Kiểm tra lại trong Kiểm kê, mở danh sách báo giá và chi tiết bằng tài khoản sở hữu BG. Một phiên khách khác không được đọc ảnh riêng. Hạ phiên bản chỉ thay mã, giữ kho ảnh, dữ liệu và khóa hiện có.
+4. Chỉ khi có dữ liệu thật mới có thể xác định nguyên nhân của từng mã. Cài bản mới không tự tạo tệp thiếu.
 
 ## 1.8.18 · Ảnh theo mã BG, phí và đơn hàng
 

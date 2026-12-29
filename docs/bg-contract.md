@@ -20,3 +20,9 @@ Quang lấy số 1.8.17 cho logic. Đinh dùng số tiếp theo khi tích hợp.
 - Không đổi POST hoặc route. confirm_bg_fees tăng fees_revision khi xác nhận hoặc sửa phí. Giỏ ghi fee_versions theo BG vào bill để kiểm tra khi chốt. Dữ liệu cũ mặc định 0. Nếu báo giỏ thay đổi, mở lại giỏ trước khi chốt.
 - scan_images lưu request_photo và matched_photo bằng cùng khóa pic: của ảnh công khai đã đối chiếu, không sao chép byte hoặc cấp quyền mua. Chỉ khi đúng mã nguồn, một ảnh cục bộ duy nhất trong kết quả đối chiếu, không xung đột và BG chưa có ảnh, chưa bị từ chối, không phải liên hệ Zalo. Khi Admin tải ảnh riêng, bỏ dấu ghép tự động. Không suy ra sản phẩm từ tên.
 - Bìa đã chọn bị hỏng thì không tự hiển thị ảnh gốc. Trang theo dõi chỉ khôi phục ảnh từ sản phẩm khi BG đúng chủ và khóa dòng khớp. Ảnh đã lưu trên đơn được ưu tiên.
+
+## 1.8.19 · Quang, trước bản giao diện của Đinh
+
+Giữ nguyên action request_image, trang /admin/?p=photo&request=16 và các trường cũ. Biểu mẫu khôi phục riêng gửi thêm restore_order_image để đối chiếu với bản xem trước. Máy chủ tự tìm lại ảnh từ line_bg và images của cùng dòng trong đơn cùng chủ. Chỉ ảnh nhúng đọc được và duy nhất mới đủ điều kiện. Không tải ảnh từ xa. Không nhập khóa ảnh từ máy khách. Không ghi vào sản phẩm, đơn, giá hay phí.
+
+Đinh giữ hai lối vào cho role admin trong views.php và modules/forms.php, giữ nút khôi phục tách khỏi nút lưu tệp. Nếu không có ảnh đủ điều kiện, Admin tải tệp gốc hoặc xem lại nguồn trong Kiểm kê. Giữ các cảnh báo ảnh trùng. Phiên bản 1.8.19 thuộc vòng luồng, bản tích hợp tiếp theo do Đinh tăng số.

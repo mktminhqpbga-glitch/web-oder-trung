@@ -1366,3 +1366,8 @@ body :is(button,a,summary,select){-webkit-tap-highlight-color:rgba(0,0,0,.12)}
 .address-book summary::after{content:"+";margin-left:auto;font-size:20px}
 .address-book details[open] summary::after{content:"−"}
 .address-book form{padding:0 16px 16px}
+.bg-recovery{border:1px solid #ccc;background:#fafafa;border-radius:14px;padding:16px;margin:16px 0}
+.bg-recovery h3{margin:0}
+.bg-recovery .supplier-thumb{width:100%;height:auto;max-height:320px;object-fit:contain;border-radius:8px;background:white}
+.bg-recovery button{width:100%;min-height:48px;white-space:normal}
+@media(min-width:1000px){.store #navigation .menu-manager{display:none}}
