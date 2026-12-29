@@ -48,7 +48,7 @@ function orderTools($o,$m){
         echo '</details>';
     }else echo '<p>Đơn cũ · Chưa xác minh phương thức · Đợt đầu dự kiến '.money($o['due']).'</p>';
     if(!$admin)return;
-    echo '<details class="ops"><summary>Xử lý đơn và lịch sử nội bộ</summary>';
+    echo '<details class="ops" data-shipping-confirmed="'.(!empty($m['shipping_confirmed'])?'1':'0').'"><summary>Xử lý đơn và lịch sử nội bộ</summary>';
     form('manage');hidden('id',$o['id']);hidden('revision',orderRevision($o,$m));
     echo '<label>Thao tác<select name="op">';
     $options=['note'=>'Ghi chú nội bộ','contact'=>'Gửi vào chat khách'];

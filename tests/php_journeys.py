@@ -179,7 +179,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 print('PASS',w,mode,now,later,'paid=0',flush=True)
             path='?p=orders&code='+order
             visit(admin,'admin/'+path)
+            form=admin.locator('.ops form:has(select[name=op])').first
+            def shipping_hint(required):
+                form.locator('select[name=op]').evaluate("s=>{s.value='confirm_shipping';s.dispatchEvent(new Event('change',{bubbles:true}))}")
+                assert form.locator('[name=memo]').evaluate('e=>e.required')==required
+                if required:expect(form.locator('.op-note')).to_contain_text('bắt buộc ghi lý do')
+                form.locator('select[name=op]').evaluate("s=>{s.value='note';s.dispatchEvent(new Event('change',{bubbles:true}))}")
+                assert not form.locator('[name=memo]').evaluate('e=>e.required')
+            shipping_hint(False)
             op('confirm_shipping',china='2000',local_fee='1000')
+            shipping_hint(True)
+            print('PASS first shipping and correction memo guidance',w)
             visit(u,path)
             expect(u.locator('.order')).to_contain_text('150.000')
             snap(u,'shipping')

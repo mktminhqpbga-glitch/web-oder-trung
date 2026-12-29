@@ -25,8 +25,10 @@ if($a==='login'||$a==='register'){
     $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'auth'=>hash('sha256',$row['hash'])];
     go($admin?($updates?'/admin/updates/':'/admin/'):'/');
 }
-if(!$admin&&$tab==='detail'&&in_array($a,['add','zalo'],true))
+if(!$admin&&$tab==='detail'&&in_array($a,['add','zalo'],true)){
     check(num('id',1)===(int)queryText('id'),'Sản phẩm đã thay đổi. Mở lại trang chi tiết.');
+    if(isset($_GET['bg']))check(queryText('bg')===(string)num('bg',1),'Mã báo giá đã thay đổi. Mở lại báo giá.');
+}
 if(!$admin&&$a==='add'&&isset($_POST['zalo_action'])){
     check(!isset($_POST['buy_now'])&&isset($_POST['qty'],$_POST['variant'],$_POST['offer_version']));
     $a='zalo';
@@ -227,6 +229,7 @@ if($a==='add'){
     $quantity=($_SESSION['cart'][$key][2]??0)+num('qty',1,999);
     requireMinimum($p,$quantity);
     check($quantity<=999&&(isset($_SESSION['cart'][$key])||count($_SESSION['cart']??[])<50));
+    unset($_SESSION['checkout']);
     $_SESSION['cart'][$key]=[$p['id'],$variant,$quantity,$bg,$version,['model'=>$model,'note'=>$note]];
     if(isset($_POST['buy_now']))go('/?p=cart');
     if(($_POST['response']??'')==='json'||($_SERVER['HTTP_ACCEPT']??'')==='application/json'){
@@ -245,6 +248,7 @@ if($a==='quantity'){
     $qty=num('quantity',1,999);
     requireMinimum($p,$qty);
     $line=$_SESSION['cart'][$key];
+    if(!empty($line[3]))check(cartQuoteState($line,false),'Mã báo giá không còn khớp. Bỏ món cũ và chọn lại.');
     $version=offerVersion($p);
     $changed='Báo giá đã thay đổi. Bỏ món cũ và chọn lại.';
     check(!isset($line[4])||hash_equals($line[4],$version),$changed);
@@ -267,11 +271,14 @@ if($a==='quantity'){
     $line[1]=$variant;
     $line[2]=$qty;
     $line[4]=$version;
+    if($target!==$key||$line!==$_SESSION['cart'][$key])unset($_SESSION['checkout']);
     $_SESSION['cart'][$target]=$line;
     go('/?p=cart');
 }
 if($a==='remove'){
-    unset($_SESSION['cart'][val('key')]);go('/?p=cart');
+    $key=val('key');
+    if(isset($_SESSION['cart'][$key]))unset($_SESSION['cart'][$key],$_SESSION['checkout']);
+    go('/?p=cart');
 }
 if($a==='checkout'){
     $token=val('confirm_order');

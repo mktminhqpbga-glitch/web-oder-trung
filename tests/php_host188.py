@@ -101,10 +101,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert '16 / 16' in inventory and 'Ghép theo 1688:780003' in inventory
         assert inventory.count('Ghép theo 1688:')>=32
         with (out/'bg.tsv').open('w') as f:
-            print('BG','URL','Sản phẩm','SHA256 ảnh gốc = khách = Admin','1.8.5','1.8.22',sep='\t',file=f)
+            print('BG','URL','Sản phẩm','SHA256 ảnh gốc = khách = Admin','1.8.5','1.8.21',sep='\t',file=f)
             for i,url in enumerate(urls):
                 print(i+1,url,labels[i%4],hashlib.sha256(images[i%4]).hexdigest(),0,1,sep='\t',file=f)
-        print('PASS 1.8.22 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants')
+        print('PASS 1.8.21 automatic 16/16 byte-identical for both roles including BG-16, 16 scan logs, no re-upload, no price grants')
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -167,6 +167,9 @@ with tempfile.TemporaryDirectory() as tmp:
         confirm['revision']=value(updated,'revision')
         assert 'Phí vận chuyển đã xác nhận' in request(a,path,**confirm)
         confirm['china']=0
+        assert 'Cần ghi lý do' in request(a,path,**confirm)
+        assert '27.350' in request(u,'?p=orders')
+        confirm['memo']='Đổi tuyến giao hàng'
         assert '15.350' in request(a,path,**confirm)
         assert '15.350' in request(u,'?p=orders') and 'BG-16' not in request(v,'?p=orders')
         print('PASS order BG-16, 7350 + 12000 + 8000 = 27350, due 13675, stale/duplicate denied, correction 15350, both roles')

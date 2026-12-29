@@ -742,7 +742,13 @@ document.querySelectorAll('.ops select[name="op"]').forEach(select => {
         deposit: 'Chỉ ghi nhận cọc mô phỏng. Không thu tiền thật.',
         full: 'Chỉ ghi nhận đủ tiền mô phỏng. Không thu tiền thật.'
     };
-    const showHint = () => { note.textContent = guidance[select.value] || select.selectedOptions[0].textContent; };
+    const confirmed=select.closest('.ops').dataset.shippingConfirmed==='1';
+    if(confirmed)guidance.confirm_shipping='Phí đã xác nhận. Khi sửa một trong hai chặng, bắt buộc ghi lý do nội bộ. Tổng tiền và đợt đầu sẽ được cập nhật.';
+    const showHint = () => {
+        note.textContent = guidance[select.value] || select.selectedOptions[0].textContent;
+        const memo=select.form.elements.namedItem('memo');
+        if(memo)memo.required=select.value==='edit'||(confirmed&&select.value==='confirm_shipping');
+    };
     select.addEventListener('change', showHint);
     showHint();
 });

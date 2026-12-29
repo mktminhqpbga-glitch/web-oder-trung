@@ -228,6 +228,19 @@ with tempfile.TemporaryDirectory() as tmp:
                                address='HN',quote=value(cart,'quote'),confirm_order=value(cart,'confirm_order'))
                 assert base64.b64encode(pics[15]).decode() in second and encoded in second
             request(a,product,csrf=csrf,**dict(data,id=1,remove_photo='on'))
+            if '--missing-conflict' in sys.argv:
+                # Only the disposable JSON fixture. Keep both order references, lose one blob.
+                assert '--conflict' in sys.argv and not mysql
+                lose_blob="""define('MOOZ_ROOT',getcwd());define('MOOZ_CONFIG',true);
+                function check($ok,$msg=''){if(!$ok)throw new Exception($msg);}
+                require 'json-store.php';
+                $store=new MoozSnapshot(require 'config.php',true);
+                $db=$store->open(false);
+                $stmt=$db->prepare('DELETE FROM mz_meta WHERE k=?');
+                $stmt->execute([$argv[1]]);
+                check($stmt->rowCount()===1);
+                $store->save($db);"""
+                subprocess.check_call(['php8.4','-r',lose_blob,'pic:'+hashlib.sha256(pics[15]).hexdigest()],cwd=d)
             path='admin/?p=photo&request=16'
             detail='?p=links&q=BG-16'
             assert encoded not in request(u,detail) and encoded in request(u,'?p=orders')
