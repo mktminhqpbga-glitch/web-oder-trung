@@ -129,6 +129,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             client.send('Network.clearBrowserCache')
             client.send('Network.setCacheDisabled',{'cacheDisabled':True})
         verify('cache')
+        # Let the idle storefront complete its revision-driven navigation.
+        # Manually reloading concurrently can abort either navigation in Chromium.
+        def await_banner(data):
+            expected=base64.b64encode(data).decode()
+            shop.bring_to_front()
+            image=shop.locator('.cover,.secondary-cover').nth(1)
+            shop.wait_for_function('''encoded => {
+                const banner=document.querySelectorAll('.cover,.secondary-cover')[1];
+                return banner && banner.src.endsWith(','+encoded);
+            }''',arg=expected,timeout=20000)
+            image.evaluate('el=>el.decode()')
         # A genuine fourth file changes one banner while the two siblings stay intact.
         replacement=d/'hero.webp'
         row=p.locator('[data-slide="2"]')
@@ -137,7 +148,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         row.locator('[name$="[headline]"]').fill('Bộ sưu tập mới')
         shot(p,'replacement')
         click('Xuất bản')
-        shop.reload()
+        await_banner(replacement.read_bytes())
         imgs=shop.locator('.cover,.secondary-cover')
         expect(imgs).to_have_count(3)
         for i,img in enumerate(imgs.all()):
@@ -148,10 +159,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(original).to_be_visible()
         shot(p,'archive')
         with p.expect_navigation():original.locator('[value=restore_banner]').click()
+        await_banner(originals[1])
         verify('history')
         shot(shop,'restored')
         click('Quay lại bản trước')
-        shop.reload()
+        await_banner(replacement.read_bytes())
         assert base64.b64decode(imgs.nth(1).get_attribute('src').split(',')[1])==replacement.read_bytes()
         print('PASS replaced one file, restored exact three originals and undid restore')
         print('SHA-256',*refs)
