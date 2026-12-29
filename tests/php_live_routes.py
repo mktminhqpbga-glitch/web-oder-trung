@@ -2,6 +2,7 @@
 import datetime, subprocess, sys
 from playwright.sync_api import sync_playwright, Error
 paths = {
+    'D2':['?p=orders','?p=quotes&q=BG-16','?p=shop&sort=asc','admin/links/','admin/?p=links&pending=1','admin/?p=inventory#operations','admin/?p=settings','admin/?p=content','admin/?p=logo','admin/?p=ai'],
     'Account and BG':['?p=account','?q=K%E1%BA%B9p+c%C3%A1p','admin/?p=inventory#bg-status','admin/?p=photo&request=16'],
     '1': ['', '?p=shop', '?q=tai+nghe','?group=1688','?p=detail&id=1'],
     '2': ['?p=quotes','?p=links','?p=links&q=BG-16'],

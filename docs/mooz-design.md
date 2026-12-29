@@ -1,5 +1,11 @@
 # MooZ · Hồ sơ thiết kế giao diện
 
+## 1.8.21 · Xử lý lỗi ảnh, phí và lịch sử
+
+Khi Admin sửa phí đã xác nhận, hướng dẫn trên đơn yêu cầu lý do. Lần xác nhận đầu và thao tác khác giữ nguyên yêu cầu của luồng. Xem [điểm nối Q2](Q2-flow.md).
+
+Ảnh phụ hỏng chỉ gỡ đúng ô lỗi. Giữ nhãn của từng ảnh đã duyệt khi chuyển trong hộp xem lớn. Ở chiều rộng đến 365px, tìm kiếm chiếm một hàng, báo giá và chat chia đôi hàng kế tiếp. Phần phí Admin hiển thị riêng khoản thay đổi theo thứ tự cũ → mới, kể cả 0 ₫, trước nút lưu. Phân cách nút từ chối bằng viền đậm và khoảng cách. Liên kết lịch sử tự mở nhật ký và cho phép bỏ lọc tại chỗ. [Ảnh kiểm tra](evidence/php-1821/report.md).
+
 ## 1.8.20 · Lối vào quản trị và kiểm tra ảnh
 
 Thanh công cụ quản trị nằm ngay dưới đầu trang cửa hàng, kể cả trang tài khoản. Ba nút cao tối thiểu 44px. Khách không có quyền quản trị không thấy thanh này. Sổ địa chỉ dùng các hàng nền trắng và dấu mở rộng. Ảnh từ đơn được xem nguyên khung, nút khôi phục tách khỏi biểu mẫu tải tệp. Kiểm kê đánh dấu cả hai mã trùng, tách số ảnh đọc được và số ảnh nhúng khác nhau. [Kiểm tra desktop và mobile](evidence/php-1820/report.md).

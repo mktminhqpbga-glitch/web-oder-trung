@@ -1,4 +1,16 @@
-# MooZ PHP 1.8.20 · JSON, SQLite hoặc MySQL
+# MooZ PHP 1.8.21 · JSON, SQLite hoặc MySQL
+
+## 1.8.21 · Nâng cấp và quay lui giữ dữ liệu
+
+**Trước khi cài.** Ghi lại phiên bản, kho lưu trữ và thời điểm sao lưu. Chọn lúc ít đơn, tránh chỉnh sửa đồng thời. Tải bản sao riêng của toàn bộ thư mục ứng dụng, gồm tệp ẩn, config.php, khóa, dữ liệu ảnh, kho JSON mã hóa hoặc SQLite nếu dùng. Với MySQL, xuất cả cơ sở dữ liệu riêng. Kiểm tra bản sao đọc được và giữ ở nơi ngoài thư mục công khai. Không gửi khóa, cookie, dữ liệu khách hay cấu hình qua chat. Lưu kết quả Kiểm kê ảnh BG, số đơn và tổng một đơn đã biết để so sánh.
+
+**Cài bằng Admin.** Mở [Cập nhật](https://mooz.gt.tc/admin/updates/), chọn **Kiểm tra phiên bản**. Chỉ chọn **Cập nhật từ GitHub** khi đích là 1.8.21. Kiểm tra phiên bản và lịch sử sau khi tải lại. Nếu máy chủ không truy cập GitHub, kiểm tra hash ZIP trên máy tin cậy bằng `sha256sum MooZ-InfinityFree.zip` hoặc `Get-FileHash MooZ-InfinityFree.zip -Algorithm SHA256` và đối chiếu [hash phát hành](evidence/php-1821/results.txt). Giải nén cục bộ rồi tải đúng các tệp gói vào thư mục ứng dụng đang dùng. Không xóa thư mục, không ghi đè dữ liệu hoặc config.php và không chạy cài đặt lại. Nếu bản đang chạy do trình cập nhật quản lý, kiểm tra phiên bản đang hoạt động trước khi thao tác thủ công. Không tự xóa con trỏ phiên bản.
+
+**Xác minh chỉ đọc.** Mở cửa hàng trong phiên mới, kiểm tra phiên bản, ba ảnh banner và các nút quản trị ở tài khoản Admin. Kiểm tra tài khoản thường không thấy các nút đó. Vào Ảnh BG → Kiểm tra ảnh hiển thị → Tải kết quả kiểm tra BG. So số ảnh mở được, ảnh khác nhau và dòng cần kiểm tra. So BG-16 trên trang Báo giá, trang chi tiết riêng của chủ yêu cầu và Admin. Nếu thiếu, mở Kiểm tra nguồn, xác nhận đúng mẫu, chủ và đơn trước khi quyết định có khôi phục. Kiểm tra phí dự kiến, hai chặng vận chuyển và thực thu trên đơn đã có. Không cần gửi đơn mới, xác nhận phí hoặc chuyển trạng thái đơn thật để thử giao diện.
+
+**Quay lui.** Nếu có lỗi, dừng thao tác ghi. Nếu đã cập nhật bằng Admin, vào Cập nhật → **Quay lại bản trước**, kiểm tra phiên bản và lịch sử. Nếu đã thay tệp thủ công, chỉ phục hồi mã nguồn tương ứng của bản cũ đã sao lưu, giữ dữ liệu hiện hành, cấu hình, ảnh, khóa và các đơn phát sinh. Không nhập đè cơ sở dữ liệu cũ. Nếu có dấu hiệu lỗi dữ liệu, tạo thêm bản sao hiện trạng và kiểm tra phục hồi trên bản tách biệt trước. Đối chiếu lại số đơn, phí, banner và BG như trước khi cài. Giữ bản quay lui cho đến khi xác minh xong.
+
+[Bằng chứng Chromium cục bộ và nhật ký kết nối](evidence/php-1821/report.md).
 
 ## 1.8.20 · Kiểm tra ảnh trên phiên Admin
 
