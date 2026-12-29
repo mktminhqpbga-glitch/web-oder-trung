@@ -167,6 +167,9 @@ with tempfile.TemporaryDirectory() as tmp:
         confirm['revision']=value(updated,'revision')
         assert 'Phí vận chuyển đã xác nhận' in request(a,path,**confirm)
         confirm['china']=0
+        assert 'Cần ghi lý do' in request(a,path,**confirm)
+        assert '27.350' in request(u,'?p=orders')
+        confirm['memo']='Đổi tuyến giao hàng'
         assert '15.350' in request(a,path,**confirm)
         assert '15.350' in request(u,'?p=orders') and 'BG-16' not in request(v,'?p=orders')
         print('PASS order BG-16, 7350 + 12000 + 8000 = 27350, due 13675, stale/duplicate denied, correction 15350, both roles')

@@ -128,6 +128,8 @@ function manageAction($a){
             check(isset($m['bill']),'Đơn cũ chưa có bảng giá tách khoản. Hãy đối soát trước.');
             $b=$m['bill'];
             if($op==='edit'||$op==='confirm_shipping'){
+                $oldFees=[(int)$b['china'],(int)$b['local_fee'],(int)$b['adjustment']];
+                $correction=$op==='confirm_shipping'&&!empty($m['shipping_confirmed']);
                 if($op==='edit'){
                     check($memo!=='','Cần ghi lý do chỉnh tiền.');
                     $b['adjustment']=num('adjustment',-10000000,10000000);
@@ -135,8 +137,11 @@ function manageAction($a){
                 $china=num('china');$local=num('local_fee');
                 if($op==='edit'&&!empty($m['shipping_confirmed']))
                     check($china!==(int)$b['china']||$local!==(int)$b['local_fee']||$b['adjustment']!==(int)$m['bill']['adjustment'],'Số tiền không thay đổi.');
-                if($op==='confirm_shipping'&&!empty($m['shipping_confirmed']))
+                if($correction){
                     check($china!==(int)$b['china']||$local!==(int)$b['local_fee'],'Phí vận chuyển đã xác nhận.');
+                    check($memo!=='','Cần ghi lý do chỉnh phí vận chuyển đã xác nhận.');
+                    $labels[$op]='Chỉnh phí vận chuyển';
+                }
                 $b['china']=$china;$b['local_fee']=$local;
                 $m['shipping_confirmed']=true;
                 $total=$b['base']+$b['service']+($b['shop_fee']??0)+$b['china']+$b['local_fee']+$b['adjustment'];
@@ -154,6 +159,7 @@ function manageAction($a){
     $details=' · Bước '.($stage+1).'/6 · Tổng '.$total.' VND';
     $summary=isset($m['bill'],$m['payment_method'])?planAmounts($m['payment_method'],$m['bill'],$total,$due,$m['paid']??0):'';
     if(in_array($op,['edit','confirm_shipping'],true)){
+        $details.=' · Trước (Trung Việt / giao khách / điều chỉnh) '.implode(' / ',$oldFees);
         $details.=' · Ship '.$china.' + '.$local.' · Điều chỉnh '.$b['adjustment'];
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total).' · '.$summary]);
     }
@@ -166,7 +172,7 @@ function manageAction($a){
     if(in_array($op,['deposit','full'],true))$details.=' · '.$m['simulated_paid'].' VND';
     if($op==='confirm_shipping')$details.=' · mô phỏng';
     if(in_array($op,['edit','confirm_shipping','deposit','full'],true))$details.=' · '.$summary;
-    if($op==='edit')$details.=' · Lý do: '.$memo;
+    if($op==='edit'||($op==='confirm_shipping'&&$memo!==''))$details.=' · Lý do: '.$memo;
     $m['audit'][]=[auditStamp(),$labels[$op],$memo,$stage,$total,$m['simulated_paid']??$m['paid']??null];
     sql('UPDATE mz_orders SET stage=?,total=?,due=? WHERE id=?',[$stage,$total,$due,$o['id']]);
     putMeta($key,$m);logAdmin($labels[$op].' · '.$o['code'].$details);commitShop();

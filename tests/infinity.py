@@ -310,6 +310,9 @@ def test(d):
             if admin.locator("[name=login]").count():fill(admin,**credentials);click(admin,"Đăng nhập");admin.goto(url+"admin/updates/")
             expect(admin.locator('body')).to_contain_text('1.8.20')
             print(f'Upgrade {old_version} -> 1.8.20: config and encrypted snapshot byte-identical after extraction')
+        # Publishing triggers a storefront auto-reload. Avoid racing the explicit
+        # fresh navigation below. php_visual covers the already-open tab.
+        user.goto('about:blank')
         admin.goto(url+'admin/?p=banners')
         admin.locator('[name="slides[1][headline]"]').fill("Bộ sưu tập MooZ");click(admin,"Xuất bản")
         user.goto(url)

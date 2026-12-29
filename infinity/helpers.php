@@ -33,6 +33,13 @@ function linePreferences($data){
 function cartLineKey($id,$variant,$bg,$model,$note){
     return hash('sha256',$id.':'.$variant.($bg?'|bg='.$bg:'').($model!==''||$note!==''?serialize([$model,$note]):''));
 }
+// A public product can remain for sale after the specific quote has been closed.
+function cartQuoteState($line,$lock){
+    $state=photoRequest($line[3],$lock);
+    if(!$state||!hash_equals($GLOBALS['owner'],$state[0]['owner'])
+        ||(int)($state[2]['id']??0)!==(int)$line[0])return null;
+    return $state;
+}
 function basket($lock=false){
     $options=[];$fees=[];$feeVersions=[];$unquoted=false;
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
@@ -40,12 +47,18 @@ function basket($lock=false){
     $base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
     foreach($_SESSION['cart']??[] as $k=>[$id,$v,$q]){
         $p=sql("SELECT * FROM mz_products WHERE id=?$tail",[$id])->fetch();
+        $line=$_SESSION['cart'][$k];
         $valid=available($p)&&in_array($v,variants($p),true);
+        $meta=[];
+        if($valid&&!empty($line[3])){
+            $state=cartQuoteState($line,$lock);
+            $valid=$state!==null;
+            if($valid)$meta=$state[1];
+        }
         if($lock)check($valid,'Vui lòng bỏ sản phẩm không còn bán.');
         $options[$k]=$valid?variants($p):[];
         $minimums[$k]=$valid?minimumQty($p,$lock):1;
         if($lock)check($q>=$minimums[$k],'MOQ tối thiểu '.$minimums[$k].' sản phẩm cho mỗi phân loại. Vui lòng tăng số lượng.');
-        $line=$_SESSION['cart'][$k];
         if($lock&&isset($line[4]))check(hash_equals($line[4],offerVersion($p,true)),'Báo giá đã thay đổi. Bỏ món cũ và chọn lại.');
         $amount=$valid?price($p,$s)*$q:0;
         if($valid){
@@ -53,12 +66,6 @@ function basket($lock=false){
             $fen+=$p['fen']*$q;
         }
         $sum+=$amount;
-        $meta=[];
-        if($valid&&!empty($_SESSION['cart'][$k][3])){
-            $state=photoRequest($_SESSION['cart'][$k][3],$lock);
-            if($state&&hash_equals($GLOBALS['owner'],$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$id)$meta=$state[1];
-            elseif($lock)check(false,'Mã báo giá không còn khớp. Bỏ món cũ và chọn lại.');
-        }
         if(isset($meta['bg_fees'])){
             $fees[$line[3]]=$meta['bg_fees'];
             $feeVersions[$line[3]]=(int)($meta['fees_revision']??0);

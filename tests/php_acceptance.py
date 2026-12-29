@@ -45,6 +45,8 @@ def main():
         (dest/(ver+'.zip')).write_bytes(subprocess.check_output(['git','show',rev+':'+archive.name]))
     py=sys.executable
     cases={
+        'php_q2':[py,'tests/php_q2.py',archive],
+        'missing_conflict_bg':[py,'tests/php_distinct189.py',archive,dest/'missing_conflict_bg','--restore-bg','--conflict','--missing-conflict'],
         'php_supplier':['php8.4','tests/php_supplier.php'],
         'php_palette1812':[py,'tests/php_palette1812.py',archive],
         'php_totals188':[py,'tests/php_totals188.py',ref],

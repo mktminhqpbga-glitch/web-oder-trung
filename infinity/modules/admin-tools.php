@@ -51,11 +51,15 @@ function priorBgImage($state){
         foreach($m['line_bg']??[] as $key=>$id){
             if((string)$id!==(string)$row['id']||!isset($items[$key]))continue;
             $src=$m['images'][$key]??'';
-            if(is_string($src)&&str_starts_with($src,'pic:')&&usablePhoto($src))$found[$src]=true;
+            // Do not silently discard a conflicting snapshot just because its bytes are missing.
+            if(is_string($src)&&$src!=='')$found[$src]=true;
         }
     }
-    if(count($found)!==1)return ['',count($found)?'Có nhiều ảnh trong đơn. Hãy tải đúng ảnh gốc.':'Không có ảnh đơn đủ điều kiện. Hãy tải ảnh gốc cho mã này.'];
-    return [array_key_first($found),'Có ảnh lưu đúng dòng đơn và chủ báo giá. Kiểm tra mẫu trước khi khôi phục.'];
+    if(count($found)>1)return ['','Có nhiều ảnh trong đơn. Hãy tải đúng ảnh gốc.'];
+    $candidate=array_key_first($found)??'';
+    if(!str_starts_with($candidate,'pic:')||!usablePhoto($candidate))
+        return ['','Không có ảnh đơn đủ điều kiện. Hãy tải ảnh gốc cho mã này.'];
+    return [$candidate,'Có ảnh lưu đúng dòng đơn và chủ báo giá. Kiểm tra mẫu trước khi khôi phục.'];
 }
 function saveRequestImage(){
     global $db,$tab;
