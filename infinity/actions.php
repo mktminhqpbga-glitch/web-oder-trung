@@ -18,11 +18,11 @@ if($a==='login'||$a==='register'){
     $db->beginTransaction();
     if($a==='register'&&!$admin)sql("INSERT INTO mz_users(login,hash) VALUES(?,?)",[$login,password_hash($pass,PASSWORD_DEFAULT)]);
     $row=sql('SELECT * FROM mz_users WHERE login=?',[$login])->fetch();
-    check($row&&password_verify($pass,$row['hash'])&&($admin===($row['role']==='admin')),'Sai tài khoản, mật khẩu hoặc trang đăng nhập.');
+    check($row&&password_verify($pass,$row['hash'])&&($admin===staffRole($row['role'])),'Sai tài khoản, mật khẩu hoặc trang đăng nhập.');
     sql('DELETE FROM mz_attempts WHERE k=?',[$k]);
     commitShop();
     session_regenerate_id(true);
-    $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'auth'=>hash('sha256',$row['hash'])];
+    $_SESSION=['csrf'=>bin2hex(random_bytes(24)),'uid'=>$row['id'],'login_role'=>$row['role'],'auth'=>hash('sha256',$row['hash'])];
     go($admin?($updates?'/admin/updates/':'/admin/'):'/');
 }
 if(!$admin&&$tab==='detail'&&in_array($a,['add','zalo'],true)){
@@ -36,7 +36,14 @@ if(!$admin&&$a==='add'&&isset($_POST['zalo_action'])){
 if(!$admin)accountAction($a);
 if($admin){
     check($manager,'Cần đăng nhập quản trị.');
+    if($rootAdmin&&$tab==='safety'){
+        if(in_array($a,['export_backup','restore_backup','download_before','prune_archive'],true))backupAction($a);
+        if($a==='staff_role')assignStaff();
+    }
+    if($rootAdmin&&$tab==='reconcile'&&$a==='reconcile_stock')repairBalance();
     if($tab==='links'&&in_array($a,['reject_bg','confirm_bg_fees'],true))bgDecision($a);
+    if($tab==='products'&&$a==='rename_stock')renameStockVariant();
+    if($tab==='products'&&$a==='department')saveDepartment();
     if($tab==='inventory'&&$a==='scan_images')scanQuoteImages();
     if($tab==='inventory'&&$a==='fill_images')fillQuoteImages();
     if($tab==='ai'&&$a==='save_ai')saveAI();
@@ -95,6 +102,7 @@ if($admin){
         check(!($send||$values[6])||!internalDisplayItem(['title'=>$values[0]]),'Hãy nhập tên sản phẩm thật trước khi đăng hoặc gửi báo giá.');
         $fields='title=?,fen=?,photo=?,source=?,variants=?,description=?,active=?';
         $db->beginTransaction();
+        stockWriter();
         $upload=mediaFile('product_file','pic:');
         check($upload||!$pic||mediaUrl($pic),'Hãy tải ảnh thay vì dùng URL nguồn.');
         if($upload)$values[2]=$upload;
@@ -112,6 +120,27 @@ if($admin){
         }
         else sql("INSERT INTO mz_products(title,fen,photo,source,variants,description,active) VALUES(?,?,?,?,?,?,?)",$values);
         if(!$id)$id=(int)$db->lastInsertId();
+        $stockChanged=!$send&&saveStock($id,$values[4]);
+        $catalogChanged=false;
+        if(isset($_POST['department'])&&!$send){
+            $department=val('department');
+            $flash=val('flash');
+            check($department===''||isset(departments(true)[$department]),'Ngành hàng không hợp lệ.');
+            check(in_array($flash,['auto','yes','no','scheduled'],true),'Chọn trạng thái Flash Sale.');
+            $catalog=['department'=>$department];
+            if($flash==='scheduled')$catalog+=saleFields($values[1]);
+            elseif($flash!=='auto')$catalog['flash']=$flash==='yes';
+            $original=str_replace(',','.',val('original_price'));
+            if($original!==''){
+                check(preg_match('/^[0-9]{1,6}(\.[0-9]{1,2})?$/D',$original),'Giá gốc CNY không hợp lệ.');
+                $catalog['original_fen']=(int)round((float)$original*100);
+                check($catalog['original_fen']>$values[1],'Giá gốc cần cao hơn giá bán.');
+            }
+            $previous=metaRow('catalog:'.$id,true);
+            if(isset($_POST['catalog_rev']))check(hash_equals(hash('sha256',serialize($previous)),val('catalog_rev')),'Ngành hoặc ưu đãi đã thay đổi. Tải lại sản phẩm trước khi lưu.');
+            $catalogChanged=$catalog!==$previous;
+            if($catalogChanged)putMeta('catalog:'.$id,$catalog);
+        }
         $oldFacts=metaRow('product:'.$id,true);
         foreach(['shop','origin'] as $field){
             $vi=$field.'_vi';
@@ -130,7 +159,7 @@ if($admin){
         saveCover($id);
         $primary=metaRow('cover:'.$id)['src']??'';
         $galleryChanged=saveGallery($id,$primary?:$values[2]);
-        $changed=$galleryChanged||!isset($before)||$before!==sql('SELECT * FROM mz_products WHERE id=?',[$id])->fetch()
+        $changed=$stockChanged||$catalogChanged||$galleryChanged||!isset($before)||$before!==sql('SELECT * FROM mz_products WHERE id=?',[$id])->fetch()
             ||$oldFacts!=$facts||$previousCover!=metaRow('cover:'.$id);
         if($send)sendOffer(num('request',1),$id,$link);
         elseif(isset($_POST['request'])){
@@ -219,6 +248,8 @@ if($a==='add'){
         check($state&&hash_equals($owner,$state[0]['owner'])&&(int)($state[2]['id']??0)===(int)$p['id'],'Yêu cầu báo giá không còn phù hợp.');
     }
     $version=verifyOfferVersion($p);
+    if(isset($_POST['shown_fen']))check((string)sellingFen($p)===val('shown_fen'),'Giá đã thay đổi. Tải lại sản phẩm.');
+    requireStock($p['id'],$variant,num('qty',1,999));
     $model=val('line_model',120);$note=val('line_note',250);
     if($model===$variant)$model='';
     $suffix=($model!==''?' · Mẫu: '.$model:'').($note!==''?' · Ghi chú: '.$note:'');
@@ -257,6 +288,7 @@ if($a==='quantity'){
     $index=isset($_POST['variant'])?array_search(val('variant',500),array_map('skuValue',$choices),true):array_search($line[1],$choices,true);
     check($index!==false,'Phân loại không còn bán.');
     $variant=$choices[$index];
+    requireStock($p['id'],$variant,$qty,$key);
     $target=$key;
     if($variant!==$line[1]){
         $prefs=$line[5]??[];
@@ -285,12 +317,19 @@ if($a==='checkout'){
     check($token!==''&&hash_equals($_SESSION['checkout']??'',$token),'Đơn đã gửi hoặc phiên chốt đã hết hạn. Kiểm tra đơn hàng.');
     $plan=val('plan');
     check(in_array($plan,['later','deposit','full'],true),'Chọn cách thanh toán.');
-    $name=val('name',120);$phone=val('phone',24);$address=val('address',500);
-    check($name!==''&&$address!==''&&preg_match('/^0[0-9]{9}$/D',$phone),'Điền thông tin nhận hàng và số điện thoại 10 chữ số.');
+    $name=val('name',500);$phone=val('phone',96);$address=val('address',2000);
+    $deliveryErrors=[];
+    if(!preg_match('/^.{1,120}$/usD',$name))$deliveryErrors['name']='Nhập họ tên và rút gọn nếu quá dài.';
+    if(!preg_match('/^0[0-9]{9}$/D',$phone))$deliveryErrors['phone']='Điện thoại cần 10 chữ số bắt đầu bằng 0.';
+    if(!preg_match('/^.{1,500}$/usD',$address))$deliveryErrors['address']='Nhập địa chỉ nhận hàng và rút gọn nếu quá dài.';
+    check(!$deliveryErrors,'Kiểm tra thông tin nhận hàng. '.implode(' ',$deliveryErrors));
     $db->beginTransaction();
+    // Reserve the SQLite writer before the first read. InnoDB uses basket's FOR UPDATE.
+    stockWriter();
     [$items,$total,$deposit,$quote,,$bill,$images,,$alternates]=basket(true);
     check($items&&hash_equals($quote,val('quote')),'Giỏ hoặc giá đã thay đổi. Kiểm tra lại trước khi chốt.');
     $code='MZ'.strtoupper(substr(hash('sha256',$owner.$token),0,16));
+    $stockOut=deductStock($code);
     $due=dueNow($plan,$total,$deposit);
     sql('INSERT INTO mz_orders(code,owner,buyer,phone,address,items,total,due) VALUES(?,?,?,?,?,?,?,?)',
       [$code,$owner,$name,$phone,$address,json_encode($items,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$total,$due]);
@@ -298,7 +337,7 @@ if($a==='checkout'){
     foreach($_SESSION['cart'] as $key=>$line)if(!empty($line[3]))$bgCodes[]=$lineBG[$key]=(int)$line[3];
     $preferences=[];
     foreach($_SESSION['cart'] as $key=>$line)if(!empty($line[5]))$preferences[$key]=$line[5];
-    putMeta('order:'.$code,['line_bg'=>$lineBG,'bg_codes'=>array_unique($bgCodes),'shipping_confirmed'=>!empty($bill['all_fees_confirmed']),'preferences'=>$preferences,'images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'payment_mode'=>'simulation','simulated_paid'=>0,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
+    putMeta('order:'.$code,['stock_out'=>$stockOut,'line_bg'=>$lineBG,'bg_codes'=>array_unique($bgCodes),'shipping_confirmed'=>!empty($bill['all_fees_confirmed']),'preferences'=>$preferences,'images'=>$images,'alternates'=>$alternates,'payment_method'=>$plan,'payment_mode'=>'simulation','simulated_paid'=>0,'bill'=>$bill,'paid'=>0,'audit'=>[]]);
 
     $summary=planAmounts($plan,$bill,$total,$due);
     logCustomer('Tạo đơn '.$code.' · '.$plan.' · '.$total.' VND · mô phỏng · '.$summary);

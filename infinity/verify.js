@@ -735,10 +735,8 @@ document.querySelectorAll('.ops select[name="op"]').forEach(select => {
         contact: 'Nội dung ghi chú sẽ gửi vào chat của khách kèm mã đơn. Không gửi qua Zalo.',
         confirm_shipping: 'Kiểm tra phí Trung → Việt và phí giao đến khách. Sau xác nhận, khách thấy tổng tiền mới.',
         edit: 'Nhập lý do bắt buộc vào Ghi chú. Kiểm tra cả hai chặng và khoản điều chỉnh. Tổng đơn và số tiền đợt đầu sẽ được tính lại.',
-        cancel: 'Hủy sẽ dừng đơn. Không tự hoàn tiền. Có thể khôi phục trong mục này.',
-        reject: 'Từ chối sẽ dừng đơn. Khách thấy trạng thái mới. Ghi chú vẫn là nội bộ.',
-        restore: 'Mở lại đơn tại bước đã dừng. Kiểm tra các khoản phí trước khi tiếp tục.',
-        back: 'Lùi một bước trong tiến trình đơn. Khách sẽ thấy trạng thái mới.',
+        cancel: 'Hủy vĩnh viễn và hoàn các mẫu có chứng từ xuất kho. Không tự hoàn tiền.',
+        reject: 'Từ chối vĩnh viễn và hoàn các mẫu có chứng từ xuất kho. Ghi chú chỉ dành cho shop.',
         deposit: 'Chỉ ghi nhận cọc mô phỏng. Không thu tiền thật.',
         full: 'Chỉ ghi nhận đủ tiền mô phỏng. Không thu tiền thật.'
     };
@@ -972,3 +970,72 @@ document.querySelectorAll('form input[name="action"][value="confirm_bg_fees"]').
     form.addEventListener('reset',()=>requestAnimationFrame(refresh));
     refresh();
 });
+
+// Keep the displayed bill tied to the quantities and variants saved on the server.
+if (plan) {
+    const edits = [...document.querySelectorAll('.cart-edit [name=quantity],.cart-edit [name=variant]')];
+    const commit = plan.form.querySelector('[name=confirm_order]');
+    const blocked = commit.disabled;
+    const hint = document.createElement('p');
+    hint.className = 'pending-edit';
+    hint.setAttribute('role','status');
+    commit.before(hint);
+    const checkEdits = () => {
+        const dirty = edits.some(field => field.tagName === 'SELECT'
+            ? !field.selectedOptions[0]?.defaultSelected
+            : field.value !== field.defaultValue);
+        commit.disabled = blocked || dirty;
+        hint.hidden = !dirty;
+        hint.textContent = dirty ? 'Bấm Cập nhật giỏ để tính lại tổng trước khi chốt đơn.' : '';
+    };
+    edits.forEach(field => field.addEventListener('input',checkEdits));
+    checkEdits();
+    plan.form.querySelector('[aria-invalid=true]')?.focus();
+}
+
+// Each option carries the server's remaining allowance, including other cart lines.
+document.querySelectorAll('select[name=variant]').forEach(select => {
+    const input = select.form.querySelector('[name=qty],[name=quantity]');
+    const status = select.form.querySelector('.stock-status');
+    if (!input) return;
+    function refreshLimit() {
+        const cap = select.selectedOptions[0]?.dataset.cap;
+        if (cap === undefined) return;
+        input.max = cap;
+        input.setCustomValidity('');
+        if (status) status.textContent = 'Có thể thêm tối đa ' + cap + ' sau khi trừ số trong giỏ.';
+    }
+    select.addEventListener('change',refreshLimit);
+    input.addEventListener('invalid',()=>{
+        if(input.validity.rangeOverflow) input.setCustomValidity('Vượt tồn kho. Tối đa '+input.max+' cho mẫu này.');
+    });
+    input.addEventListener('input',()=>input.setCustomValidity(''));
+    refreshLimit();
+});
+
+// Use the server's countdown. Keep edits on screen if a campaign rolls over.
+const transitions = [...document.querySelectorAll('[data-sale-seconds]')]
+    .map(node=>Number(node.dataset.saleSeconds)).filter(delay=>delay>=0);
+if (transitions.length) {
+    const deadline = Date.now()+Math.min(...transitions)*1000;
+    let edited = false;
+    document.addEventListener('input',()=>{edited=true});
+    function checkCampaign() {
+        const remaining = deadline-Date.now();
+        if (remaining>0) return setTimeout(checkCampaign,Math.min(remaining,3600000));
+        if (!edited && !document.querySelector('dialog[open]') && !plan) {
+            location.reload();
+            return;
+        }
+        const note = document.createElement('p');
+        note.className = 'pending-edit';
+        note.setAttribute('role','alert');
+        note.textContent = 'Lịch Flash Sale đã thay đổi. Kiểm tra lại giá trước khi đặt hàng. ';
+        const link = document.createElement('a');
+        link.href = location.href;
+        link.textContent = 'Cập nhật giá';
+        note.append(link);
+        (plan?.form || document.querySelector('dialog[open],.purchase,main')).prepend(note);
+    }
+    checkCampaign();
+}

@@ -102,6 +102,7 @@ function manageAction($a){
     }
     if(!in_array($a,['advance','manage'],true))return;
     $db->beginTransaction();
+    stockWriter();
     $o=sql('SELECT * FROM mz_orders WHERE id=?'.(usingSqlite()?'':' FOR UPDATE'),[num('id',1)])->fetch();
     check($o);
     $key='order:'.$o['code'];
@@ -110,20 +111,26 @@ function manageAction($a){
     // Keep real/legacy payment records intact. All new confirmations are simulation events.
     $simulated=(int)($m['simulated_paid']??0);
     $op=$a==='advance'?'next':val('op');
-    $labels=['next'=>'Tiến một bước','back'=>'Lùi một bước','cancel'=>'Đã hủy','reject'=>'Đã từ chối','restore'=>'Mở lại','deposit'=>'Ghi nhận cọc','full'=>'Ghi nhận đủ','edit'=>'Chỉnh tiền','confirm_shipping'=>'Xác nhận phí vận chuyển','note'=>'Ghi chú nội bộ','contact'=>'Nhắn khách'];
-    check(isset($labels[$op]));
+    $labels=['next'=>'Tiến một bước','cancel'=>'Đã hủy','reject'=>'Đã từ chối','deposit'=>'Ghi nhận cọc','full'=>'Ghi nhận đủ','edit'=>'Chỉnh tiền','confirm_shipping'=>'Xác nhận phí vận chuyển','note'=>'Ghi chú nội bộ','contact'=>'Nhắn khách'];
+    check(isset($labels[$op])&&($op!=='next'||$a==='advance'),'Không được lùi hoặc bỏ qua bước xử lý.');
     $stage=(int)$o['stage'];
     $total=(int)$o['total'];$due=(int)$o['due'];
     $memo=val('memo',500);
-    if($op==='restore'){check(isset($m['closed']));unset($m['closed']);}
-    elseif($op==='note'||$op==='contact'){
+    if($op==='note'||$op==='contact'){
         check($memo!=='','Nhập nội dung.');
         if($op==='contact')sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · '.$memo]);
     }else{
-        check(empty($m['closed']));
-        if($op==='cancel'||$op==='reject')$m['closed']=$labels[$op];
-        elseif($op==='next'){check($stage<5);$stage++;}
-        elseif($op==='back'){check($stage>0);$stage--;}
+        check(empty($m['closed'])&&$stage<6,'Đơn đã dừng hoặc hoàn thành.');
+        if($op==='cancel'||$op==='reject'){
+            check($stage<5,'Đơn đã giao không thể hủy hoặc từ chối.');
+            settleOrderStock($m,$o['code'],true);
+            $m['closed']=$labels[$op];
+        }elseif($op==='next'){
+            check(num('stage',0,5)===$stage,'Bước xử lý không khớp. Tải lại đơn.');
+            $stage++;
+            if($stage===5)settleOrderStock($m,$o['code'],false);
+            $labels[$op]=$stages[$stage];
+        }
         else{
             check(isset($m['bill']),'Đơn cũ chưa có bảng giá tách khoản. Hãy đối soát trước.');
             $b=$m['bill'];
@@ -156,16 +163,15 @@ function manageAction($a){
             }
         }
     }
-    $details=' · Bước '.($stage+1).'/6 · Tổng '.$total.' VND';
+    $details=' · Bước '.($stage+1).'/'.count($stages).' · Tổng '.$total.' VND';
     $summary=isset($m['bill'],$m['payment_method'])?planAmounts($m['payment_method'],$m['bill'],$total,$due,$m['paid']??0):'';
     if(in_array($op,['edit','confirm_shipping'],true)){
         $details.=' · Trước (Trung Việt / giao khách / điều chỉnh) '.implode(' / ',$oldFees);
         $details.=' · Ship '.$china.' + '.$local.' · Điều chỉnh '.$b['adjustment'];
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · Đã xác nhận phí vận chuyển · Tổng '.moneyText($total).' · '.$summary]);
     }
-    if(in_array($op,['next','back','cancel','reject','restore'],true)){
+    if(in_array($op,['next','cancel','reject'],true)){
         $status=$m['closed']??$stages[$stage];
-        if($op==='restore')$status='Mở lại · '.$status;
         $details.=' · '.$status;
         sql('INSERT INTO mz_messages(owner,staff,body) VALUES(?,1,?)',[$o['owner'],$o['code'].' · '.$status]);
     }

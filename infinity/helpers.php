@@ -44,7 +44,7 @@ function basket($lock=false){
     $options=[];$fees=[];$feeVersions=[];$unquoted=false;
     $tail=$lock&&!usingSqlite()?' FOR UPDATE':'';
     $s=sql("SELECT * FROM mz_settings WHERE id=1$tail")->fetch();
-    $base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
+    $cartProducts=[];$campaigns=[];$base=0;$fen=0;$photos=[];$images=[];$minimums=[];$alternates=[];$items=[];$sum=0;$custom=false;
     foreach($_SESSION['cart']??[] as $k=>[$id,$v,$q]){
         $p=sql("SELECT * FROM mz_products WHERE id=?$tail",[$id])->fetch();
         $line=$_SESSION['cart'][$k];
@@ -62,8 +62,11 @@ function basket($lock=false){
         if($lock&&isset($line[4]))check(hash_equals($line[4],offerVersion($p,true)),'Báo giá đã thay đổi. Bỏ món cũ và chọn lại.');
         $amount=$valid?price($p,$s)*$q:0;
         if($valid){
-            $base+=intdiv($p['fen']*$s['rate']+50,100)*$q;
-            $fen+=$p['fen']*$q;
+            $cartProducts[$k]=$p;
+            $info=catalogInfo($p);
+            if($info['flash'])$campaigns[$k]=sellingFen($p);
+            $base+=intdiv(sellingFen($p)*$s['rate']+50,100)*$q;
+            $fen+=sellingFen($p)*$q;
         }
         $sum+=$amount;
         if(isset($meta['bg_fees'])){
@@ -88,7 +91,8 @@ function basket($lock=false){
     $total=$sum+$s['china']+$s['local_fee']+($s['shop_fee']??0);
     $deposit=min($total,max($custom?$s['minimum']:0,ceil($total*$s['deposit']/100)));
     $bill=$s+['qty'=>array_sum(array_column($items,1))]+compact('base','fen','custom')+['service'=>$sum-$base,'adjustment'=>0];
-    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill,$images,$minimums,$alternates,$options];
+    if($campaigns)$bill['flash_fen']=$campaigns;
+    return [$items,$total,(int)$deposit,hash('sha256',serialize([$items,$bill])),$photos,$bill,$images,$minimums,$alternates,$options,$cartProducts];
 }
 function hidden($key,$val){echo '<input type="hidden" name="'.$key.'" value="'.h($val).'">';}
 function listing($p,$bg=0,$catalog=false){
@@ -106,10 +110,15 @@ function listing($p,$bg=0,$catalog=false){
         echo '</span>';
     }
     echo '<h3>'.h(productLabel($p)).'</h3><b>'.money(price($p,$settings)).'</b>';
+    if($catalog){
+        promotionNote($p);
+        $inventory=stockFor($p['id']);
+        if($inventory)echo '<small class="stock-label">'.(max($inventory)>=minimumQty($p)?'Còn hàng':'Hết hàng').'</small>';
+    }
     if($catalog&&($min=minimumQty($p))>1)echo '<small class="card-moq">MOQ tối thiểu '.$min.'</small>';
     if(!$catalog){if($bg)quoteUnitNote($p);else priceNote($p);}
     echo '</a>';
-    if(!$admin){
+    if(!$admin&&(!isset($inventory)||!$inventory||max($inventory)>=minimumQty($p))){
         echo '<button type="button" hidden class="quick" aria-label="Chọn nhanh '.h(productLabel($p)).'"><span>'.($catalog?'Chọn mua':'+').'</span></button><dialog aria-label="Chọn nhanh"><div class="heading"><b>'.h(productLabel($p)).'</b><button type="button" aria-label="Đóng">×</button></div>';
         if($photo)echo '<img alt="" src="'.imageAttr(productImage($photo)).'"'.$fallback.'>';
         echo '<b>'.money(price($p,$settings)).'</b>';
@@ -137,12 +146,29 @@ function detailPhoto($p,$meta=[]){
     return requestPhoto($meta,$p);
 }
 function buyForm($p,$direct=false,$bg=0){
+    $min=minimumQty($p);
+    $first=null;
+    $options='';
+    foreach(variants($p) as $i=>$v){
+        $left=availableUnits($p['id'],$v);
+        $label=$v===''?'Tiêu chuẩn':shopText($v,'Phân loại '.($i+1));
+        $cap=min(999,$left??999);
+        if($cap>=$min)$first??=$cap;
+        $options.='<option data-cap="'.$cap.'" '.($cap<$min?'disabled':'').' value="'.h(skuValue($v)).'">'.h($label).($left===null?'':($left?' · Còn '.$left:' · Hết hàng')).'</option>';
+    }
+    if($first===null){
+        $message=max(stockFor($p['id']))===0?'Hết hàng ở tất cả phân loại.':'Không đủ số lượng để thêm. Kiểm tra các mẫu đã có trong giỏ.';
+        echo '<div class="stock-empty"><strong role="status">'.$message.'</strong><a class="link-action" href="/?p=cart">Xem giỏ hàng →</a><a class="link-action" href="/?p=shop#shop">Xem sản phẩm khác →</a></div>';
+        return;
+    }
     form('add');hidden('offer_version',offerVersion($p));if($bg)hidden('bg',$bg);hidden('id',$p['id']);
     echo '<label>Phân loại<select name="variant">';
-    foreach(variants($p) as $i=>$v)echo '<option value="'.h(skuValue($v)).'">'.h($v===''?'Tiêu chuẩn':shopText($v,'Phân loại '.($i+1))).'</option>';
-    $min=minimumQty($p);
+    echo $options;
+    $max=$first;
     $initial=$bg?max($min,(int)(metaRow('link:'.$bg)['qty']??1)):$min;
-    echo '</select></label><label>Số lượng'.($min>1?' · MOQ tối thiểu '.$min:'').'<input type="number" name="qty" min="'.$min.'" max="999" value="'.$initial.'" required></label>';
+    echo '</select></label><label>Số lượng'.($min>1?' · MOQ tối thiểu '.$min:'').'<input type="number" name="qty" min="'.$min.'" max="'.$max.'" value="'.min($initial,$max).'" required></label>';
+    hidden('shown_fen',sellingFen($p));
+    if(stockFor($p['id']))echo '<small class="stock-status" aria-live="polite">Có thể thêm tối đa '.$max.' sau khi trừ số trong giỏ.</small>';
     if($direct){
         field('line_model','Mẫu mong muốn','','text',false);
         field('line_note','Ghi chú cho món này','','text',false);
@@ -193,4 +219,56 @@ function submitted(string $field,string $fallback=''):string {
 
 function productPlaceholder():void {
     echo '<div class="placeholder pending-photo"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8 16h32l2 23a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M17 21V13a7 7 0 0 1 14 0v8"/><path d="M19 29c2 5 8 5 10 0"/></svg><span>Đang cập nhật ảnh</span></div>';
+}
+
+function baseDepartments(){
+    return [
+        'fashion'=>['Thời trang','áo|quần|váy|đầm|chân váy','M8 3l-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4a4 4 0 0 1-8 0Z'],
+        'bags'=>['Túi & ví','túi|ví|balo|ba lô','M4 8h16l1 13H3L4 8ZM8 9V6a4 4 0 0 1 8 0v3'],
+        'shoes'=>['Giày dép','giày|dép|sandal|boot','M3 7h5l4 5 8 2q2 1 1 5H3ZM3 16h18M11 11l-2 2'],
+        'beauty'=>['Làm đẹp','son|kem dưỡng|serum|mỹ phẩm|nước hoa','M5 21V9h10v12ZM8 9V5h4v4M7 3h8M18 6h4m-2-2v4'],
+        'living'=>['Gia dụng','nồi|chảo|bát|cốc|ly|đèn|bình|kệ','M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7'],
+        'tech'=>['Công nghệ','tai nghe|sạc|điện thoại|bàn phím|chuột|loa','M3 14v-2a9 9 0 0 1 18 0v2M3 13h5v8H5q-2 0-2-2ZM21 13h-5v8h3q2 0 2-2Z'],
+        'other'=>['Sản phẩm khác','','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z']
+    ];
+}
+
+// Old products inherit the original title rules until the shop chooses an override.
+function catalogInfo($p){
+    static $cache=[];
+    if(isset($cache[$p['id']]))return $cache[$p['id']];
+    global $db;
+    $data=metaRow('catalog:'.$p['id'],$db->inTransaction());
+    $title=isset($p['title'])?productLabel($p):'';
+    static $groups;
+    $groups??=departments();
+    if(empty($data['department'])){
+        foreach(baseDepartments() as $id=>[, $words]){
+            if($words===''||preg_match('~\b('.$words.')\b~iu',$title)){
+                $data['department']=$id;
+                break;
+            }
+        }
+    }
+    if(!isset($groups[$data['department']]))$data['department']='other';
+    static $now;
+    $now??=time();
+    $data=applySchedule($data,(int)$p['fen'],$now);
+    $data['flash']??=(bool)preg_match('~\bflash sale\b~iu',$title);
+    return $cache[$p['id']]=$data;
+}
+
+function promotionNote($p){
+    global $settings;
+    $data=catalogInfo($p);
+    $was=$data['original_fen']??0;
+    if(!$data['flash']&&!$data['state']&&$was<=$p['fen'])return;
+    echo '<span class="promotion">';
+    if($data['state']){
+        $limit=$data['boundary'];
+        echo '<strong data-sale-seconds="'.($limit?max(0,$limit-time()):-1).'">Flash Sale · '.$data['state'].'</strong>';
+        if($limit)echo '<small>'.($data['flash']?'Đến ':'Từ ').str_replace('T',' ',saleLocal($limit)).' (GMT+7)</small>';
+    }elseif($data['flash'])echo '<strong>Flash Sale</strong> ';
+    if($was>sellingFen($p))echo '<del aria-label="Giá gốc">'.money(price(['fen'=>$was],$settings)).'</del>';
+    echo '</span>';
 }

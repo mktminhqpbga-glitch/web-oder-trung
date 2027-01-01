@@ -17,12 +17,21 @@ function checkoutPlans($total,$deposit,$bill,$blocked=false){
 function orderTools($o,$m){
     global $admin;
     $code=$o['code'];
+    $terminal=!empty($m['closed'])||$o['stage']>=6;
+    if($terminal&&!$admin){
+        if(isset($m['bill'])){
+            echo '<details class="payment"><summary>Chi tiết số tiền đã lưu</summary>';
+            billView($m['bill'],$o['total']);
+            echo '</details>';
+        }
+        return;
+    }
     if(isset($m['payment_method'])){
         $b=$m['bill'];$mode=$m['payment_method'];
         $simulation=($m['payment_mode']??'')==='simulation';
         $received=$simulation?($m['simulated_paid']??0):$m['paid'];
         $left=$o['total']-$received;
-        echo '<p>'.(!empty($m['shipping_confirmed'])?'Đã xác nhận phí vận chuyển':'Phí vận chuyển chờ xác nhận').'</p>';
+        if(!$terminal)echo '<p>'.(!empty($m['shipping_confirmed'])?'Đã xác nhận phí vận chuyển':'Phí vận chuyển chờ xác nhận').'</p>';
         foreach(array_unique($m['bg_codes']??[]) as $bg)echo '<a class="link-action" href="?p=links&amp;q=BG-'.(int)$bg.'">BG-'.(int)$bg.'</a> ';
         if(!$admin&&$simulation){
             echo '<p><strong>'.h(['deposit'=>'Đặt cọc '.$b['deposit'].'%','later'=>'Trả sau','full'=>'Trả đủ 100%'][$mode]).'</strong> · Số tiền dự kiến. Shop không thu tiền tại đây.</p>';
@@ -38,7 +47,7 @@ function orderTools($o,$m){
         echo '<details class="payment" '.(queryText('code')?'open':'').'><summary>Chi tiết tiền và hướng dẫn</summary>';
         billView($b,$o['total']);
         $now=(!$admin&&$simulation)?$o['due']:max(0,$o['due']-$received);
-        if(empty($m['closed'])){
+        if(!$terminal){
             if(!$simulation)echo '<p>Trả ngay '.money($now).' · Còn lại khi nhận '.money($left-$now).'</p>';
             if($now){
                 $ref='MOOZ '.$code.' '.$now.' VND';
@@ -47,32 +56,32 @@ function orderTools($o,$m){
         }
         echo '</details>';
     }else echo '<p>Đơn cũ · Chưa xác minh phương thức · Đợt đầu dự kiến '.money($o['due']).'</p>';
-    if(!$admin)return;
-    echo '<details class="ops" data-shipping-confirmed="'.(!empty($m['shipping_confirmed'])?'1':'0').'"><summary>Xử lý đơn và lịch sử nội bộ</summary>';
+    if(!$admin||!$GLOBALS['canOperate'])return;
+    $retry=submitted('action')==='manage'&&submitted('id')===(string)$o['id'];
+    echo '<details class="ops" '.($retry?'open':'').' data-shipping-confirmed="'.(!empty($m['shipping_confirmed'])?'1':'0').'"><summary>Xử lý đơn và lịch sử nội bộ</summary>';
     form('manage');hidden('id',$o['id']);hidden('revision',orderRevision($o,$m));
     echo '<label>Thao tác<select name="op">';
-    $options=['note'=>'Ghi chú nội bộ','contact'=>'Gửi vào chat khách'];
-    if(!empty($m['closed']))$options['restore']='Khôi phục đơn';
-    else{
-        if($o['stage']>0)$options['back']='Quay lại bước trước';
-        $options+=['cancel'=>'Hủy đơn','reject'=>'Từ chối đơn'];
+    $options=['note'=>'Ghi chú nội bộ'];
+    if($GLOBALS['rootAdmin'])$options['contact']='Gửi vào chat khách';
+    if(!$terminal&&$GLOBALS['rootAdmin']){
+        if($o['stage']<5)$options+=['cancel'=>'Hủy đơn','reject'=>'Từ chối đơn'];
         if(isset($b))$options+=['deposit'=>'Đã nhận cọc · mô phỏng','full'=>'Đã nhận đủ · mô phỏng','edit'=>'Chỉnh ship và giá','confirm_shipping'=>'Xác nhận phí vận chuyển'];
     }
-    foreach($options as $k=>$label)echo '<option value="'.$k.'">'.$label.'</option>';
+    foreach($options as $k=>$label)echo '<option value="'.$k.'" '.($retry&&submitted('op')===$k?'selected':'').'>'.$label.'</option>';
     echo '</select></label>';
     echo '<p class="op-note" aria-live="polite">Chọn thao tác để xem hướng dẫn. Chỉ tin gửi qua chat mới chuyển nội dung ghi chú đến khách.</p>';
-    if(isset($b)){
-        field('china','Ship Trung → Việt',$b['china'],'number');
-        field('local_fee','Ship kho → khách',$b['local_fee'],'number');
-        field('adjustment','Điều chỉnh giá (+/− ₫)',$b['adjustment'],'number');
+    if(!$terminal&&$GLOBALS['rootAdmin']&&isset($b)){
+        field('china','Ship Trung → Việt',$retry?submitted('china'):$b['china'],'number');
+        field('local_fee','Ship kho → khách',$retry?submitted('local_fee'):$b['local_fee'],'number');
+        field('adjustment','Điều chỉnh giá (+/− ₫)',$retry?submitted('adjustment'):$b['adjustment'],'number');
     }
-    field('memo','Ghi chú hoặc tin gửi khách','', 'text',false);
+    field('memo','Ghi chú hoặc tin gửi khách',$retry?submitted('memo'):'', 'text',false);
     echo '<button>Áp dụng thao tác</button></form>';
     if(isset($mode))echo '<h3>Lịch sử · '.h(planText($mode,$b)).'</h3>';
     foreach(array_reverse($m['audit']??[]) as [$by,$label,$memo,$stage,$sum,$paid]){
         echo '<p class="audit-entry"><strong>'.h($label).'</strong> · '.h($by);
         if($memo!=='')echo '<br>Ghi chú · '.h($memo);
-        echo '<br>Bước '.((int)$stage+1).'/6 · Tổng '.money($sum);
+        echo '<br>Bước '.((int)$stage+1).'/'.count($GLOBALS['stages']).' · Tổng '.money($sum);
         if($paid!==null)echo '<br>'.(!empty($simulation)?'Ghi nhận mô phỏng':'Ghi nhận cũ').' · '.money($paid);
         if(!empty($simulation))echo ' · Thực thu '.money($m['paid']??0);
         echo '</p>';
@@ -254,5 +263,5 @@ function requestInfo($r,$m,$admin){
 
 function quoteUnitNote($p){
     global $settings;
-    echo '<span class="price-note">Đơn giá mỗi sản phẩm · '.number_format($p['fen']/100,2,',','.').' CNY · Đã gồm phí '.$settings['fee'].'%</span>';
+    echo '<span class="price-note">Đơn giá mỗi sản phẩm · '.number_format(sellingFen($p)/100,2,',','.').' CNY · Đã gồm phí '.$settings['fee'].'%</span>';
 }

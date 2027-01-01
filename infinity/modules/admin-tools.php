@@ -487,7 +487,7 @@ function bgSummary($m,$p){
     $fees=$m['bg_fees']??[];
     $n=max(minimumQty($p),(int)($m['qty']??1));
     $goods=$n*price($p,$settings);
-    $base=$n*intdiv($p['fen']*$settings['rate']+50,100);
+    $base=$n*intdiv(sellingFen($p)*$settings['rate']+50,100);
     $shop=$fees['shop_fee']??0;
     $cn=$fees['china']??$settings['china'];
     $local=$fees['local_fee']??$settings['local_fee'];

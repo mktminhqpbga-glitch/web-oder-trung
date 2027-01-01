@@ -17,7 +17,7 @@ function viewIcon($key){
 }
 if($admin&&$manager){
     echo '<strong>Kênh người bán</strong><nav aria-label="Quản lý">';
-    $section=$updates?'updates':(in_array($tab,['links','products','chat','settings','banners','content','inventory'])?$tab:'orders');
+    $section=$updates?'updates':(in_array($tab,['safety','reconcile','links','products','chat','settings','banners','content','inventory'])?$tab:'orders');
     if(in_array($tab,['logo','announcement'],true))$section='content';
     if($tab==='photo')$section='links';
     if($tab==='ai')$section='settings';
@@ -32,8 +32,11 @@ if($admin&&$manager){
         'inventory'=>['Kiểm kê','M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5'],
         'updates'=>['Cập nhật','M4 11a8 8 0 0114-4l2 2 M20 4v5h-5 M20 13a8 8 0 01-14 4l-2-2 M4 20v-5h5']
     ];
-    $pendingRows=linkRows(true,'',true,'',false);
+    $menu['reconcile']=['Đối soát','M4 4h16v16H4z M7 12l3 3 7-7'];
+    $menu['safety']=['An toàn','M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M8 12l3 3 5-6'];
+    $pendingRows=$rootAdmin?linkRows(true,'',true,'',false):[];
     $menu['links'][0].=' ('.count($pendingRows).')';
+    if(!$rootAdmin)$menu=array_intersect_key($menu,array_flip(['orders','reconcile']));
     foreach($menu as $key=>[$title,$path]){
         $dest=$key==='orders'?'':($key==='updates'?'updates/':'?p='.$key);
         echo '<a href="/admin/'.$dest.'" '.($key===$section?'aria-current="page"':'').'><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="'.$path.'"/></svg>'.$title.'</a>';
@@ -47,14 +50,14 @@ if($admin&&$manager){
     $links[$user?'account':'login']='Tài khoản';
     foreach($links as $key=>$label){
         $href=$key==='shop'?'/?p=shop#shop':'/?p='.$key;
-        echo '<a href="'.$href.'"'.($current===$key?' aria-current="page"':'').'>'.$label.'</a>';
+        echo '<a href="'.$href.'"'.($current===$key?' aria-current="page"':'').'>'.h($label).'</a>';
     }
     if($manager)echo '<a class="menu-manager" href="/admin/">Quản trị</a>';
     echo '</nav><a class="bag"'.($current==='cart'?' aria-current="page"':'').' aria-live="polite" href="/?p=cart">'.viewIcon('bag').'Giỏ hàng (<b>'.array_sum(array_column($_SESSION['cart']??[],2)).'</b>)</a>';
 }
 if($user){form('logout');echo '<button>Đăng xuất</button></form>';}
 echo '</header><main id="main-content" tabindex="-1"><script defer src="'.MOOZ_ASSETS.'/verify.js?v='.str_replace('.','',runningVersion()).'"></script>';notice($error);
-if($admin && in_array($tab,['products','links'],true)){
+if($admin && in_array($tab,['products','links'],true)&&queryText('manage')===''){
     echo '<aside class="guide"><strong>1688 · Admin nhập thủ công</strong><span>Kiểm tra đúng mẫu trên trang nguồn. Tự nhập giá, ảnh, số lượng tối thiểu và phí vận chuyển trước khi duyệt.</span></aside>';
 }
 if($admin&&in_array($tab,['orders','settings'],true)){
@@ -63,12 +66,20 @@ if($admin&&in_array($tab,['orders','settings'],true)){
 if($admin&&in_array($tab,['chat','links','orders'],true)){
     echo '<p class="service-note">Zalo mô phỏng · Thông tin liên hệ chỉ lưu tại shop. Không gửi tin qua Zalo.</p>';
 }
-if(!$admin&&$manager){
+if(!$admin&&$rootAdmin){
     echo '<nav class="manager-entry" aria-label="Quản trị cửa hàng"><a href="/admin/">Vào Admin</a><a href="/admin/?p=links">Xử lý BG</a><a href="/admin/?p=inventory#bg-status">Ảnh BG</a></nav>';
 }
 if(!$admin){
-    echo '<div class="service-row"><form class="search finder" id="search" action="/#shop"><input type="search" name="q" placeholder="Tìm hàng" aria-label="Tìm sản phẩm" value="'.h($tab==='shop'?queryText('q'):'').'">';
-    if($tab==='shop'){hidden('group',queryText('group'));hidden('sort',queryText('sort'));}
+    $departments=departments();
+    $dept=$tab==='shop'?queryText('dept'):'';
+    if(!isset($departments[$dept]))$dept='';
+    echo '<div class="service-row">';
+    if(in_array($tab,['shop','detail','cart','orders'],true)){
+        $local=$tab==='shop'&&!$dept&&queryText('q')===''&&queryText('sort')===''&&queryText('group')==='';
+        echo '<a class="departments-link" href="'.($local?'':'/').'#departments">'.viewIcon('menu').'Danh mục</a>';
+    }
+    echo '<form class="search finder" id="search" action="/#shop"><input type="search" name="q" placeholder="Tìm hàng" aria-label="Tìm sản phẩm" value="'.h($tab==='shop'?queryText('q'):'').'">';
+    if($tab==='shop'){hidden('dept',$dept);hidden('group',queryText('group'));hidden('sort',queryText('sort'));}
     echo '<button aria-label="Tìm"><span>'.viewIcon('search').'</span></button></form><a href="/?p=quotes">Báo giá</a><a href="/?p=chat&amp;zalo=1">Chat / Zalo</a></div>';
 }
 if(!$admin && in_array($tab,['quotes','links'],true)){
@@ -95,13 +106,19 @@ if(($admin&&!$manager)||(!$admin&&$tab==='login')){
     }
     echo '</section>';return;
 }
-if($admin&&$updates){
+if($admin&&$tab==='safety'){safetyPage();
+}elseif($admin&&$tab==='reconcile'){reconcilePage();
+}elseif($admin&&$updates){
     renderUpdater($release);
 }elseif($admin&&isset(contentSections()[$tab])){contentEditor();
 }elseif($admin&&$tab==='inventory'){inventoryPage();
 }elseif($admin&&$tab==='photo'){requestImagePage();
 }elseif($admin&&$tab==='ai'){aiPage();
 }elseif($admin&&$tab==='settings'){echo '<a class="btn" href="/admin/?p=ai">Cấu hình AI</a>';configPage();
+}elseif($admin&&$tab==='products'&&queryText('manage')==='stock'){
+    warehousePage();
+}elseif($admin&&$tab==='products'&&queryText('manage')==='departments'){
+    departmentEditor();
 }elseif($admin&&$tab==='products'){
     $p=sql('SELECT * FROM mz_products WHERE id=?',[(int)($_GET['id']??0)])->fetch();
     if(submitted('action')==='save'){
@@ -109,7 +126,7 @@ if($admin&&$updates){
         foreach(['title','photo','source','description','variants'] as $key)$p[$key]=submitted($key);
         $p['active']=isset($_POST['active']);
     }
-    echo '<h1>Sản phẩm</h1><a class="btn" href="/admin/?p=ai">Cấu hình AI</a> <a class="link-action" href="#product-list">Danh sách sản phẩm ↓</a><div class="split"><article id="product-editor"><h2>Thông tin sản phẩm</h2><p class="service-note">Dùng tên tiếng Việt và ảnh đúng mẫu. Link gốc dành cho nội bộ.</p>';
+    echo '<h1>Sản phẩm</h1><a class="btn" href="/admin/?p=products&amp;manage=stock">Kho hàng và cảnh báo</a> <a class="btn" href="/admin/?p=products&amp;manage=departments">Quản lý ngành hàng</a> <a class="btn" href="/admin/?p=ai">Cấu hình AI</a> <a class="link-action" href="#product-list">Danh sách sản phẩm ↓</a><div class="split"><article id="product-editor"><h2>Thông tin sản phẩm</h2><p class="service-note">Dùng tên tiếng Việt và ảnh đúng mẫu. Link gốc dành cho nội bộ.</p>';
     if(!empty($p['id'])&&submitted('action')!=='save'){
         $facts=productFacts($p);$rev=shopRevision($p,$facts);
         $confirmed=metaRow('shop-confirm:'.$p['id']);
@@ -141,6 +158,23 @@ if($admin&&$updates){
     $info=!empty($p['id'])?productFacts($p):[];
     foreach(['shop_vi'=>'Tên shop tiếng Việt','origin_vi'=>'Nơi gửi tiếng Việt'] as $name=>$label)
         field($name,$label,submitted($name,$info[$name]??''),'text',false);
+    $catalog=!empty($p['id'])?metaRow('catalog:'.$p['id']):[];
+    hidden('catalog_rev',submitted('catalog_rev',hash('sha256',serialize($catalog))));
+    $selected=submitted('department',$catalog['department']??'');
+    if($selected!==''&&!isset(departments(true)[$selected]))$selected='other';
+    echo '<label>Ngành hàng<select name="department"><option value="">Theo tên sản phẩm</option>';
+    foreach(departments(true) as $id=>[$label])echo '<option value="'.$id.'" '.($selected===$id?'selected':'').'>'.h($label).'</option>';
+    echo '</select></label>';
+    $mode=submitted('flash',isset($catalog['start'])?'scheduled':(isset($catalog['flash'])?($catalog['flash']?'yes':'no'):'auto'));
+    echo '<label>Flash Sale<select name="flash">';
+    foreach(['auto'=>'Theo tên sản phẩm','yes'=>'Hiển thị','no'=>'Tắt','scheduled'=>'Theo lịch'] as $key=>$label)echo '<option value="'.$key.'" '.($mode===$key?'selected':'').'>'.$label.'</option>';
+    echo '</select></label><fieldset class="sale-editor"><legend>Lịch Flash Sale · Giờ Việt Nam</legend><small>Chọn Theo lịch để áp dụng giá ưu đãi từ giờ bắt đầu đến ngay trước giờ kết thúc. Các chế độ khác giữ giá bán thường.</small>';
+    foreach(['start'=>'Bắt đầu','end'=>'Kết thúc'] as $key=>$label)
+        field('sale_'.$key,$label,submitted('sale_'.$key,isset($catalog[$key])?saleLocal($catalog[$key]):''),'datetime-local',false);
+    field('sale_price','Giá Flash Sale (CNY)',submitted('sale_price',isset($catalog['sale_fen'])?(string)($catalog['sale_fen']/100):''),'text',false);
+    if($state=saleState($catalog,time()))echo '<strong>Lịch đã lưu · '.$state.'</strong>';
+    echo '</fieldset>';
+    field('original_price','Giá gốc CNY trước ưu đãi',submitted('original_price',empty($catalog['original_fen'])?'':(string)($catalog['original_fen']/100)),'text',false);
     field('tags','Thẻ tìm kiếm',submitted('tags',$info['tags']??''),'text',false);
     field('shop','Shop nguồn',submitted('shop',$info['shop']??''),'text',false);
     foreach(['origin'=>'Nơi gửi','moq'=>'MOQ (số lượng tối thiểu)','freight'=>'Ship nội địa Trung Quốc (tham khảo)'] as $key=>$label)
@@ -150,6 +184,13 @@ if($admin&&$updates){
         echo '<p>Gửi báo giá tạo bản riêng cho khách sau khi xác minh nguồn. Đăng bán chỉ áp dụng khi lưu sản phẩm. Chỉ lưu nháp sẽ không gửi cho khách.</p>';
     }
     field('variants','Mẫu, cách nhau bằng dấu phẩy',$p['variants']??'','text',false);
+    $inventory=!empty($p['id'])?metaRow('stock:'.$p['id']):[];
+    hidden('stock_rev',submitted('stock_rev',hash('sha256',serialize($inventory))));
+    echo '<fieldset class="sale-editor" id="stock-input"><legend>Tồn kho theo phân loại</legend><label>Mỗi dòng một mẫu<textarea rows="4" name="stock_text" placeholder="Trắng = 10&#10;Đen = 0">'.h(submitted('stock_text',stockText($inventory))).'</textarea></label><small>Điền đủ các mẫu theo tên ở trên. Không có mẫu riêng thì nhập = 10 cho 10 chiếc. Số 0 là hết hàng. Để trống nếu chưa theo dõi.</small>';
+    field('stock_reason','Lý do cập nhật kho',submitted('stock_reason'),'text',false);
+    if($inventory)echo '<a class="link-action" href="/admin/?p=products&amp;manage=stock&amp;item='.(int)$p['id'].'">Đổi tên mẫu và xem nhật ký →</a>';
+    if($inventory)echo '<label><input name="untrack"  type="checkbox"> Xác nhận bỏ theo dõi nếu xóa hết các dòng</label>';
+    echo '</fieldset>';
     echo '<label>Mô tả<textarea name="description">'.h(submitted('description',$info['description']??'')).'</textarea></label><label><input type="checkbox" name="reviewed"> Đã kiểm tra nguồn, mẫu và giá (bắt buộc khi đăng sản phẩm có link)</label><label><input type="checkbox" name="active" '.(($p['active']??1)?'checked':'').'> Đăng bán</label><details class="review-sheet"><summary>Xem trước '.($req?'báo giá BG-'.$req:'sản phẩm').'</summary><div class="review-content"></div><p>Đối chiếu giá CNY, mẫu và vận chuyển trước khi lưu. Khách chỉ thấy báo giá khi bạn gửi.</p></details><button>Lưu sản phẩm</button>'.($req?'<button name="send_offer" value="1">Gửi báo giá BG-'.$req.'</button>':'').'</form></article><div id="product-list"><a class="btn" href="/admin/?p=products#product-editor">+ Thêm mới</a>';
     $q=queryText('q');$status=queryText('status');
     echo '<form class="search"><input type="hidden" name="p" value="products"><input type="search" name="q" value="'.h($q).'" aria-label="Tên cần tìm" placeholder="Tên sản phẩm"><select name="status" aria-label="Trạng thái">';
@@ -213,7 +254,7 @@ if($admin&&$updates){
     if($admin){
         echo '<a href="/admin/?p=links">Tất cả</a> · <a href="/admin/?p=links&amp;pending=1">Chờ báo giá</a><form class="search">';
         hidden('p','links');hidden('pending',(int)$pending);
-        echo '<input name="q" aria-label="Tìm yêu cầu" value="'.h($term).'" placeholder="Mã, khách, mẫu, phụ trách"><select name="sort" aria-label="Thứ tự"><option>Mới nhất</option><option value="asc" '.($asc?'selected':'').'>Cũ nhất</option></select><button>Lọc</button></form>';
+        echo '<input name="q" aria-label="Tìm yêu cầu" value="'.h($term).'" placeholder="Mã, khách, mẫu, phụ trách"></select><select name="sort" aria-label="Thứ tự"><option>Mới nhất</option><option value="asc" '.($asc?'selected':'').'>Cũ nhất</option></select><button>Lọc</button></form>';
     }
     $page=max(1,min(100000,(int)queryText('page')));
     $searching=!$admin&&$tab==='quotes'&&!bgNumber($term)&&trim(queryText('keyword'))!=='';
@@ -298,19 +339,25 @@ if($admin&&$updates){
 }elseif($admin||$tab==='orders'){
     $q=queryText('q');
     $stageFilter=queryText('stage');
+    // Keep legacy stage numbers. Closed orders retain the stage at which they stopped.
+    $joinKey=usingSqlite()?"'order:' || o.code":"CONCAT('order:',o.code)";
+    $orderFrom=" FROM mz_orders o LEFT JOIN mz_meta om ON om.k=($joinKey)";
+    $stateSql="CASE WHEN json_extract(om.body,'$.closed') IS NOT NULL THEN -1 ELSE o.stage END";
+    $filters=$stages+[-1=>'Đã hủy / từ chối'];
     $pending=waitingCondition();
     if($admin){
-        $counts=sql('SELECT stage,COUNT(*) AS n FROM mz_orders GROUP BY stage')->fetchAll(PDO::FETCH_KEY_PAIR);
-        $amount=(int)sql('SELECT SUM(total) FROM mz_orders')->fetchColumn();
+        $counts=sql("SELECT $stateSql AS state_code,COUNT(*) AS n $orderFrom GROUP BY state_code")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $amount=(int)sql("SELECT SUM(o.total) $orderFrom WHERE ($stateSql)<>-1")->fetchColumn();
         $waiting=count($pendingRows);
-        echo '<div class="heading"><h1>Quản lý đơn hàng</h1><a class="btn" href="/admin/?p=products">+ Thêm sản phẩm</a></div>';
+        echo '<div class="heading"><h1>Quản lý đơn hàng</h1><a class="btn" href="/admin/?p=products&amp;manage=stock">Kho hàng</a>'.($rootAdmin?'<a class="btn" href="/admin/?p=products">+ Thêm sản phẩm</a>':'').'</div>';
         echo '<div class="metrics">';
         foreach([
-            ['/admin/','Giá trị đơn đã đặt',moneyText($amount??0),'Tất cả '.array_sum($counts).' đơn'],
+            ['/admin/','Giá trị đơn chưa hủy',moneyText($amount??0),'Tất cả '.array_sum($counts).' đơn'],
             ['/admin/?stage=0','Chờ xác nhận',$counts[0]??0,'Xử lý đơn'],
             ['/admin/?p=links&pending=1','Link chờ báo giá',$waiting,'Kiểm tra nguồn'],
             ['/admin/?stage=3','Hàng về kho',$counts[3]??0,'Chuẩn bị giao']
         ] as [$href,$caption,$num,$hint]){
+            if(!$rootAdmin&&str_contains($href,'p=links'))continue;
             echo '<a href="'.h($href).'">'.h($caption).'<strong>'.h($num).'</strong><span>'.h($hint).' →</span></a>';
         }
         echo '</div>';
@@ -320,12 +367,12 @@ if($admin&&$updates){
     $filter=[];$args=[];
     if(!$admin){$filter[]='owner=?';$args[]=$owner;}
     if($code=queryText('code')){$filter[]='code=?';$args[]=$code;}
-    if(isset($stages[$stageFilter])){$filter[]='stage=?';$args[]=$stageFilter;}
+    if(isset($filters[$stageFilter])){$filter[]="($stateSql)=CAST(? AS SIGNED)";$args[]=$stageFilter;}
     else $stageFilter='';
     if(!$admin&&$code)echo '<section class="desk single-order">';
     else{
     echo '<section class="desk"><nav class="tabs">';
-    foreach([''=>'Tất cả']+$stages as $i=>$label){
+    foreach([''=>'Tất cả']+$filters as $i=>$label){
         $params=array_filter(['q'=>$q,'stage'=>(string)$i],fn($x)=>$x!=='');
         $href=$url.($admin?'?':'&').http_build_query($params);
         echo '<a '.((string)$i===$stageFilter?'aria-current="page"':'').' href="'.h($href).'">'.h($label).($admin?' <b>'.($i===''?array_sum($counts):($counts[$i]??0)).'</b>':'').'</a>';
@@ -340,7 +387,7 @@ if($admin&&$updates){
         array_push($args,$q,searchTerm($q),$q);
     }
     $page=max(1,min(100000,(int)queryText('page')));
-    $rows=sql('SELECT * FROM mz_orders '.($filter?'WHERE '.implode(' AND ',$filter):'').' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20),$args)->fetchAll();
+    $rows=sql('SELECT o.* '.$orderFrom.' '.($filter?'WHERE '.implode(' AND ',$filter):'').' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20),$args)->fetchAll();
     $more=count($rows)>20;
     if($more)array_pop($rows);
     if(!$rows)echo '<p class="empty">Chưa có đơn hàng. <a href="'.$url.'">Xóa bộ lọc</a></p>';
@@ -361,9 +408,13 @@ if($admin&&$updates){
         }
         echo '</div><div><b>Tổng '.money($o['total']).'</b></div></div>';
         if(!$code)echo '<a class="link-action" href="?p=orders&amp;code='.h($o['code']).'">Xem chi tiết đơn →</a>';
-        if(isset($m['payment_method']))echo '<span class="payment-label">'.h(['full'=>'Trả đủ 100%','later'=>'Trả sau','deposit'=>'Đặt cọc '.$m['bill']['deposit'].'%'][$m['payment_method']]).'</span>';
+        if(isset($m['payment_method'])&&empty($m['closed'])&&$o['stage']<6)echo '<span class="payment-label">'.h(['full'=>'Trả đủ 100%','later'=>'Trả sau','deposit'=>'Đặt cọc '.$m['bill']['deposit'].'%'][$m['payment_method']]).'</span>';
         if(!empty($m['closed'])){
-            $hint=$admin?'Muốn xử lý tiếp, chọn Khôi phục đơn trong mục Xử lý đơn.':'Đơn đã dừng. Liên hệ shop nếu bạn cần hỗ trợ.';
+            $hint=$admin?(($m['stock_settled']??'')==='returned'?'Đã hoàn kho theo phiếu xuất.':'Không tự cộng tồn. Kiểm tra chứng từ nếu là đơn cũ.'):'Đơn đã dừng. Liên hệ shop nếu bạn cần hỗ trợ.';
+        }elseif((int)$o['stage']===6){
+            $hint='Đơn đã hoàn thành.';
+        }elseif((int)$o['stage']===5){
+            $hint=$admin?'Kiểm tra giao nhận trước khi hoàn thành. Không thể hủy đơn đã giao.':'Đã giao hàng. Liên hệ shop nếu cần hỗ trợ.';
         }elseif($admin){
             $hint=isset($m['bill'])&&empty($m['shipping_confirmed'])?'Kiểm tra phí hai chặng trong Xử lý đơn rồi chọn Xác nhận phí vận chuyển.':(isset($stages[$o['stage']+1])?'Kiểm tra đơn trước khi chuyển sang “'.$stages[$o['stage']+1].'”.':'Đã đến bước cuối. Xem nhật ký trong Xử lý đơn.');
         }else{
@@ -374,7 +425,7 @@ if($admin&&$updates){
         echo '<ol class="progress">';
         foreach($stages as $i=>$stage)echo '<li '.($i==(int)$o['stage']&&empty($m['closed'])?'aria-current="step" ':'').'class="'.($i<=$o['stage']?'done':'').'">'.h($stage).'</li>';
         echo '</ol>';
-        if($admin&&empty($m['closed'])&&$o['stage']<5){form('advance');hidden('revision',orderRevision($o,$m));hidden('id',$o['id']);hidden('stage',$o['stage']);echo '<button>'.$stages[$o['stage']+1].'</button></form>';}
+        if($admin&&$canOperate&&empty($m['closed'])&&$o['stage']<6){form('advance');hidden('revision',orderRevision($o,$m));hidden('id',$o['id']);hidden('stage',$o['stage']);echo '<button>'.$stages[$o['stage']+1].'</button></form>';}
         echo '</article>';
     }
     foreach([-1=>'← Trang trước',1=>'Trang sau →'] as $step=>$label){
@@ -403,18 +454,29 @@ if($admin&&$updates){
     echo '</div>';
     echo '<div class="purchase"><a class="back-catalog" href="/?p=shop#shop">← Sản phẩm</a><h1>'.h(productLabel($p)).'</h1>';
     echo '<div class="price-panel"><h2>'.money(price($p,$settings)).'</h2>';
-    if($bg)quoteUnitNote($p);else priceNote($p);
+    if($bg)quoteUnitNote($p);
+    else{
+        promotionNote($p);
+        priceNote($p);
+    }
     echo '</div>';
     if($bg)bgSummary($quoteMeta,$p);
     if($quoteMeta)echo '<a class="link-action" href="/?p=links&amp;q=BG-'.$bg.'">BG-'.$bg.'</a>';
+    if(!$bg){
+        $category=catalogInfo($p)['department'];
+        echo '<a class="category-back" href="/?dept='.$category.'#shop">'.h($departments[$category][0]).' →</a>';
+        $description=productFacts($p)['description']??'';
+        if($description!==''&&!preg_match('/chờ shop|mô phỏng|nội bộ|\p{sc=Han}|https?:/iu',$description))
+            echo '<section class="item-description"><h2>Mô tả sản phẩm</h2><p>'.h($description).'</p></section>';
+    }
     buyForm($p,true,$quoteMeta?$bg:0);
     if(empty($quoteMeta['bg_fees']))echo '<section class="buy-info"><h3>Giao hàng &amp; hỗ trợ</h3><p>Ship hai chặng · '.money($settings['china']+$settings['local_fee']).' / đơn</p>';
     else echo '<section class="buy-info">';
     if($quoteMeta)freightNote(productFacts($p),$quoteMeta);
     echo '<a href="/?p=chat">Hỏi shop về giao hàng và hoàn cọc →</a></section></div></div>';
 }elseif($tab==='cart'){
-    echo '<h1>Giỏ hàng</h1>';
-    [$items,$total,$deposit,$quote,$photos,$bill,,$minimums,$alternates,$options]=basket();
+    echo '<div class="heading cart-heading"><h1>Giỏ hàng</h1><a href="/?p=shop#shop">Tiếp tục mua →</a></div>';
+    [$items,$total,$deposit,$quote,$photos,$bill,,$minimums,$alternates,$options,$cartProducts]=basket();
     $belowMinimum=false;
     if(!$items){
         echo '<article><h2>Giỏ hàng đang trống.</h2><a class="btn" href="/?p=shop#shop">Xem sản phẩm</a> <a class="link-action" href="/?p=links">Dán link</a></article>';
@@ -434,6 +496,16 @@ if($admin&&$updates){
         else productPlaceholder();
         echo '</div><div><strong>'.h($label).h(linePreferences($_SESSION['cart'][$key][5]??[])).'</strong><div>'.($qty>1?money(intdiv($amount,$qty)).' ':'').'× '.$qty.' · '.money($amount).'</div></div></div><div class="cart-edit">';
         $min=$minimums[$key];
+        $cartLine=$_SESSION['cart'][$key];
+        $max=min(999,availableUnits($cartLine[0],$cartLine[1],$key)??999);
+        if($qty>$max){
+            $belowMinimum=true;
+            echo '<p role="alert">Không đủ tồn kho. Còn '.$max.' cho dòng này. Cập nhật giỏ hoặc bỏ món.</p>';
+        }elseif(stockFor($cartLine[0]))echo '<small>Có thể chọn tối đa '.$max.' cho dòng này.</small>';
+        if($amount>0){
+            $cartProduct=$cartProducts[$key]??null;
+            if($cartProduct)promotionNote($cartProduct);
+        }
         if(!empty($_SESSION['cart'][$key][3]))echo '<small>BG-'.(int)$_SESSION['cart'][$key][3].'</small>';
         if($min>1)echo '<small>MOQ tối thiểu '.$min.' mỗi phân loại</small>';
         if($qty<$min){
@@ -449,19 +521,31 @@ if($admin&&$updates){
         hidden('line_version',hash('sha256',serialize($line)));
         if(count($options[$key])>1){
             echo '<label>Phân loại<select name="variant">';
-            foreach($options[$key] as $i=>$v)echo '<option value="'.h(skuValue($v)).'"'.($v===$line[1]?' selected':'').'>'.h(shopText($v,'Phân loại '.($i+1))).'</option>';
+            foreach($options[$key] as $i=>$v)echo '<option data-cap="'.min(999,availableUnits($line[0],$v,$key)??999).'" value="'.h(skuValue($v)).'"'.($v===$line[1]?' selected':'').'>'.h(shopText($v,'Phân loại '.($i+1))).'</option>';
             echo '</select></label>';
         }
-        echo '<label>Số lượng<input type="number" min="'.$min.'" max="999" required name="quantity" value="'.(int)$qty.'"></label><button>Cập nhật giỏ</button></form>';
+        echo '<label>Số lượng<input type="number" min="'.$min.'" max="'.$max.'" required name="quantity" value="'.(int)$qty.'"></label><button>Cập nhật giỏ</button></form>';
         form('remove');hidden('key',$key);echo '<button class="danger">Bỏ món</button></form></div></article>';
     }
     echo '<section class="receipt"><h2>Tổng '.money($total).'</h2>';billView($bill,$total);
-    echo '</section></div><article><h2>Thông tin nhận hàng</h2>';
+    echo '</section></div><article id="delivery"><h2>Thông tin nhận hàng</h2>';
     $book=$user?metaRow('book:'.$owner):[];
     foreach($book as $slot=>$entry)echo '<a class="link-action" href="?p=cart&amp;slot='.(int)$slot.'">'.h($entry[0].' '.maskPhone($entry[1])).'</a>';
     $profile=$book[(int)queryText('slot')]??$_SESSION['profile']??[];
     form('checkout');hidden('quote',$quote);
-    foreach(['name'=>'Họ tên','phone'=>'Điện thoại','address'=>'Địa chỉ'] as $k=>$label)field($k,$label,submitted($k,$profile[array_search($k,['name','phone','address'])]??''),$k==='phone'?'tel':'text');
+    $fields=['name'=>['Họ tên','name',120],'phone'=>['Điện thoại','tel',24],'address'=>['Địa chỉ','street-address',500]];
+    foreach(array_keys($fields) as $i=>$key){
+        [$label,$autocomplete,$limit]=$fields[$key];
+        $value=submitted($key,$profile[$i]??'');
+        $issue=$deliveryErrors[$key]??'';
+        echo '<label>'.$label.'<input required name="'.$key.'" autocomplete="'.$autocomplete.'" maxlength="'.$limit.'" type="'.($key==='phone'?'tel':'text').'" value="'.h($value).'"';
+        if($issue)echo ' aria-invalid="true" aria-describedby="error-'.$key.'"';
+        echo '></label>';
+        if($issue)echo '<small class="field-error" id="error-'.$key.'">'.h($issue).'</small>';
+        elseif($key==='phone')echo '<small>10 chữ số, bắt đầu bằng 0.</small>';
+    }
+    if(!empty($bill['flash_fen']))echo '<p class="promotion"><strong>Flash Sale</strong> Đã áp dụng cho '.count($bill['flash_fen']).' dòng sản phẩm.</p>';
+    echo '<p class="checkout-total">Tổng đơn <strong>'.money($total).'</strong></p>';
     checkoutPlans($total,$deposit,$bill,$belowMinimum);
 }else{
     $slots=array_values(array_filter($public['slides'],fn($row)=>$row['enabled']&&!internalDisplayItem(['title'=>$row['headline']])));
@@ -473,60 +557,73 @@ if($admin&&$updates){
     $groups=[''=>'Tất cả','shop'=>'Tại shop','1688'=>'1688','taobao'=>'Taobao','tmall'=>'Tmall'];
     $group=queryText('group');
     if(!isset($groups[$group]))$group='';
-    echo '<section class="discover" data-revision="'.liveVersion().'">';
-    $photos=[];
-    foreach($rows as $item){
-        $item['photo']=detailPhoto($item);
-        if($item['photo'])$photos[]=$item;
-        if(count($photos)===5)break;
-    }
-    if($cover){
-        $heroSrc=bannerSource($cover['photo'],true);
-        bannerFrame($heroSrc,$cover['photo']?'artwork':'');
-        $seen=$heroSrc?[bannerKey($heroSrc)=>true]:[];
-        foreach($slots as $i=>$slot){
-            $src=bannerSource($slot['photo'],false);
-            if(!$src||isset($seen[bannerKey($src)])){unset($slots[$i]);continue;}
-            $seen[bannerKey($src)]=true;
-            $slots[$i]['photo']=$src;
+    $browse=$q===''&&$group===''&&$sort===''&&$dept==='';
+    if($order!=='')usort($rows,fn($a,$b)=>($sort==='asc'?1:-1)*(sellingFen($a)<=>sellingFen($b)));
+    if($dept!=='')$rows=array_filter($rows,fn($item)=>catalogInfo($item)['department']===$dept);
+    if($browse){
+        echo '<section class="discover" data-revision="'.liveVersion().'">';
+        $photos=[];
+        foreach($rows as $item){
+            $item['photo']=detailPhoto($item);
+            if($item['photo'])$photos[]=$item;
+            if(count($photos)===5)break;
         }
-    }elseif($photos){
-        echo '<div class="showcase">';
-        foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.imageAttr(productImage($item['photo'])).'" alt="'.h($item['title']).'"></a>';
-        echo '</div>';
+        if($cover){
+            $heroSrc=bannerSource($cover['photo'],true);
+            bannerFrame($heroSrc,$cover['photo']?'artwork':'');
+            $seen=$heroSrc?[bannerKey($heroSrc)=>true]:[];
+            foreach($slots as $i=>$slot){
+                $src=bannerSource($slot['photo'],false);
+                if(!$src||isset($seen[bannerKey($src)])){unset($slots[$i]);continue;}
+                $seen[bannerKey($src)]=true;
+                $slots[$i]['photo']=$src;
+            }
+        }elseif($photos){
+            echo '<div class="showcase">';
+            foreach($photos as $item)echo '<a href="/?p=detail&amp;id='.$item['id'].'"><img src="'.imageAttr(productImage($item['photo'])).'" alt="'.h($item['title']).'"></a>';
+            echo '</div>';
+        }
+        echo '<div class="intro"><span class="shop-kicker">MOOZ · MUA HỘ THEO YÊU CẦU</span><h1>'.($cover&&$cover['headline']!=='MooZ'?h($cover['headline']):'Tìm món bạn thích').'</h1>';
+        if($cover&&$cover['description'])echo '<p>'.h($cover['description']).'</p>';
+        echo '<div class="hero-actions">';
+        if($cover&&$cover['cta'])echo '<a class="btn" href="'.h(catalogTarget($cover['target'])).'">'.h($cover['cta']).'</a>';
+        elseif($rows)echo '<a class="btn" href="#shop">Xem sản phẩm ↓</a>';
+        echo '<a class="hero-link" href="#by-link">'.viewIcon('link').'Đặt theo link</a></div>';
+        echo '</div></section>';
+        $sections=$deals=[];
+        foreach($rows as $item){
+            $info=catalogInfo($item);
+            if(count($deals)<4&&$info['flash'])$deals[]=$item;
+            $sections[$info['department']][]=$item;
+        }
+        echo '<section class="home-sale"><h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 3 14h7l-1 9 12-14h-8z"/></svg>Flash Sale</h2>';
+        if(!$deals)echo '<span>Chưa có chương trình đang diễn ra.</span>';
+        foreach($deals as $deal)echo '<a href="/?p=detail&amp;id='.(int)$deal['id'].'"><span>'.h(productLabel($deal)).'</span><b>'.money(price($deal,$settings)).'</b></a>';
+        echo '</section>';
+        echo '<nav id="departments" aria-label="Danh mục ngành hàng"><a href="/?p=shop#shop">'.viewIcon('menu').'Tất cả</a>';
+        foreach($departments as $id=>[$label,, $path]){
+            if(!isset($sections[$id]))continue;
+            echo '<a href="#dept-'.$id.'"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><path d="'.$path.'"/></svg>'.h($label).'</a>';
+        }
+        echo '</nav>';
     }
-    echo '<div class="intro"><span class="shop-kicker">MOOZ · MUA HỘ THEO YÊU CẦU</span><h1>'.($cover&&$cover['headline']!=='MooZ'?h($cover['headline']):'Tìm món bạn thích').'</h1>';
-    if($cover&&$cover['description'])echo '<p>'.h($cover['description']).'</p>';
-    echo '<div class="hero-actions">';
-    if($cover&&$cover['cta'])echo '<a class="btn" href="'.h(catalogTarget($cover['target'])).'">'.h($cover['cta']).'</a>';
-    elseif($rows)echo '<a class="btn" href="#shop">Xem sản phẩm ↓</a>';
-    echo '<a class="hero-link" href="#by-link">'.viewIcon('link').'Đặt theo link</a></div>';
-    echo '</div></section>';
-    echo '<nav class="perks" aria-label="Dịch vụ"><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Hỗ trợ kiểm hàng</a><a href="/?p=links">Đặt theo link</a></nav>';
-    echo '<section id="by-link" class="quote"><div><h2>Đặt theo link</h2><span>Shop kiểm tra và nhập giá thủ công sau khi nhận link.</span></div>';
-    form('link');
-    echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form></section>
-        <div class="grid facts">
-        <article><small>Tỷ giá áp dụng</small><b>1 CNY = '.money($settings['rate']).'</b></article>
-        <article><small>Phí dịch vụ</small><b>'.$settings['fee'].'% giá sản phẩm</b></article>
-        <article><small>Đặt cọc</small><b>'.$settings['deposit'].'% tổng đơn</b>'.($settings['minimum']?'<small>Mua hộ tối thiểu '.money($settings['minimum']).'</small>':'').'</article></div>
-';
-
-    if($slots){
+    if($browse&&$slots){
         echo '<div class="split banner-strip">';
         foreach($slots as $slot){
             echo '<a class="card" href="'.h(catalogTarget($slot['target'])).'"><img class="secondary-cover" src="'.imageAttr($slot['photo']).'" alt=""><h2>'.h($slot['headline']).'</h2><p>'.h($slot['description']).'</p><b>'.h($slot['cta']).'</b></a>';
         }
         echo '</div>';
     }
-    echo '<div class="heading" id="shop"><h2>'.($q!==''?'Kết quả tìm kiếm':($group!==''?h($groups[$group]??'Sản phẩm'):($sort===''?'Sản phẩm mới nhất':'Sản phẩm'))).'</h2><form class="sort" action="/#shop">';
+    echo '<div class="heading" id="shop"><h2>'.($q!==''?'Kết quả tìm kiếm':($dept!==''?h($departments[$dept][0]):($group!==''?h($groups[$group]):($browse?'Sản phẩm theo ngành hàng':'Sản phẩm')))).'</h2><form class="sort" action="/#shop">';
     hidden('q',$q);hidden('group',$group);
-    echo '<select name="sort" aria-label="Sắp xếp">';
+    echo '<select aria-label="Ngành hàng" name="dept"><option value="">Mọi ngành hàng</option>';
+    foreach($departments as $id=>[$label])echo '<option value="'.$id.'" '.($dept===$id?'selected':'').'>'.h($label).'</option>';
+    echo '</select><select name="sort" aria-label="Sắp xếp">';
     foreach([''=>'Mới nhất','asc'=>'Giá tăng dần','desc'=>'Giá giảm dần'] as $key=>$name)echo '<option value="'.$key.'" '.($sort===$key?'selected':'').'>'.$name.'</option>';
     echo '</select><button>Áp dụng</button></form></div>';
     echo '<nav class="tabs sources" aria-label="Lọc sản phẩm">';
     foreach($groups as $key=>$label){
-        $link='/?'.http_build_query(['q'=>$q,'sort'=>$sort,'group'=>$key]).'#shop';
+        $link='/?'.http_build_query(['q'=>$q,'sort'=>$sort,'group'=>$key,'dept'=>$dept]).'#shop';
         $glyph=[''=>'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
             'shop'=>'M4 9v12h16V9 M2 9l3-6h14l3 6 M2 9q3 5 7 0 3 5 6 0 4 5 7 0 M9 21v-6h6v6',
             '1688'=>'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M8 5l9 4',
@@ -540,9 +637,25 @@ if($admin&&$updates){
         $host=strtolower((string)parse_url($p['source'],PHP_URL_HOST));
         return str_ends_with('.'.$host,'.'.$group.'.com');
     });
-    foreach($rows as $p)listing($p,0,true);
-    if(!$rows&&($q!==''||$group!==''))echo '<p>Không tìm thấy sản phẩm. <a href="/?p=shop#shop">Xem tất cả</a></p>';
+    if($browse){
+        foreach($departments as $id=>[$label]){
+            if(!isset($sections[$id]))continue;
+            echo '<h2 class="dept-title" id="dept-'.$id.'">'.h($label).' <small>'.count($sections[$id]).'</small><a href="/?dept='.$id.'#shop">Xem tất cả →</a></h2>';
+            foreach($sections[$id] as $p)listing($p,0,true);
+        }
+    }else foreach($rows as $p)listing($p,0,true);
+    if(!$rows&&!$browse)echo '<p class="catalog-empty">Không tìm thấy sản phẩm phù hợp.  <a href="/?p=shop#shop">Xem tất cả</a></p>';
     elseif(!$rows)echo '<p>Shop đang cập nhật sản phẩm. Bạn có thể gửi link để nhận báo giá.</p>';
     echo '</div>';
+    echo '<nav class="perks" aria-label="Dịch vụ"><a href="/?p=orders">Theo dõi đơn</a><a href="/?p=chat">Hỗ trợ kiểm hàng</a><a href="/?p=links">Đặt theo link</a></nav>';
+    echo '<section id="by-link" class="quote"><div><h2>Đặt theo link</h2><span>Shop kiểm tra và nhập giá thủ công sau khi nhận link.</span></div>';
+    form('link');
+    echo '<input type="url" name="url" aria-label="Link sản phẩm" placeholder="Dán link sản phẩm…" required><button>Gửi link →</button></form></section>
+        <div class="grid facts">
+        <article><small>Tỷ giá áp dụng</small><b>1 CNY = '.money($settings['rate']).'</b></article>
+        <article><small>Phí dịch vụ</small><b>'.$settings['fee'].'% giá sản phẩm</b></article>
+        <article><small>Đặt cọc</small><b>'.$settings['deposit'].'% tổng đơn</b>'.($settings['minimum']?'<small>Mua hộ tối thiểu '.money($settings['minimum']).'</small>':'').'</article></div>
+';
+
     echo '<section class="steps"><span>01 · Gửi link và chọn mẫu</span><span>02 · Kiểm tra giá và chốt đơn</span><span>03 · Theo dõi và kiểm hàng</span></section>';
 }

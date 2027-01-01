@@ -44,7 +44,7 @@ function priceNote($p){
     global $settings;
     $src=marketLabel($p['source']);
     $total=price($p,$settings);
-    echo '<span class="price-note">'.h($src).' · '.number_format($p['fen']/100,2,',','.').' CNY · Đã gồm phí '.$settings['fee'].'% · Cọc dự kiến '.money(depositFor($total,$settings+['custom'=>$p['source']!==''])).'</span>';
+    echo '<span class="price-note">'.h($src).' · '.number_format(sellingFen($p)/100,2,',','.').' CNY · Đã gồm phí '.$settings['fee'].'% · Cọc dự kiến '.money(depositFor($total,$settings+['custom'=>$p['source']!==''])).'</span>';
 }
 function maskPhone($p){return $p?'••••••'.substr($p,-4):'';}
 function auditStamp(){global $user;return $user['login'].' · '.vietnamTime(gmdate('Y-m-d H:i:s'));}

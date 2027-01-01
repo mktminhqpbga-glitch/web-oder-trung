@@ -3,6 +3,18 @@ declare(strict_types=1);
 if(!defined('MOOZ_ROOT'))exit;
 require __DIR__.'/updater.php';
 ini_set('display_errors','0');
+ini_set('zend.exception_ignore_args','1');
+function incident(Throwable $e){
+    $id=bin2hex(random_bytes(6));
+    $kind=$e instanceof PDOException?'db':($e instanceof DomainException?'user':'system');
+    error_log(json_encode(['event'=>'mooz.error','id'=>$id,'kind'=>$kind,'utc'=>gmdate(DATE_ATOM),
+        'scope'=>!empty($GLOBALS['admin'])?'admin':'shop']));
+    return $id;
+}
+set_exception_handler(static function(Throwable $error){
+    if(!headers_sent())http_response_code(500);
+    exit('Không thể xử lý yêu cầu. Vui lòng thử lại hoặc liên hệ quản trị. Mã '.incident($error));
+});
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'self'; connect-src 'self' data: blob: https://*.alicdn.com; img-src 'self' https: data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
@@ -36,7 +48,7 @@ function num($key,$min=0,$max=10000000){
     return $v;
 }
 function form($action){
-    echo '<form method="post"'.(in_array($action,['save','request_image','fill_images'],true)?' enctype="multipart/form-data"':'').'><input type="hidden" name="csrf"  value="'.h($_SESSION['csrf']).'"><input type="hidden" name="action" value="'.h($action).'">';
+    echo '<form method="post"'.(in_array($action,['save','request_image','fill_images','restore_backup'],true)?' enctype="multipart/form-data"':'').'><input type="hidden" name="csrf"  value="'.h($_SESSION['csrf']).'"><input type="hidden" name="action" value="'.h($action).'">';
 }
 function field($name,$label,$value='',$type='text',$required=true){
     echo '<label>'.h($label).'<input name="'.h($name).'" type="'.$type.'" value="'.h($value).'" '.($required?'required':'').'></label>';
@@ -65,7 +77,7 @@ function moneyText($n){return number_format($n,0,',','.').' ₫';}
 function money($n){
     return '<span class="money">'.number_format($n,0,',','.').' <span>₫</span></span>';
 }
-function price($p,$s){$unit=intdiv($p['fen']*$s['rate']+50,100);return $unit+intdiv($unit*$s['fee']+50,100);}
+function price($p,$s){$fen=isset($p['id'])?sellingFen($p):$p['fen'];$unit=intdiv($fen*$s['rate']+50,100);return $unit+intdiv($unit*$s['fee']+50,100);}
 function runningVersion():string{
     static $version;
     return $version??=releaseVersion(ltrim(MOOZ_ASSETS,'/'));
@@ -247,18 +259,22 @@ if(!is_file($config)){
 }
 if($install)go('/admin/');
 define('MOOZ_CONFIG',true);
-try{$db=connectDB(require $config);}catch(Throwable $e){http_response_code(503);exit('Không mở được cơ sở dữ liệu. Kiểm tra config.php.');}
+try{$db=connectDB(require $config);}catch(Throwable $e){http_response_code(503);exit('Không mở được cơ sở dữ liệu. Mã '.incident($e));}
 $user=sql('SELECT id,login,role,hash FROM mz_users WHERE id=?',[$_SESSION['uid']??0])->fetch();
-if($user&&!hash_equals(hash('sha256',$user['hash']),$_SESSION['auth']??'')){
+if(isset($_SESSION['uid'])&&(!$user||!hash_equals(hash('sha256',$user['hash']),$_SESSION['auth']??'')
+    ||($_SESSION['login_role']??'')!==$user['role'])){
     $_SESSION=['csrf'=>bin2hex(random_bytes(24))];session_regenerate_id(true);$user=false;
 }
-$manager=($user['role']??'')==='admin';
+$rootAdmin=($user['role']??'')==='admin';
+$manager=in_array($user['role']??'',['admin','operator','viewer'],true);
+$canOperate=$rootAdmin||($user['role']??'')==='operator';
 $owner=$user?'acct:'.$user['id']:($_SESSION['guest']??='visit:'.bin2hex(random_bytes(20)));
 require __DIR__."/helpers.php";
 $settings=sql('SELECT * FROM mz_settings WHERE id=1')->fetch();
-$stages=['Đã đặt','Xác nhận đơn hoặc cọc','Shop đã đặt','Hàng về kho','Đang giao','Đã giao'];
+$stages=['Đã đặt','Đã xác nhận','Đang xử lý','Hàng về kho','Đang giao','Đã giao','Hoàn thành'];
 $tab=$updates?'updates':(is_string($_GET['p']??null)?$_GET['p']:'shop');
-$routes=$admin?['orders','links','chat','products','settings','banners','content','logo','announcement','inventory','photo','ai']:['account','reset','quotes','shop','detail','cart','orders','login','chat','links'];
+staffGate();
+$routes=$admin?['safety','reconcile','orders','links','chat','products','settings','banners','content','logo','announcement','inventory','photo','ai']:['account','reset','quotes','shop','detail','cart','orders','login','chat','links'];
 $validPaths=['/','/index.php','/admin','/admin/','/admin/index.php','/admin/updates','/admin/updates/','/admin/updates/index.php'];
 if(!in_array($path,$validPaths,true)||isset($_GET['p'])&&!in_array($_GET['p'],$routes,true)){
     http_response_code(404);
@@ -272,9 +288,9 @@ if(!$post&&!$admin&&$tab==='shop'&&queryText('public_revision')==='1'){
     echo json_encode(['revision'=>liveVersion()]);
     exit;
 }
-if($post&&$admin&&$manager&&$tab==='products'&&($_POST['action']??'')==='ai')serveAI();
+if($post&&$admin&&$rootAdmin&&$tab==='products'&&($_POST['action']??'')==='ai')serveAI();
 if($post)try{
-    if($admin&&$updates&&$manager&&val('action')==='release'){
+    if($admin&&$updates&&$rootAdmin&&val('action')==='release'){
         // Don't hold the JSON order lock during outbound HTTPS.
         $snapshot=null;
         $db=null;
@@ -287,13 +303,14 @@ if($post)try{
     }
     require __DIR__.'/actions.php';
 }catch(Throwable $e){
+    $incident=incident($e);
     if($db->inTransaction())$db->rollBack();
     if(($_POST['response']??'')==='json'&&($_POST['action']??'')==='add'&&$e instanceof DomainException){
         header('Content-Type: application/json');
         echo json_encode(['error'=>$e->getMessage()]);
         exit;
     }
-    $error=$e instanceof DomainException?$e->getMessage():'Không lưu được. Kiểm tra dữ liệu và thử lại.';
+    $error=$e instanceof DomainException?$e->getMessage():'Không lưu được. Kiểm tra dữ liệu và thử lại. Mã '.$incident;
 }
 page($admin?'Quản trị':'Đặt hàng Trung Quốc');
 require __DIR__.'/views.php';

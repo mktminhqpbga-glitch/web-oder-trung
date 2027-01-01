@@ -80,6 +80,7 @@ function mediaFile($name,$prefix='img:'){
     $f=$_FILES[$name]??null;
     if(!$f||$f['error']===UPLOAD_ERR_NO_FILE)return '';
     check($f['error']===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name']),'Không nhận được ảnh. Kiểm tra giới hạn tải lên.');
+    check(uploadLeaf($f),'Tên ảnh không được chứa đường dẫn.');
     check($f['size']<=350000,'Chọn ảnh dưới 350 KB hoặc bật JavaScript để nén ảnh.');
     $raw=file_get_contents($f['tmp_name']);
     $info=@getimagesizefromstring($raw);
